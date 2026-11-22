@@ -75,6 +75,7 @@ async function UsersContent({ searchParams }: UsersPageProps) {
   return (
     <>
       <UsersToolbar
+        action="/dashboard/admin/users"
         defaultValues={{
           q: params.q,
           role: params.role,

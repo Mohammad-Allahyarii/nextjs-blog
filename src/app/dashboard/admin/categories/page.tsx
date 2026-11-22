@@ -61,6 +61,7 @@ async function CategoriesContent({ searchParams }: CategoriesPageProps) {
   return (
     <>
       <TaxonomyToolbar
+        action="/dashboard/admin/categories"
         searchLabel="جستجوی دسته‌بندی"
         defaultQuery={params.q}
         createSlot={

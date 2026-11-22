@@ -65,6 +65,7 @@ async function TagsContent({ searchParams }: TagsPageProps) {
   return (
     <>
       <TaxonomyToolbar
+        action="/dashboard/admin/tags"
         searchLabel="جستجوی برچسب"
         defaultQuery={params.q}
         createSlot={

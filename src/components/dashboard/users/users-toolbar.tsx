@@ -1,4 +1,5 @@
 import { Button } from "@/src/components/common/Button";
+import FilterForm from "@/src/components/ui/filter-form";
 import SearchBox from "@/src/components/ui/search-box";
 import Select, { type SelectOption } from "@/src/components/ui/select";
 import { ROLES } from "@/src/lib/permissions";
@@ -17,17 +18,23 @@ const statusOptions: SelectOption[] = [
 ];
 
 type UsersToolbarProps = {
+  /** Path of the page that renders this toolbar. */
+  action: string;
   defaultValues: { q?: string; role?: string; status?: string };
   className?: string;
 };
 
 export default function UsersToolbar({
+  action,
   defaultValues,
   className,
 }: UsersToolbarProps) {
+  const { q = "", role = "", status = "" } = defaultValues;
+
   return (
-    <form
-      method="get"
+    <FilterForm
+      action={action}
+      stateKey={JSON.stringify([q, role, status])}
       className={cn("flex flex-col gap-3 md:flex-row md:items-end", className)}
     >
       <div className="w-full md:max-w-sm">
@@ -36,7 +43,7 @@ export default function UsersToolbar({
           label="جستجوی کاربر"
           hideLabel
           placeholder="جستجو با نام یا ایمیل..."
-          defaultValue={defaultValues.q ?? ""}
+          defaultValue={q}
         />
       </div>
 
@@ -45,7 +52,7 @@ export default function UsersToolbar({
           name="role"
           label="نقش"
           hideLabel
-          defaultValue={defaultValues.role ?? ""}
+          defaultValue={role}
           options={[{ value: "", label: "همه نقش‌ها" }, ...roleOptions]}
           className="md:w-44"
         />
@@ -53,7 +60,7 @@ export default function UsersToolbar({
           name="status"
           label="وضعیت"
           hideLabel
-          defaultValue={defaultValues.status ?? ""}
+          defaultValue={status}
           options={statusOptions}
           className="md:w-36"
         />
@@ -61,6 +68,6 @@ export default function UsersToolbar({
           اعمال فیلتر
         </Button>
       </div>
-    </form>
+    </FilterForm>
   );
 }
