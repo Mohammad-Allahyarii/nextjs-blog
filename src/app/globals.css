@@ -344,6 +344,52 @@
       scroll-behavior: auto !important;
     }
   }
+
+  /* Global custom scrollbar: thin, rounded, floating thumb on a transparent track. */
+
+  /* Chromium and Safari. The standard scrollbar properties are NOT set here on purpose:
+     Chrome 121+ ignores ::-webkit-scrollbar when they are present. */
+  @supports selector(::-webkit-scrollbar) {
+    *::-webkit-scrollbar {
+      width: 0.75rem;
+      height: 0.75rem;
+    }
+
+    *::-webkit-scrollbar-track,
+    *::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+    *::-webkit-scrollbar-button {
+      display: none;
+    }
+
+    *::-webkit-scrollbar-thumb {
+      min-width: 2rem;
+      min-height: 2rem;
+      border: 0.1875rem solid transparent;
+      border-radius: 9999px;
+      background-color: var(--border);
+      background-clip: content-box;
+    }
+
+    *::-webkit-scrollbar-thumb:hover {
+      border-width: 0.125rem;
+      background-color: var(--border-strong);
+    }
+
+    *::-webkit-scrollbar-thumb:active {
+      background-color: var(--muted-foreground);
+    }
+  }
+
+  /* Firefox. It has no hover color for the thumb, so a single color is used. */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+  }
 }
 
 /* ==========================================================================
