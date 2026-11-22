@@ -29,6 +29,7 @@ export const navGroups: NavGroup[] = [
       { label: 'لیست کاربران', href: '/dashboard/admin/users', icon: 'group', permission: { user: ['list'] } },
       { label: 'دسته‌بندی‌ها', href: '/dashboard/admin/categories', icon: 'edit_document', permission: { category: ['manage'] } },
       { label: 'برچسب‌ها', href: '/dashboard/admin/tags', icon: 'bookmark', permission: { tag: ['manage'] } },
+      { label: 'تنظیمات', href: '/dashboard/admin/settings', icon: 'settings', permission: { settings: ['manage'] } },
     ],
   },
 ]
