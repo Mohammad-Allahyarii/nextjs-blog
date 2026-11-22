@@ -12,5 +12,5 @@ export default function DashboardPage() {
 async function DashboardContent() {
   await requireUser();
 
-  return <h1>صفحه داشبورد</h1>;
+  return <h1 className="px-gutter">صفحه داشبورد</h1>;
 }
