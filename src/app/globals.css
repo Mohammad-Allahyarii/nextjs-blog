@@ -73,6 +73,21 @@
   --chip-foreground: var(--muted-foreground);
   --avatar-background: var(--primary);
   --avatar-foreground: var(--on-primary);
+
+  /* Motion tokens. Keep in sync with src/lib/constants/motion.constants.ts. */
+  --motion-duration-fast: 150ms;
+  --motion-duration-base: 240ms;
+  --motion-duration-exit: 180ms;
+  --motion-ease-enter: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-duration-fast: 0.01ms;
+    --motion-duration-base: 0.01ms;
+    --motion-duration-exit: 0.01ms;
+  }
 }
 
 /* Tablet: only the gutter has its own value (28) in DESIGN.md */
