@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
-import { useSyncExternalStore, type ComponentType, type SVGProps } from "react";
+import { useState, useSyncExternalStore, type ComponentType, type SVGProps } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*  Types                                                                     */
@@ -212,11 +212,16 @@ export default function DevNavbar({
   showThemeToggle = true,
 }: DevNavbarProps) {
   const pathname = usePathname();
+  const [IsOpenNav, setIsOpenNav] = useState(true)
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
     return pathname === href || pathname.startsWith(`${href}/`);
   };
+
+  if (!IsOpenNav) {
+    return null;
+  }
 
   return (
     <nav
@@ -243,6 +248,14 @@ export default function DevNavbar({
             </li>
           ))}
         </ul>
+        <button
+          type="button"
+          aria-label="Close navigation"
+          className="flex items-center justify-center rounded-full p-1 hover:bg-muted"
+          onClick={() => setIsOpenNav(false)}
+        >
+          X
+        </button>
 
         {showThemeToggle && <ThemeToggleButton />}
       </div>
