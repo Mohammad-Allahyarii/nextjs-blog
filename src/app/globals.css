@@ -474,3 +474,56 @@
    Stitch-reconciled colors go here, after mapping each to an existing token
    or adding a new semantic token (with its .dark counterpart).
    ========================================================================== */
+
+@layer components {
+  /* Drawer on a native <dialog>: slides in from the inline-start edge. */
+  dialog[data-drawer] {
+    translate: -100% 0;
+    transition:
+      translate var(--motion-duration-exit) var(--motion-ease-exit),
+      overlay var(--motion-duration-exit) allow-discrete,
+      display var(--motion-duration-exit) allow-discrete;
+  }
+
+  dialog[data-drawer]:dir(rtl) {
+    translate: 100% 0;
+  }
+
+  dialog[data-drawer][open] {
+    translate: 0 0;
+    transition:
+      translate var(--motion-duration-base) var(--motion-ease-enter),
+      overlay var(--motion-duration-base) allow-discrete,
+      display var(--motion-duration-base) allow-discrete;
+  }
+
+  @starting-style {
+    dialog[data-drawer][open] {
+      translate: -100% 0;
+    }
+
+    dialog[data-drawer][open]:dir(rtl) {
+      translate: 100% 0;
+    }
+  }
+
+  dialog[data-drawer]::backdrop {
+    opacity: 0;
+    transition:
+      opacity var(--motion-duration-exit) var(--motion-ease-exit),
+      overlay var(--motion-duration-exit) allow-discrete,
+      display var(--motion-duration-exit) allow-discrete;
+  }
+
+  dialog[data-drawer][open]::backdrop {
+    opacity: 1;
+    transition-duration: var(--motion-duration-base);
+    transition-timing-function: var(--motion-ease-enter);
+  }
+
+  @starting-style {
+    dialog[data-drawer][open]::backdrop {
+      opacity: 0;
+    }
+  }
+}

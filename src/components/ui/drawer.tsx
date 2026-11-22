@@ -77,13 +77,13 @@ export default function Drawer({
   return (
     <dialog
       ref={dialogRef}
+      data-drawer=""
       onClose={handleClose}
       onCancel={handleCancel}
       onClick={handleBackdropClick}
       aria-labelledby={titleId}
       className={cn(
         "fixed inset-y-0 start-0 end-auto m-0 h-dvh w-[300px] min-h-full max-w-[85vw] border-0 border-e border-border bg-surface p-0 text-foreground shadow-card-hover",
-        "translate-x-full motion-base open:translate-x-0",
         "backdrop:bg-foreground/20 backdrop:backdrop-blur-sm",
         className,
       )}
