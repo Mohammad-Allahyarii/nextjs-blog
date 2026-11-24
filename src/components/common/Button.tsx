@@ -1,7 +1,6 @@
-import * as React from "react";
+import Link from "next/link";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/src/lib/utils/ui.utils";
-
 
 /**
  * Button — فقط با توکن‌های globals.css (بدون hex خام).
@@ -33,8 +32,7 @@ const buttonVariants = cva(
       variant: {
         primary: "bg-primary text-on-primary! hover:bg-primary-hover",
         soft: "bg-primary-soft text-primary-soft-foreground hover:bg-primary-soft/70",
-        secondary:
-          "bg-surface-muted text-foreground hover:bg-border",
+        secondary: "bg-surface-muted text-foreground hover:bg-border",
         outline:
           "border border-border-strong bg-surface text-foreground hover:bg-surface-muted",
         ghost:
@@ -92,8 +90,7 @@ function Spinner() {
 }
 
 export interface ButtonProps
-  extends React.ComponentProps<"button">,
-    VariantProps<typeof buttonVariants> {
+  extends React.ComponentProps<"button">, VariantProps<typeof buttonVariants> {
   /** وضعیت در حال انجام: دکمه غیرفعال می‌شود و اسپینر نشان می‌دهد */
   loading?: boolean;
 }
@@ -125,4 +122,25 @@ function Button({
   );
 }
 
-export { Button, buttonVariants };
+export interface ButtonLinkProps
+  extends
+    React.ComponentProps<typeof Link>,
+    VariantProps<typeof buttonVariants> {}
+
+    
+function ButtonLink({
+  className,
+  variant,
+  size,
+  fullWidth,
+  ...props
+}: ButtonLinkProps) {
+  return (
+    <Link
+      className={cn(buttonVariants({ variant, size, fullWidth }), className)}
+      {...props}
+    />
+  );
+}
+
+export { Button, ButtonLink, buttonVariants };
