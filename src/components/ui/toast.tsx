@@ -27,7 +27,7 @@ const AUTO_DISMISS_MS = 5000;
 // stacking and motion, so no position, transition or animation classes appear.
 const TOAST_CLASSNAMES: ToastClassnames = {
   toast:
-    "flex w-full max-w-sm items-start gap-3 rounded-card border bg-surface p-3 shadow-card-hover [&>[data-content]]:flex [&>[data-content]]:min-w-0 [&>[data-content]]:flex-1 [&>[data-content]]:flex-col [&>[data-content]]:gap-0.5 [&>[data-content]]:text-start",
+    "flex w-full max-w-sm items-center gap-3 rounded-card border bg-surface p-3 shadow-card-hover [&>[data-content]]:flex [&>[data-content]]:min-w-0 [&>[data-content]]:flex-1 [&>[data-content]]:flex-col [&>[data-content]]:gap-0.5 [&>[data-content]]:text-start",
   title: "text-body-sm font-medium text-foreground",
   description: "text-body-sm text-muted-foreground",
   closeButton:
@@ -75,7 +75,7 @@ export function ToastProvider({
           with 16px of padding, so the same spot is kept here. */}
       <Toaster
         dir="rtl"
-        position="bottom-center"
+        position="bottom-right"
         offset={16}
         mobileOffset={16}
         containerAriaLabel="اعلان‌ها"
