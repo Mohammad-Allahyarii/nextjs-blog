@@ -1,4 +1,5 @@
-import { Button } from "@/src/components/common/Button";
+import { ButtonLink } from "@/src/components/common/Button";
+import FilterSubmitButton from "@/src/components/common/filter-submit-button";
 import FilterForm from "@/src/components/ui/filter-form";
 import SearchBox from "@/src/components/ui/search-box";
 import Select, { type SelectOption } from "@/src/components/ui/select";
@@ -30,6 +31,8 @@ export default function UsersToolbar({
   className,
 }: UsersToolbarProps) {
   const { q = "", role = "", status = "" } = defaultValues;
+
+  const hasActiveFilters = Boolean(q || role || status);
 
   return (
     <FilterForm
@@ -64,9 +67,17 @@ export default function UsersToolbar({
           options={statusOptions}
           className="md:w-36"
         />
-        <Button type="submit" variant="secondary" className="col-span-2 md:col-auto">
+
+        <FilterSubmitButton
+          className="col-span-2 md:col-auto"
+          variant="secondary"
+        >
           اعمال فیلتر
-        </Button>
+        </FilterSubmitButton>
+
+        {hasActiveFilters ? (
+          <ButtonLink className="col-span-2 md:col-auto" href={action}>پاک کردن فیلترها</ButtonLink>
+        ) : null}
       </div>
     </FilterForm>
   );
