@@ -29,10 +29,13 @@ export default function Switch({
   const descriptionId = `${switchId}-description`;
 
   return (
-    <div className={cn("flex w-full flex-col gap-1.5 text-start transition-all duration-200", className)}>
+    <div className={cn("flex w-full flex-col gap-1.5 text-start", className)}>
       <label
         htmlFor={switchId}
-        className="flex cursor-pointer items-start justify-between gap-4"
+        className={cn(
+          "flex cursor-pointer items-start justify-between gap-4",
+          "has-[:disabled]:cursor-not-allowed",
+        )}
       >
         <span className="flex flex-col gap-1 text-start">
           <span className="text-body-sm font-medium text-foreground">
@@ -57,22 +60,33 @@ export default function Switch({
             className="peer sr-only"
             {...inputProps}
           />
-          {/* Track. The focus ring is drawn here because the input is hidden. */}
+
+          {/* Track: smooth color change + subtle press feedback. */}
           <span
             aria-hidden="true"
             className={cn(
               "block h-6 w-11 rounded-full bg-border",
+              "transition-colors duration-300 ease-out",
               "peer-checked:bg-primary",
               "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-soft",
-              "peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
+              "peer-disabled:opacity-50",
+              "motion-reduce:transition-none",
             )}
           />
-          {/* Thumb. `rtl:` counter-translates so it still travels inward. */}
+
+          {/* Thumb: springy slide, stretches while pressed (iOS-like).
+              `rtl:` counter-translates so it still travels inward. */}
           <span
             aria-hidden="true"
             className={cn(
-              "pointer-events-none absolute start-0.5 top-0.5 size-5 rounded-full bg-on-primary motion-fast",
+              "pointer-events-none absolute start-0.5 top-0.5 h-5 w-5 rounded-full bg-on-primary shadow-sm",
+              "transition-[transform,width] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
               "peer-checked:translate-x-5 rtl:peer-checked:-translate-x-5",
+              // Pressed: thumb gets wider. When checked it must shift less,
+              // so its far edge stays inside the track.
+              "peer-active:w-6",
+              "peer-checked:peer-active:translate-x-4 rtl:peer-checked:peer-active:-translate-x-4",
+              "motion-reduce:transition-none",
             )}
           />
         </span>
