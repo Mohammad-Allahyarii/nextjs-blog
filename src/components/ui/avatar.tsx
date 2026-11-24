@@ -3,9 +3,9 @@ import { cn } from "@/src/lib/utils/ui.utils";
 export type AvatarSize = "sm" | "md" | "lg";
 
 const sizeStyles: Record<AvatarSize, string> = {
-  sm: "size-8 text-label",
-  md: "size-10 text-body-sm",
-  lg: "size-14 text-headline-sm",
+  sm: "size-8 min-w-8 min-h-8 text-label",
+  md: "size-10 min-w-10 min-h-10 text-body-sm",
+  lg: "size-14 min-w-14 min-h-14 text-headline-sm",
 };
 
 function getInitials(name: string): string {
