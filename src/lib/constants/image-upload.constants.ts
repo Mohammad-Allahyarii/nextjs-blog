@@ -1,0 +1,16 @@
+export const IMAGE_ALLOWED_FORMATS = ["jpg", "jpeg", "png", "webp", "gif", "avif"] as const;
+export const IMAGE_ALLOWED_MIME_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/avif",
+] as const;
+export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+export const IMAGE_UPLOAD_FOLDER_ROOT = "blog";
+
+export const CLOUDINARY_DELIVERY_HOST = "res.cloudinary.com";
+export const CLOUDINARY_UPLOAD_HOST = "api.cloudinary.com";
+
+// Delivery transformation added by the renderer: only downscale, automatic quality.
+export const POST_IMAGE_TRANSFORMATION = "q_auto,w_1600,c_limit";
