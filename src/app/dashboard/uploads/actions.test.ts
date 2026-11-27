@@ -1,0 +1,146 @@
+import { createHash } from "node:crypto";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { createImageUploadSignatureAction } from "@/src/app/dashboard/uploads/actions";
+import type { CloudinaryConfig } from "@/src/lib/cloudinary";
+
+type RateLimitResult =
+  | { allowed: true }
+  | { allowed: false; retryAfterSeconds: number };
+
+const { requirePermissionMock, checkRateLimitMock, getCloudinaryConfigMock } =
+  vi.hoisted(() => ({
+    requirePermissionMock: vi.fn<() => Promise<{ user: { id: string } }>>(),
+    checkRateLimitMock: vi.fn<(input: unknown) => Promise<RateLimitResult>>(),
+    getCloudinaryConfigMock: vi.fn<() => CloudinaryConfig | null>(),
+  }));
+
+vi.mock("@/src/lib/dal", () => ({ requirePermission: requirePermissionMock }));
+
+vi.mock("@/src/lib/rate-limit", () => ({
+  checkRateLimit: checkRateLimitMock,
+}));
+
+vi.mock("@/src/lib/cloudinary", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/src/lib/cloudinary")>();
+
+  return { ...actual, getCloudinaryConfig: getCloudinaryConfigMock };
+});
+
+// The marker package throws outside the react-server condition, which the test
+// environment does not use.
+vi.mock("server-only", () => ({}));
+
+const USER_ID = "user_1";
+const API_SECRET = "server-only-secret-value";
+const CONFIG: CloudinaryConfig = {
+  cloudName: "demo",
+  apiKey: "public-key",
+  apiSecret: API_SECRET,
+};
+const NOW_MS = 1_700_000_000_000;
+const TIMESTAMP = 1_700_000_000;
+
+const GENERIC_ERROR =
+  "آماده‌سازی آپلود انجام نشد. لطفاً دوباره تلاش کنید.";
+const RATE_LIMITED_ERROR =
+  "تعداد درخواست‌های آپلود زیاد است. لطفاً چند دقیقه بعد دوباره تلاش کنید.";
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(NOW_MS);
+  vi.clearAllMocks();
+
+  requirePermissionMock.mockResolvedValue({ user: { id: USER_ID } });
+  getCloudinaryConfigMock.mockReturnValue(CONFIG);
+  checkRateLimitMock.mockResolvedValue({ allowed: true });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("createImageUploadSignatureAction", () => {
+  it("stops at a denied permission", async () => {
+    requirePermissionMock.mockRejectedValue(new Error("NEXT_REDIRECT"));
+
+    await expect(createImageUploadSignatureAction()).rejects.toThrow(
+      "NEXT_REDIRECT",
+    );
+    expect(requirePermissionMock).toHaveBeenCalledWith({ post: ["create"] });
+    expect(getCloudinaryConfigMock).not.toHaveBeenCalled();
+    expect(checkRateLimitMock).not.toHaveBeenCalled();
+  });
+
+  it("returns the generic error when Cloudinary is not configured", async () => {
+    getCloudinaryConfigMock.mockReturnValue(null);
+
+    await expect(createImageUploadSignatureAction()).resolves.toEqual({
+      status: "error",
+      message: GENERIC_ERROR,
+    });
+    expect(checkRateLimitMock).not.toHaveBeenCalled();
+  });
+
+  it("returns the rate-limit error and signs nothing", async () => {
+    checkRateLimitMock.mockResolvedValue({
+      allowed: false,
+      retryAfterSeconds: 120,
+    });
+
+    const result = await createImageUploadSignatureAction();
+
+    expect(result).toEqual({
+      status: "error",
+      message: RATE_LIMITED_ERROR,
+    });
+    expect(result).not.toHaveProperty("signature");
+  });
+
+  it("applies the image upload policy to the current user", async () => {
+    await createImageUploadSignatureAction();
+
+    expect(checkRateLimitMock).toHaveBeenCalledWith({
+      action: "image-upload-signature",
+      subject: USER_ID,
+      limit: 20,
+      windowSeconds: 600,
+    });
+  });
+
+  it("returns a signature for the user folder without the secret", async () => {
+    const result = await createImageUploadSignatureAction();
+
+    expect(result.status).toBe("success");
+
+    if (result.status !== "success") {
+      throw new Error("expected a signature result");
+    }
+
+    const canonical = `allowed_formats=jpg,jpeg,png,webp,gif,avif&folder=blog/${USER_ID}&timestamp=${TIMESTAMP}`;
+    const expectedSignature = createHash("sha1")
+      .update(`${canonical}${API_SECRET}`)
+      .digest("hex");
+
+    expect(result.signature).toEqual({
+      uploadUrl: "https://api.cloudinary.com/v1_1/demo/image/upload",
+      cloudName: "demo",
+      apiKey: "public-key",
+      timestamp: TIMESTAMP,
+      signature: expectedSignature,
+      folder: `blog/${USER_ID}`,
+      allowedFormats: "jpg,jpeg,png,webp,gif,avif",
+    });
+    expect(JSON.stringify(result)).not.toContain(API_SECRET);
+  });
+
+  it("returns the generic error for a user id that is unsafe in a folder", async () => {
+    requirePermissionMock.mockResolvedValue({ user: { id: "user/1" } });
+
+    await expect(createImageUploadSignatureAction()).resolves.toEqual({
+      status: "error",
+      message: GENERIC_ERROR,
+    });
+    expect(checkRateLimitMock).not.toHaveBeenCalled();
+  });
+});
