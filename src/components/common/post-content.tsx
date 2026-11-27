@@ -1,0 +1,154 @@
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import ReactMarkdown, { type Components } from "react-markdown";
+import rehypeSanitize from "rehype-sanitize";
+import remarkGfm from "remark-gfm";
+
+import { POST_CONTENT_SANITIZE_SCHEMA } from "@/src/lib/constants/post-content.constants";
+import {
+  buildOptimizedImageUrl,
+  getCloudinaryCloudName,
+} from "@/src/lib/utils/cloudinary.utils";
+import { cn } from "@/src/lib/utils/ui.utils";
+
+export type PostContentProps = {
+  source: string;
+  className?: string;
+};
+
+// Layout only: the wrapper inherits the page direction and never sets `dir`.
+const WRAPPER_CLASSES =
+  "flex flex-col gap-5 break-words text-base leading-8 text-foreground [&_input[type=checkbox]]:me-2";
+
+const LINK_CLASSES = "text-primary underline underline-offset-4";
+
+const EXTERNAL_URL_PATTERN = /^https?:\/\//i;
+const EXTERNAL_LINK_REL = "nofollow ugc noopener noreferrer";
+
+// The page title is the only h1, so every Markdown heading moves one level down.
+const HEADING_BASE_CLASSES = "mt-4 font-semibold text-foreground";
+
+const HEADING_CLASSES = {
+  h2: cn(HEADING_BASE_CLASSES, "text-2xl"),
+  h3: cn(HEADING_BASE_CLASSES, "text-xl"),
+  h4: cn(HEADING_BASE_CLASSES, "text-lg"),
+  h5: cn(HEADING_BASE_CLASSES, "text-base"),
+  h6: cn(HEADING_BASE_CLASSES, "text-base"),
+} as const;
+
+const PRE_CLASSES =
+  "overflow-x-auto rounded-xl bg-surface-muted p-4 text-sm leading-6 font-mono [&>code]:bg-transparent [&>code]:p-0 [&>code]:rounded-none";
+
+const CODE_CLASSES =
+  "rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[0.9em] [unicode-bidi:isolate]";
+
+const TH_CLASSES = "border border-border bg-surface-muted px-3 py-2 text-start font-semibold";
+const TD_CLASSES = "border border-border px-3 py-2 text-start";
+
+function PostLink({ href, children }: ComponentPropsWithoutRef<"a">) {
+  // The sanitizer removes an unsafe href, so the text still has to render.
+  if (!href) {
+    return <span>{children}</span>;
+  }
+
+  if (EXTERNAL_URL_PATTERN.test(href)) {
+    return (
+      <a
+        className={LINK_CLASSES}
+        href={href}
+        rel={EXTERNAL_LINK_REL}
+        target="_blank"
+      >
+        {children}
+      </a>
+    );
+  }
+
+  return (
+    <a className={LINK_CLASSES} href={href}>
+      {children}
+    </a>
+  );
+}
+
+function PostTable({ children }: { children?: ReactNode }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse text-sm">{children}</table>
+    </div>
+  );
+}
+
+// The cloud name is read while rendering, and any image that is not one of our
+// own Cloudinary uploads renders nothing at all.
+function PostImage({ src, alt }: ComponentPropsWithoutRef<"img">) {
+  const cloudName = getCloudinaryCloudName();
+
+  if (typeof src !== "string" || cloudName === undefined) {
+    return null;
+  }
+
+  const optimizedSrc = buildOptimizedImageUrl(src, cloudName);
+
+  if (optimizedSrc === null) {
+    return null;
+  }
+
+  return (
+    // The URL is already an optimized Cloudinary delivery URL, so next/image is not needed.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={optimizedSrc}
+      alt={alt ?? ""}
+      loading="lazy"
+      decoding="async"
+      referrerPolicy="no-referrer"
+      className="h-auto max-w-full rounded-xl"
+    />
+  );
+}
+
+const components: Components = {
+  a: PostLink,
+  img: PostImage,
+  h1: ({ children }) => <h2 className={HEADING_CLASSES.h2}>{children}</h2>,
+  h2: ({ children }) => <h3 className={HEADING_CLASSES.h3}>{children}</h3>,
+  h3: ({ children }) => <h4 className={HEADING_CLASSES.h4}>{children}</h4>,
+  h4: ({ children }) => <h5 className={HEADING_CLASSES.h5}>{children}</h5>,
+  h5: ({ children }) => <h6 className={HEADING_CLASSES.h6}>{children}</h6>,
+  h6: ({ children }) => <h6 className={HEADING_CLASSES.h6}>{children}</h6>,
+  ul: ({ children }) => (
+    <ul className="flex flex-col gap-2 ps-6 list-disc">{children}</ul>
+  ),
+  ol: ({ children }) => (
+    <ol className="flex flex-col gap-2 ps-6 list-decimal">{children}</ol>
+  ),
+  blockquote: ({ children }) => (
+    <blockquote className="border-s-4 border-border ps-4 text-muted-foreground">
+      {children}
+    </blockquote>
+  ),
+  hr: () => <hr className="border-border" />,
+  table: PostTable,
+  th: ({ children }) => <th className={TH_CLASSES}>{children}</th>,
+  td: ({ children }) => <td className={TD_CLASSES}>{children}</td>,
+  pre: ({ children }) => (
+    <pre className={PRE_CLASSES} dir="ltr">
+      {children}
+    </pre>
+  ),
+  code: ({ children }) => <code className={CODE_CLASSES}>{children}</code>,
+};
+
+export default function PostContent({ source, className }: PostContentProps) {
+  return (
+    <div className={cn(WRAPPER_CLASSES, className)}>
+      <ReactMarkdown
+        components={components}
+        rehypePlugins={[[rehypeSanitize, POST_CONTENT_SANITIZE_SCHEMA]]}
+        remarkPlugins={[remarkGfm]}
+      >
+        {source}
+      </ReactMarkdown>
+    </div>
+  );
+}
