@@ -7,12 +7,15 @@ import { POST_CONTENT_SANITIZE_SCHEMA } from "@/src/lib/constants/post-content.c
 import {
   buildOptimizedImageUrl,
   getCloudinaryCloudName,
+  isAllowedImageUrl,
 } from "@/src/lib/utils/cloudinary.utils";
 import { cn } from "@/src/lib/utils/ui.utils";
 
 export type PostContentProps = {
   source: string;
   className?: string;
+  /** Cloud name of our own Cloudinary account. Falls back to the environment when it is not passed. */
+  cloudName?: string;
 };
 
 // Layout only: the wrapper inherits the page direction and never sets `dir`.
@@ -78,12 +81,19 @@ function PostTable({ children }: { children?: ReactNode }) {
   );
 }
 
-// The cloud name is read while rendering, and any image that is not one of our
-// own Cloudinary uploads renders nothing at all.
-function PostImage({ src, alt }: ComponentPropsWithoutRef<"img">) {
-  const cloudName = getCloudinaryCloudName();
-
+// Any image that is not one of our own Cloudinary uploads renders nothing at all.
+// The cloud name is resolved by the caller, so the editor preview can pass the
+// same value the server reads from the environment.
+function PostImage({
+  src,
+  alt,
+  cloudName,
+}: ComponentPropsWithoutRef<"img"> & { cloudName: string | undefined }) {
   if (typeof src !== "string" || cloudName === undefined) {
+    return null;
+  }
+
+  if (!isAllowedImageUrl(src, cloudName)) {
     return null;
   }
 
@@ -107,9 +117,8 @@ function PostImage({ src, alt }: ComponentPropsWithoutRef<"img">) {
   );
 }
 
-const components: Components = {
+const BASE_COMPONENTS: Components = {
   a: PostLink,
-  img: PostImage,
   h1: ({ children }) => <h2 className={HEADING_CLASSES.h2}>{children}</h2>,
   h2: ({ children }) => <h3 className={HEADING_CLASSES.h3}>{children}</h3>,
   h3: ({ children }) => <h4 className={HEADING_CLASSES.h4}>{children}</h4>,
@@ -139,11 +148,28 @@ const components: Components = {
   code: ({ children }) => <code className={CODE_CLASSES}>{children}</code>,
 };
 
-export default function PostContent({ source, className }: PostContentProps) {
+// Only `img` depends on the cloud name, so the map is extended per render
+// instead of staying a module constant.
+function createComponents(cloudName: string | undefined): Components {
+  return {
+    ...BASE_COMPONENTS,
+    img: ({ src, alt }) => (
+      <PostImage src={src} alt={alt} cloudName={cloudName} />
+    ),
+  };
+}
+
+export default function PostContent({
+  source,
+  className,
+  cloudName,
+}: PostContentProps) {
+  const resolvedCloudName = cloudName ?? getCloudinaryCloudName();
+
   return (
     <div className={cn(WRAPPER_CLASSES, className)}>
       <ReactMarkdown
-        components={components}
+        components={createComponents(resolvedCloudName)}
         rehypePlugins={[[rehypeSanitize, POST_CONTENT_SANITIZE_SCHEMA]]}
         remarkPlugins={[remarkGfm]}
       >

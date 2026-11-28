@@ -347,6 +347,29 @@ describe("specific samples", () => {
   });
 });
 
+describe("cloud name prop", () => {
+  it("renders our image from the passed cloud name even when the env is empty", () => {
+    vi.stubEnv("CLOUDINARY_CLOUD_NAME", "");
+
+    const withPassedCloud = renderToStaticMarkup(
+      createElement(PostContent, {
+        source: POST_CONTENT_SAMPLES.cloudinaryImage.source,
+        cloudName: TEST_CLOUD_NAME,
+      }),
+    );
+    const withOtherCloud = renderToStaticMarkup(
+      createElement(PostContent, {
+        source: POST_CONTENT_SAMPLES.cloudinaryOtherCloud.source,
+        cloudName: TEST_CLOUD_NAME,
+      }),
+    );
+
+    expect(withPassedCloud).toContain("<img");
+    expect(withPassedCloud).toContain(OPTIMIZED_IMAGE_PREFIX);
+    expect(withOtherCloud).not.toContain("<img");
+  });
+});
+
 describe("headings", () => {
   const cases = [
     { source: "# a", expected: "h2" },
