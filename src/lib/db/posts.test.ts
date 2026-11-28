@@ -58,10 +58,14 @@ vi.mock("server-only", () => ({}));
 const USER_ID = "user_1";
 const POST_ID = 12;
 
+const COVER_IMAGE_URL =
+  "https://res.cloudinary.com/demo/image/upload/v1700000000/blog/user1/abc123.jpg";
+
 const LIST_ROW = {
   id: 7,
   title: "عنوان مقاله",
   slug: "my-post",
+  coverImage: COVER_IMAGE_URL,
   status: PostStatus.PUBLISHED,
   updatedAt: new Date("2026-02-03T04:05:06.000Z"),
   publishedAt: new Date("2026-02-01T00:00:00.000Z"),
@@ -158,6 +162,29 @@ describe("listOwnPosts", () => {
     );
   });
 
+  it("selects the cover image and returns it unchanged", async () => {
+    postCountMock.mockResolvedValue(1);
+    postFindManyMock.mockResolvedValue([LIST_ROW]);
+
+    const result = await listOwnPosts({ userId: USER_ID, page: 1 });
+
+    expect(postFindManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({ coverImage: true }),
+      }),
+    );
+    expect(result.items[0]?.coverImage).toBe(COVER_IMAGE_URL);
+  });
+
+  it("keeps a missing cover image null", async () => {
+    postCountMock.mockResolvedValue(1);
+    postFindManyMock.mockResolvedValue([{ ...LIST_ROW, coverImage: null }]);
+
+    const result = await listOwnPosts({ userId: USER_ID, page: 1 });
+
+    expect(result.items[0]?.coverImage).toBeNull();
+  });
+
   it("returns the row id as a string", async () => {
     postCountMock.mockResolvedValue(1);
     postFindManyMock.mockResolvedValue([LIST_ROW]);
@@ -193,6 +220,7 @@ describe("getOwnPostForEdit", () => {
       slug: "my-post",
       excerpt: null,
       content: "متن",
+      coverImage: null,
       status: PostStatus.DRAFT,
       categoryId: null,
       publishedAt: null,
@@ -206,6 +234,7 @@ describe("getOwnPostForEdit", () => {
       slug: "my-post",
       excerpt: "",
       content: "متن",
+      coverImage: null,
       status: PostStatus.DRAFT,
       categoryId: null,
       tagIds: [2, 5],
@@ -221,6 +250,7 @@ describe("getOwnPostForEdit", () => {
       slug: "my-post",
       excerpt: "خلاصه",
       content: "متن",
+      coverImage: COVER_IMAGE_URL,
       status: PostStatus.PENDING,
       categoryId: 3,
       publishedAt: null,
@@ -233,6 +263,31 @@ describe("getOwnPostForEdit", () => {
     expect(post?.tagIds).toEqual([1, 3]);
     expect(post?.excerpt).toBe("خلاصه");
     expect(post?.categoryId).toBe(3);
+  });
+
+  it("selects the cover image and returns it unchanged", async () => {
+    postFindFirstMock.mockResolvedValue({
+      id: POST_ID,
+      title: "عنوان",
+      slug: "my-post",
+      excerpt: null,
+      content: "متن",
+      coverImage: COVER_IMAGE_URL,
+      status: PostStatus.DRAFT,
+      categoryId: null,
+      publishedAt: null,
+      rejectionReason: null,
+      tags: [],
+    });
+
+    const post = await getOwnPostForEdit(USER_ID, POST_ID);
+
+    expect(postFindFirstMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({ coverImage: true }),
+      }),
+    );
+    expect(post?.coverImage).toBe(COVER_IMAGE_URL);
   });
 });
 

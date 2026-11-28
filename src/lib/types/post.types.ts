@@ -5,6 +5,7 @@ export type PostFieldName =
   | "slug"
   | "excerpt"
   | "content"
+  | "coverImage"
   | "categoryId"
   | "tagIds";
 
@@ -24,6 +25,7 @@ export type PostListItem = {
   id: string;
   title: string;
   slug: string;
+  coverImage: string | null;
   status: PostStatus;
   updatedAt: Date;
   publishedAt: Date | null;
@@ -43,6 +45,7 @@ export type PostEditorData = {
   slug: string;
   excerpt: string;
   content: string;
+  coverImage: string | null;
   status: PostStatus;
   categoryId: number | null;
   tagIds: number[];
