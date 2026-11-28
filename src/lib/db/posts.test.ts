@@ -6,6 +6,8 @@ import {
   POSTS_PAGE_SIZE,
 } from "@/src/lib/constants/post.constants";
 import {
+  allTagsExist,
+  categoryExists,
   getOwnPostForEdit,
   listOwnPosts,
   listPostFormOptions,
@@ -30,13 +32,17 @@ const {
   postFindManyMock,
   postFindFirstMock,
   categoryFindManyMock,
+  categoryCountMock,
   tagFindManyMock,
+  tagCountMock,
 } = vi.hoisted(() => ({
   postCountMock: vi.fn<(args: PostQueryArgs) => Promise<number>>(),
   postFindManyMock: vi.fn<(args: PostQueryArgs) => Promise<unknown[]>>(),
   postFindFirstMock: vi.fn<(args: PostQueryArgs) => Promise<unknown | null>>(),
   categoryFindManyMock: vi.fn<(args: PostQueryArgs) => Promise<unknown[]>>(),
+  categoryCountMock: vi.fn<(args: PostQueryArgs) => Promise<number>>(),
   tagFindManyMock: vi.fn<(args: PostQueryArgs) => Promise<unknown[]>>(),
+  tagCountMock: vi.fn<(args: PostQueryArgs) => Promise<number>>(),
 }));
 
 vi.mock("@/src/lib/db", () => ({
@@ -46,8 +52,8 @@ vi.mock("@/src/lib/db", () => ({
       findMany: postFindManyMock,
       findFirst: postFindFirstMock,
     },
-    category: { findMany: categoryFindManyMock },
-    tag: { findMany: tagFindManyMock },
+    category: { findMany: categoryFindManyMock, count: categoryCountMock },
+    tag: { findMany: tagFindManyMock, count: tagCountMock },
   },
 }));
 
@@ -310,5 +316,42 @@ describe("listPostFormOptions", () => {
         take: POST_FORM_OPTIONS_LIMIT,
       });
     }
+  });
+});
+
+describe("categoryExists", () => {
+  it("is true when the category is counted", async () => {
+    categoryCountMock.mockResolvedValue(1);
+
+    await expect(categoryExists(3)).resolves.toBe(true);
+    expect(categoryCountMock).toHaveBeenCalledWith({ where: { id: 3 } });
+  });
+
+  it("is false when the category is missing", async () => {
+    categoryCountMock.mockResolvedValue(0);
+
+    await expect(categoryExists(3)).resolves.toBe(false);
+  });
+});
+
+describe("allTagsExist", () => {
+  it("is true for an empty list without querying the database", async () => {
+    await expect(allTagsExist([])).resolves.toBe(true);
+    expect(tagCountMock).not.toHaveBeenCalled();
+  });
+
+  it("is true when every tag is counted", async () => {
+    tagCountMock.mockResolvedValue(2);
+
+    await expect(allTagsExist([1, 2])).resolves.toBe(true);
+    expect(tagCountMock).toHaveBeenCalledWith({
+      where: { id: { in: [1, 2] } },
+    });
+  });
+
+  it("is false when one tag is missing", async () => {
+    tagCountMock.mockResolvedValue(1);
+
+    await expect(allTagsExist([1, 2])).resolves.toBe(false);
   });
 });

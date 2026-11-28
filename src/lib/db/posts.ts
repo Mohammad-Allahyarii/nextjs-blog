@@ -132,3 +132,15 @@ export async function listPostFormOptions(): Promise<PostFormOptions> {
 
   return { categories, tags };
 }
+
+export async function categoryExists(id: number): Promise<boolean> {
+  return (await db.category.count({ where: { id } })) > 0;
+}
+
+export async function allTagsExist(ids: readonly number[]): Promise<boolean> {
+  if (ids.length === 0) {
+    return true;
+  }
+
+  return (await db.tag.count({ where: { id: { in: [...ids] } } })) === ids.length;
+}
