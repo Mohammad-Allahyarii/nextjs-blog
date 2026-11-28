@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { PostStatus } from "@/src/generated/prisma/enums";
 import {
+  POST_COVER_URL_MAX_LENGTH,
   POST_EXCERPT_INPUT_MAX_LENGTH,
   POST_MAX_TAGS,
   POST_SLUG_MAX_LENGTH,
@@ -11,6 +12,7 @@ import {
 import {
   deletePostInputSchema,
   postCategoryIdSchema,
+  postCoverImageSchema,
   postExcerptSchema,
   postIdSchema,
   postInputSchema,
@@ -33,6 +35,9 @@ const CATEGORY_INVALID = "دسته‌بندی انتخاب‌شده معتبر �
 const TAGS_INVALID = "برچسب‌های انتخاب‌شده معتبر نیستند.";
 const TAGS_MAX = "حداکثر ۱۰ برچسب می‌توانید انتخاب کنید.";
 const INTENT_INVALID = "عملیات درخواستی معتبر نیست.";
+const COVER_INVALID = "تصویر شاخص معتبر نیست. لطفاً دوباره آپلود کنید.";
+const COVER_URL =
+  "https://res.cloudinary.com/demo/image/upload/v1700000000/blog/user1/abc123.jpg";
 
 type SafeResult =
   | { success: true }
@@ -136,6 +141,25 @@ describe("postExcerptSchema", () => {
   });
 });
 
+describe("postCoverImageSchema", () => {
+  it("treats an empty string and a missing value as not provided", () => {
+    expect(postCoverImageSchema.parse("")).toBeUndefined();
+    expect(postCoverImageSchema.parse(undefined)).toBeUndefined();
+  });
+
+  it("keeps a provided cover image url", () => {
+    expect(postCoverImageSchema.parse(COVER_URL)).toBe(COVER_URL);
+  });
+
+  it("rejects a url longer than the maximum", () => {
+    expect(
+      failureMessage(
+        postCoverImageSchema.safeParse("a".repeat(POST_COVER_URL_MAX_LENGTH + 1)),
+      ),
+    ).toBe(COVER_INVALID);
+  });
+});
+
 describe("postCategoryIdSchema", () => {
   it("maps an empty string and a missing value to null", () => {
     expect(postCategoryIdSchema.parse("")).toBeNull();
@@ -207,7 +231,7 @@ describe("postIdSchema", () => {
 });
 
 describe("postInputSchema", () => {
-  const VALID_INPUT = {
+  const INPUT_WITHOUT_COVER = {
     title: "عنوان مقاله",
     slug: "my-post",
     excerpt: "خلاصه‌ی مقاله",
@@ -217,8 +241,23 @@ describe("postInputSchema", () => {
     intent: "submit",
   };
 
+  const VALID_INPUT = { ...INPUT_WITHOUT_COVER, coverImage: COVER_URL };
+
   it("parses a complete valid input", () => {
     expect(postInputSchema.parse(VALID_INPUT)).toEqual({
+      title: "عنوان مقاله",
+      slug: "my-post",
+      excerpt: "خلاصه‌ی مقاله",
+      content: "متن مقاله",
+      coverImage: COVER_URL,
+      categoryId: 5,
+      tagIds: [1, 2],
+      intent: "submit",
+    });
+  });
+
+  it("parses an input without a cover image", () => {
+    expect(postInputSchema.parse(INPUT_WITHOUT_COVER)).toEqual({
       title: "عنوان مقاله",
       slug: "my-post",
       excerpt: "خلاصه‌ی مقاله",

@@ -1,7 +1,9 @@
 import { z } from "zod";
 
 import { PostStatus } from "@/src/generated/prisma/enums";
+import { POST_MESSAGES } from "@/src/lib/constants/post-messages.constants";
 import {
+  POST_COVER_URL_MAX_LENGTH,
   POST_EXCERPT_INPUT_MAX_LENGTH,
   POST_MAX_TAGS,
   POST_SLUG_MAX_LENGTH,
@@ -72,6 +74,14 @@ export const postExcerptSchema = z.preprocess(
     .optional(),
 );
 
+export const postCoverImageSchema = z.preprocess(
+  emptyToUndefined,
+  z
+    .string({ error: POST_MESSAGES.coverImageInvalid })
+    .max(POST_COVER_URL_MAX_LENGTH, POST_MESSAGES.coverImageInvalid)
+    .optional(),
+);
+
 export const postCategoryIdSchema = z
   .preprocess(emptyToUndefined, numericId("دسته‌بندی انتخاب‌شده معتبر نیست.").optional())
   .transform((value) => value ?? null);
@@ -94,6 +104,7 @@ export const postInputSchema = z.object({
   slug: postSlugSchema,
   excerpt: postExcerptSchema,
   content: postContentSchema,
+  coverImage: postCoverImageSchema,
   categoryId: postCategoryIdSchema,
   tagIds: postTagIdsSchema,
   intent: postIntentSchema,
