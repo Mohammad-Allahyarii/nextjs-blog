@@ -30,6 +30,10 @@ import type {
   PostDeleteState,
   PostFieldErrors,
 } from "@/src/lib/types/post.types";
+import {
+  getCloudinaryCloudName,
+  isAllowedImageUrl,
+} from "@/src/lib/utils/cloudinary.utils";
 import { buildExcerpt } from "@/src/lib/utils/post-content.utils";
 import {
   formDataToPostInput,
@@ -90,6 +94,20 @@ async function validateRelations({
   return fieldErrors;
 }
 
+/** Checks that a provided cover image is one of our own uploads; a missing value means no cover. */
+function validateCoverImage(coverImage: string | undefined): PostFieldErrors {
+  if (coverImage === undefined) {
+    return {};
+  }
+
+  const cloudName = getCloudinaryCloudName();
+  if (!cloudName || !isAllowedImageUrl(coverImage, cloudName)) {
+    return { coverImage: POST_MESSAGES.coverImageInvalid };
+  }
+
+  return {};
+}
+
 function successMessage(status: AuthorTargetStatus): string {
   if (status === PostStatus.DRAFT) return POST_MESSAGES.savedDraft;
   if (status === PostStatus.PUBLISHED) return POST_MESSAGES.published;
@@ -131,9 +149,12 @@ export async function createPostAction(
 
   const input = parsed.data;
 
-  const relationErrors = await validateRelations(input);
-  if (Object.keys(relationErrors).length > 0) {
-    return errorState(POST_MESSAGES.invalidInput, relationErrors);
+  const fieldErrors = {
+    ...validateCoverImage(input.coverImage),
+    ...(await validateRelations(input)),
+  };
+  if (Object.keys(fieldErrors).length > 0) {
+    return errorState(POST_MESSAGES.invalidInput, fieldErrors);
   }
 
   try {
@@ -153,6 +174,7 @@ export async function createPostAction(
       title: input.title,
       excerpt,
       content: input.content,
+      coverImage: input.coverImage ?? null,
       categoryId: input.categoryId,
       authorId: userId,
       tags: { connect: input.tagIds.map((id) => ({ id })) },
@@ -242,9 +264,12 @@ export async function updatePostAction(
       });
     }
 
-    const relationErrors = await validateRelations(input);
-    if (Object.keys(relationErrors).length > 0) {
-      return errorState(POST_MESSAGES.invalidInput, relationErrors);
+    const fieldErrors = {
+      ...validateCoverImage(input.coverImage),
+      ...(await validateRelations(input)),
+    };
+    if (Object.keys(fieldErrors).length > 0) {
+      return errorState(POST_MESSAGES.invalidInput, fieldErrors);
     }
 
     const { canPublish, requireApproval } = await getPublishContext(
@@ -271,6 +296,7 @@ export async function updatePostAction(
         title: input.title,
         content: input.content,
         excerpt,
+        coverImage: input.coverImage ?? null,
         categoryId: input.categoryId,
         tags: { set: input.tagIds.map((id) => ({ id })) },
         ...(slugChanged ? { slug: input.slug } : {}),

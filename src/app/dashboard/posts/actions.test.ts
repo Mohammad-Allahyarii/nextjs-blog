@@ -106,6 +106,8 @@ const USER_ID = "user_1";
 const POST_ID = 12;
 const PUBLISHED_AT = new Date("2026-01-02T03:04:05.000Z");
 const GENERATED_SLUG = "post-generated1";
+const COVER_URL =
+  "https://res.cloudinary.com/demo/image/upload/v1700000000/blog/user1/abc123.jpg";
 
 function buildFormData(fields: Record<string, string | string[]>): FormData {
   const formData = new FormData();
@@ -202,10 +204,12 @@ beforeEach(() => {
   allTagsExistMock.mockResolvedValue(true);
   getSiteSettingsMock.mockResolvedValue({ requirePostApproval: true });
   generatePostSlugMock.mockReturnValue(GENERATED_SLUG);
+  vi.stubEnv("CLOUDINARY_CLOUD_NAME", "demo");
 });
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 describe("createPostAction", () => {
@@ -294,6 +298,77 @@ describe("createPostAction", () => {
     expect(postCreateMock).not.toHaveBeenCalled();
   });
 
+  it("stores a valid cover image", async () => {
+    await createPostAction(
+      { status: "idle" },
+      postForm({ coverImage: COVER_URL }),
+    );
+
+    expect(createData()?.coverImage).toBe(COVER_URL);
+  });
+
+  it("stores null when no cover image is provided", async () => {
+    await createPostAction({ status: "idle" }, postForm());
+
+    expect(createData()?.coverImage).toBeNull();
+  });
+
+  it("rejects an invalid cover image without writing", async () => {
+    const invalidCovers = [
+      `https://res.cloudinary.com/other/image/upload/v1700000000/blog/user1/abc123.jpg`,
+      `http://res.cloudinary.com/demo/image/upload/v1700000000/blog/user1/abc123.jpg`,
+      `https://res.cloudinary.com/demo/image/fetch/https://evil.example/a.png`,
+      `https://res.cloudinary.com/demo/image/upload/w_640,h_360/v1700000000/blog/user1/abc123.jpg`,
+    ];
+
+    for (const coverImage of invalidCovers) {
+      const result = await createPostAction(
+        { status: "idle" },
+        postForm({ coverImage }),
+      );
+
+      expect(result).toMatchObject({
+        status: "error",
+        message: POST_MESSAGES.invalidInput,
+      });
+      expect(fieldErrorsOf(result).coverImage).toBe(
+        POST_MESSAGES.coverImageInvalid,
+      );
+      expect(categoryExistsMock).toHaveBeenCalled();
+      expect(postCreateMock).not.toHaveBeenCalled();
+    }
+  });
+
+  it("reports a cover image error together with a relation error", async () => {
+    categoryExistsMock.mockResolvedValue(false);
+
+    const result = await createPostAction(
+      { status: "idle" },
+      postForm({
+        coverImage: "http://res.cloudinary.com/demo/image/upload/v1/a.jpg",
+      }),
+    );
+    const fieldErrors = fieldErrorsOf(result);
+
+    expect(fieldErrors.coverImage).toBe(POST_MESSAGES.coverImageInvalid);
+    expect(fieldErrors.categoryId).toBe(POST_MESSAGES.categoryInvalid);
+    expect(postCreateMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a cover image when the cloud name is not configured", async () => {
+    vi.stubEnv("CLOUDINARY_CLOUD_NAME", "");
+
+    const result = await createPostAction(
+      { status: "idle" },
+      postForm({ coverImage: COVER_URL }),
+    );
+
+    expect(fieldErrorsOf(result).coverImage).toBe(
+      POST_MESSAGES.coverImageInvalid,
+    );
+    expect(postCreateMock).not.toHaveBeenCalled();
+  });
+
   it("saves a draft without reading the settings or the publish permission", async () => {
     const result = await createPostAction(
       { status: "idle" },
@@ -311,6 +386,7 @@ describe("createPostAction", () => {
     expect(createData()).toMatchObject({
       title: "عنوان مقاله",
       content: "متن کافی برای مقاله",
+      coverImage: null,
       categoryId: 3,
       authorId: USER_ID,
       status: PostStatus.DRAFT,
@@ -693,7 +769,41 @@ describe("updatePostAction", () => {
     const data = updateArgs()?.data;
 
     expect(data?.categoryId).toBeNull();
+    expect(data?.coverImage).toBeNull();
     expect(data?.tags).toEqual({ set: [{ id: 4 }, { id: 5 }] });
+  });
+
+  it("writes a valid cover image", async () => {
+    await updatePostAction(
+      { status: "idle" },
+      updateForm({ coverImage: COVER_URL }),
+    );
+
+    expect(updateArgs()?.data?.coverImage).toBe(COVER_URL);
+  });
+
+  it("clears the cover image when the field is empty", async () => {
+    await updatePostAction(
+      { status: "idle" },
+      updateForm({ coverImage: "" }),
+    );
+
+    expect(updateArgs()?.data?.coverImage).toBeNull();
+  });
+
+  it("rejects an invalid cover image without updating", async () => {
+    const result = await updatePostAction(
+      { status: "idle" },
+      updateForm({
+        coverImage:
+          "https://res.cloudinary.com/demo/image/fetch/https://evil.example/a.png",
+      }),
+    );
+
+    expect(fieldErrorsOf(result).coverImage).toBe(
+      POST_MESSAGES.coverImageInvalid,
+    );
+    expect(postUpdateMock).not.toHaveBeenCalled();
   });
 
   it("maps a missing record and a slug collision", async () => {
