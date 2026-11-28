@@ -1,0 +1,352 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+
+import { PostStatus } from "@/src/generated/prisma/enums";
+import { logAudit } from "@/src/lib/audit";
+import { POST_MESSAGES } from "@/src/lib/constants/post-messages.constants";
+import { SLUG_GENERATION_ATTEMPTS } from "@/src/lib/constants/post.constants";
+import { RATE_LIMITS } from "@/src/lib/constants/rate-limit.constants";
+import { hasPermission, requirePermission } from "@/src/lib/dal";
+import { db } from "@/src/lib/db";
+import { getPrismaErrorCode } from "@/src/lib/db/errors";
+import {
+  allTagsExist,
+  categoryExists,
+  getOwnPostForEdit,
+} from "@/src/lib/db/posts";
+import { getSiteSettings } from "@/src/lib/db/settings";
+import {
+  buildStatusFields,
+  canAuthorEdit,
+  isSlugLocked,
+  resolvePublishStatus,
+  type AuthorTargetStatus,
+  type PostSaveIntent,
+} from "@/src/lib/post-status";
+import { checkRateLimit } from "@/src/lib/rate-limit";
+import type {
+  PostActionState,
+  PostDeleteState,
+  PostFieldErrors,
+} from "@/src/lib/types/post.types";
+import { buildExcerpt } from "@/src/lib/utils/post-content.utils";
+import {
+  formDataToPostInput,
+  mapPostFieldErrors,
+} from "@/src/lib/utils/post-form";
+import { generatePostSlug } from "@/src/lib/utils/post-slug";
+import {
+  deletePostInputSchema,
+  postInputSchema,
+  updatePostInputSchema,
+} from "@/src/lib/validations/post.schema";
+
+const POSTS_PATH = "/dashboard/posts";
+const RATE_LIMIT_ACTION = "post-write";
+
+type PublishContext = { canPublish: boolean; requireApproval: boolean };
+
+function errorState(
+  message: string,
+  fieldErrors?: PostFieldErrors,
+): PostActionState {
+  return { status: "error", message, ...(fieldErrors ? { fieldErrors } : {}) };
+}
+
+async function getPublishContext(
+  intent: PostSaveIntent,
+): Promise<PublishContext> {
+  // A draft never publishes, so it needs neither the permission nor the settings.
+  if (intent === "draft") {
+    return { canPublish: false, requireApproval: false };
+  }
+
+  const [canPublish, settings] = await Promise.all([
+    hasPermission({ post: ["publish"] }),
+    getSiteSettings(),
+  ]);
+
+  return { canPublish, requireApproval: settings.requirePostApproval };
+}
+
+/** Checks the chosen relations against the database; one message per invalid field. */
+async function validateRelations({
+  categoryId,
+  tagIds,
+}: {
+  categoryId: number | null;
+  tagIds: readonly number[];
+}): Promise<PostFieldErrors> {
+  const [categoryIsValid, tagsAreValid] = await Promise.all([
+    categoryId === null ? true : categoryExists(categoryId),
+    tagIds.length === 0 ? true : allTagsExist(tagIds),
+  ]);
+
+  const fieldErrors: PostFieldErrors = {};
+  if (!categoryIsValid) fieldErrors.categoryId = POST_MESSAGES.categoryInvalid;
+  if (!tagsAreValid) fieldErrors.tagIds = POST_MESSAGES.tagsInvalid;
+
+  return fieldErrors;
+}
+
+function successMessage(status: AuthorTargetStatus): string {
+  if (status === PostStatus.DRAFT) return POST_MESSAGES.savedDraft;
+  if (status === PostStatus.PUBLISHED) return POST_MESSAGES.published;
+  return POST_MESSAGES.submittedForReview;
+}
+
+// slug is the only unique column of Post besides id, so a P2002 here is a slug collision.
+function isUniqueConstraintError(error: unknown): boolean {
+  return getPrismaErrorCode(error) === "P2002";
+}
+
+function isRecordNotFoundError(error: unknown): boolean {
+  return getPrismaErrorCode(error) === "P2025";
+}
+
+export async function createPostAction(
+  _prevState: PostActionState,
+  formData: FormData,
+): Promise<PostActionState> {
+  const session = await requirePermission({ post: ["create"] });
+  const userId = session.user.id;
+
+  const rateLimit = await checkRateLimit({
+    action: RATE_LIMIT_ACTION,
+    subject: userId,
+    ...RATE_LIMITS.postWrite,
+  });
+  if (!rateLimit.allowed) {
+    return errorState(POST_MESSAGES.rateLimited);
+  }
+
+  const parsed = postInputSchema.safeParse(formDataToPostInput(formData));
+  if (!parsed.success) {
+    return errorState(
+      POST_MESSAGES.invalidInput,
+      mapPostFieldErrors(parsed.error),
+    );
+  }
+
+  const input = parsed.data;
+
+  const relationErrors = await validateRelations(input);
+  if (Object.keys(relationErrors).length > 0) {
+    return errorState(POST_MESSAGES.invalidInput, relationErrors);
+  }
+
+  try {
+    const { canPublish, requireApproval } = await getPublishContext(
+      input.intent,
+    );
+    const target = resolvePublishStatus({
+      intent: input.intent,
+      currentStatus: null,
+      canPublish,
+      requireApproval,
+    });
+    const statusFields = buildStatusFields(target, null, new Date());
+    const excerpt = input.excerpt ?? buildExcerpt(input.content);
+
+    const fields = {
+      title: input.title,
+      excerpt,
+      content: input.content,
+      categoryId: input.categoryId,
+      authorId: userId,
+      tags: { connect: input.tagIds.map((id) => ({ id })) },
+      ...statusFields,
+    };
+
+    // A generated slug may collide with an existing post, so it is retried;
+    // a typed slug is reported back to the author instead.
+    let slug = input.slug ?? generatePostSlug();
+
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        const created = await db.post.create({
+          data: { ...fields, slug },
+          select: { id: true },
+        });
+
+        revalidatePath(POSTS_PATH);
+        return {
+          status: "success",
+          message: successMessage(target),
+          postId: String(created.id),
+          postStatus: target,
+        };
+      } catch (error) {
+        if (!isUniqueConstraintError(error)) throw error;
+        if (input.slug !== undefined) {
+          return errorState(POST_MESSAGES.invalidInput, {
+            slug: POST_MESSAGES.slugTaken,
+          });
+        }
+        if (attempt >= SLUG_GENERATION_ATTEMPTS) {
+          return errorState(POST_MESSAGES.genericError);
+        }
+        slug = generatePostSlug();
+      }
+    }
+  } catch (error) {
+    console.error("[posts] create failed", error);
+    return errorState(POST_MESSAGES.genericError);
+  }
+}
+
+export async function updatePostAction(
+  _prevState: PostActionState,
+  formData: FormData,
+): Promise<PostActionState> {
+  const session = await requirePermission({ post: ["update-own"] });
+  const userId = session.user.id;
+
+  const rateLimit = await checkRateLimit({
+    action: RATE_LIMIT_ACTION,
+    subject: userId,
+    ...RATE_LIMITS.postWrite,
+  });
+  if (!rateLimit.allowed) {
+    return errorState(POST_MESSAGES.rateLimited);
+  }
+
+  const parsed = updatePostInputSchema.safeParse({
+    ...formDataToPostInput(formData),
+    id: formData.get("id"),
+  });
+  if (!parsed.success) {
+    return errorState(
+      POST_MESSAGES.invalidInput,
+      mapPostFieldErrors(parsed.error),
+    );
+  }
+
+  const input = parsed.data;
+
+  try {
+    const current = await getOwnPostForEdit(userId, input.id);
+    if (!current) {
+      return errorState(POST_MESSAGES.notFoundOrChanged);
+    }
+
+    if (!canAuthorEdit(current.status)) {
+      return errorState(POST_MESSAGES.archived);
+    }
+
+    const slugChanged = input.slug !== undefined && input.slug !== current.slug;
+    if (slugChanged && isSlugLocked(current.publishedAt)) {
+      return errorState(POST_MESSAGES.invalidInput, {
+        slug: POST_MESSAGES.slugLocked,
+      });
+    }
+
+    const relationErrors = await validateRelations(input);
+    if (Object.keys(relationErrors).length > 0) {
+      return errorState(POST_MESSAGES.invalidInput, relationErrors);
+    }
+
+    const { canPublish, requireApproval } = await getPublishContext(
+      input.intent,
+    );
+    const target = resolvePublishStatus({
+      intent: input.intent,
+      currentStatus: current.status,
+      canPublish,
+      requireApproval,
+    });
+    const statusFields = buildStatusFields(
+      target,
+      current.publishedAt,
+      new Date(),
+    );
+    const excerpt = input.excerpt ?? buildExcerpt(input.content);
+
+    // The current status is part of the where on purpose: if the status changed
+    // in the meantime, nothing is updated and the author is asked to reload.
+    await db.post.update({
+      where: { id: input.id, authorId: userId, status: current.status },
+      data: {
+        title: input.title,
+        content: input.content,
+        excerpt,
+        categoryId: input.categoryId,
+        tags: { set: input.tagIds.map((id) => ({ id })) },
+        ...(slugChanged ? { slug: input.slug } : {}),
+        ...statusFields,
+      },
+    });
+
+    revalidatePath(POSTS_PATH);
+    return {
+      status: "success",
+      message: successMessage(target),
+      postId: String(input.id),
+      postStatus: target,
+    };
+  } catch (error) {
+    if (isUniqueConstraintError(error)) {
+      return errorState(POST_MESSAGES.invalidInput, {
+        slug: POST_MESSAGES.slugTaken,
+      });
+    }
+    if (isRecordNotFoundError(error)) {
+      return errorState(POST_MESSAGES.notFoundOrChanged);
+    }
+    console.error("[posts] update failed", error);
+    return errorState(POST_MESSAGES.genericError);
+  }
+}
+
+export async function deletePostAction(
+  _prevState: PostDeleteState,
+  formData: FormData,
+): Promise<PostDeleteState> {
+  const session = await requirePermission({ post: ["delete-own"] });
+  const userId = session.user.id;
+
+  const rateLimit = await checkRateLimit({
+    action: RATE_LIMIT_ACTION,
+    subject: userId,
+    ...RATE_LIMITS.postWrite,
+  });
+  if (!rateLimit.allowed) {
+    return { status: "error", message: POST_MESSAGES.rateLimited };
+  }
+
+  const parsed = deletePostInputSchema.safeParse({ id: formData.get("id") });
+  if (!parsed.success) {
+    return { status: "error", message: POST_MESSAGES.invalidInput };
+  }
+
+  const { id } = parsed.data;
+
+  try {
+    const current = await getOwnPostForEdit(userId, id);
+    if (!current) {
+      return { status: "error", message: POST_MESSAGES.notFoundOrChanged };
+    }
+
+    const result = await db.post.deleteMany({
+      where: { id, authorId: userId },
+    });
+    if (result.count === 0) {
+      return { status: "error", message: POST_MESSAGES.notFoundOrChanged };
+    }
+
+    await logAudit({
+      actorId: userId,
+      action: "post:delete",
+      targetType: "post",
+      targetId: String(id),
+      meta: { slug: current.slug, status: current.status },
+    });
+
+    revalidatePath(POSTS_PATH);
+    return { status: "success", message: POST_MESSAGES.deleted };
+  } catch (error) {
+    console.error("[posts] delete failed", error);
+    return { status: "error", message: POST_MESSAGES.deleteGenericError };
+  }
+}

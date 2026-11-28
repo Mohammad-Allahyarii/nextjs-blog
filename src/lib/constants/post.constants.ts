@@ -6,3 +6,4 @@ export const POST_MAX_TAGS = 10;
 export const POSTS_PAGE_SIZE = 20;
 export const POST_FORM_OPTIONS_LIMIT = 500;
 export const GENERATED_SLUG_PREFIX = "post-";
+export const SLUG_GENERATION_ATTEMPTS = 3;

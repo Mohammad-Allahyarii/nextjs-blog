@@ -1,0 +1,851 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+  createPostAction,
+  deletePostAction,
+  updatePostAction,
+} from "@/src/app/dashboard/posts/actions";
+import { Prisma } from "@/src/generated/prisma/client";
+import { PostStatus } from "@/src/generated/prisma/enums";
+import { POST_MESSAGES } from "@/src/lib/constants/post-messages.constants";
+import { SLUG_GENERATION_ATTEMPTS } from "@/src/lib/constants/post.constants";
+import { RATE_LIMITS } from "@/src/lib/constants/rate-limit.constants";
+import type {
+  PostActionState,
+  PostDeleteState,
+  PostEditorData,
+  PostFieldErrors,
+} from "@/src/lib/types/post.types";
+
+type RateLimitResult =
+  | { allowed: true }
+  | { allowed: false; retryAfterSeconds: number };
+
+type CreateArgs = { data: Record<string, unknown>; select?: unknown };
+type UpdateArgs = {
+  where: Record<string, unknown>;
+  data: Record<string, unknown>;
+};
+type DeleteManyArgs = { where: Record<string, unknown> };
+
+const {
+  requirePermissionMock,
+  hasPermissionMock,
+  checkRateLimitMock,
+  logAuditMock,
+  postCreateMock,
+  postUpdateMock,
+  postDeleteManyMock,
+  getOwnPostForEditMock,
+  categoryExistsMock,
+  allTagsExistMock,
+  getSiteSettingsMock,
+  generatePostSlugMock,
+  revalidatePathMock,
+} = vi.hoisted(() => ({
+  requirePermissionMock: vi.fn<() => Promise<{ user: { id: string } }>>(),
+  hasPermissionMock: vi.fn<(permissions: unknown) => Promise<boolean>>(),
+  checkRateLimitMock: vi.fn<(input: unknown) => Promise<RateLimitResult>>(),
+  logAuditMock: vi.fn<(input: unknown) => Promise<void>>(),
+  postCreateMock: vi.fn<(args: CreateArgs) => Promise<{ id: number }>>(),
+  postUpdateMock: vi.fn<(args: UpdateArgs) => Promise<unknown>>(),
+  postDeleteManyMock:
+    vi.fn<(args: DeleteManyArgs) => Promise<{ count: number }>>(),
+  getOwnPostForEditMock:
+    vi.fn<(userId: string, id: number) => Promise<PostEditorData | null>>(),
+  categoryExistsMock: vi.fn<(id: number) => Promise<boolean>>(),
+  allTagsExistMock: vi.fn<(ids: readonly number[]) => Promise<boolean>>(),
+  getSiteSettingsMock:
+    vi.fn<() => Promise<{ requirePostApproval: boolean }>>(),
+  generatePostSlugMock: vi.fn<() => string>(),
+  revalidatePathMock: vi.fn<(path: string) => void>(),
+}));
+
+vi.mock("next/cache", () => ({ revalidatePath: revalidatePathMock }));
+
+vi.mock("@/src/lib/dal", () => ({
+  requirePermission: requirePermissionMock,
+  hasPermission: hasPermissionMock,
+}));
+
+vi.mock("@/src/lib/rate-limit", () => ({
+  checkRateLimit: checkRateLimitMock,
+}));
+
+vi.mock("@/src/lib/audit", () => ({ logAudit: logAuditMock }));
+
+vi.mock("@/src/lib/db", () => ({
+  db: {
+    post: {
+      create: postCreateMock,
+      update: postUpdateMock,
+      deleteMany: postDeleteManyMock,
+    },
+  },
+}));
+
+vi.mock("@/src/lib/db/posts", () => ({
+  getOwnPostForEdit: getOwnPostForEditMock,
+  categoryExists: categoryExistsMock,
+  allTagsExist: allTagsExistMock,
+}));
+
+vi.mock("@/src/lib/db/settings", () => ({
+  getSiteSettings: getSiteSettingsMock,
+}));
+
+vi.mock("@/src/lib/utils/post-slug", () => ({
+  generatePostSlug: generatePostSlugMock,
+}));
+
+// The marker package throws outside the react-server condition, which the test
+// environment does not use.
+vi.mock("server-only", () => ({}));
+
+const USER_ID = "user_1";
+const POST_ID = 12;
+const PUBLISHED_AT = new Date("2026-01-02T03:04:05.000Z");
+const GENERATED_SLUG = "post-generated1";
+
+function buildFormData(fields: Record<string, string | string[]>): FormData {
+  const formData = new FormData();
+
+  for (const [key, value] of Object.entries(fields)) {
+    for (const item of Array.isArray(value) ? value : [value]) {
+      formData.append(key, item);
+    }
+  }
+
+  return formData;
+}
+
+const POST_FIELDS = {
+  title: "عنوان مقاله",
+  content: "متن کافی برای مقاله",
+  categoryId: "3",
+  tagIds: ["1", "2"],
+  intent: "draft",
+};
+
+function postForm(overrides: Record<string, string | string[]> = {}): FormData {
+  return buildFormData({ ...POST_FIELDS, ...overrides });
+}
+
+function updateForm(
+  overrides: Record<string, string | string[]> = {},
+): FormData {
+  return postForm({ id: String(POST_ID), ...overrides });
+}
+
+function currentPost(overrides: Partial<PostEditorData> = {}): PostEditorData {
+  return {
+    id: String(POST_ID),
+    title: "عنوان قبلی",
+    slug: "old-slug",
+    excerpt: "خلاصه‌ی قبلی",
+    content: "متن قبلی",
+    coverImage: null,
+    status: PostStatus.DRAFT,
+    categoryId: null,
+    tagIds: [],
+    publishedAt: null,
+    rejectionReason: null,
+    ...overrides,
+  };
+}
+
+function prismaError(code: "P2002" | "P2025"): Error {
+  return new Prisma.PrismaClientKnownRequestError("test request failed", {
+    code,
+    clientVersion: "test",
+  });
+}
+
+function createData(): Record<string, unknown> | undefined {
+  return postCreateMock.mock.calls[0]?.[0]?.data;
+}
+
+function updateArgs(): UpdateArgs | undefined {
+  return postUpdateMock.mock.calls[0]?.[0];
+}
+
+function deleteWhere(): Record<string, unknown> | undefined {
+  return postDeleteManyMock.mock.calls[0]?.[0]?.where;
+}
+
+function fieldErrorsOf(result: PostActionState): PostFieldErrors {
+  if (result.status !== "error" || !result.fieldErrors) {
+    throw new Error("expected an error state with field errors");
+  }
+
+  return result.fieldErrors;
+}
+
+function errorMessageOf(result: PostActionState | PostDeleteState): string {
+  if (result.status !== "error") throw new Error("expected an error state");
+
+  return result.message;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+
+  requirePermissionMock.mockResolvedValue({ user: { id: USER_ID } });
+  hasPermissionMock.mockResolvedValue(false);
+  checkRateLimitMock.mockResolvedValue({ allowed: true });
+  logAuditMock.mockResolvedValue(undefined);
+  postCreateMock.mockResolvedValue({ id: 42 });
+  postUpdateMock.mockResolvedValue(undefined);
+  postDeleteManyMock.mockResolvedValue({ count: 1 });
+  getOwnPostForEditMock.mockResolvedValue(currentPost());
+  categoryExistsMock.mockResolvedValue(true);
+  allTagsExistMock.mockResolvedValue(true);
+  getSiteSettingsMock.mockResolvedValue({ requirePostApproval: true });
+  generatePostSlugMock.mockReturnValue(GENERATED_SLUG);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("createPostAction", () => {
+  it("stops at a denied permission before any other call", async () => {
+    requirePermissionMock.mockRejectedValue(new Error("NEXT_REDIRECT"));
+
+    await expect(
+      createPostAction({ status: "idle" }, postForm()),
+    ).rejects.toThrow("NEXT_REDIRECT");
+
+    expect(requirePermissionMock).toHaveBeenCalledWith({ post: ["create"] });
+    expect(checkRateLimitMock).not.toHaveBeenCalled();
+    expect(postCreateMock).not.toHaveBeenCalled();
+    expect(getSiteSettingsMock).not.toHaveBeenCalled();
+  });
+
+  it("returns the rate-limit message without writing", async () => {
+    checkRateLimitMock.mockResolvedValue({
+      allowed: false,
+      retryAfterSeconds: 60,
+    });
+
+    const result = await createPostAction({ status: "idle" }, postForm());
+
+    expect(result).toEqual({
+      status: "error",
+      message: POST_MESSAGES.rateLimited,
+    });
+    expect(checkRateLimitMock).toHaveBeenCalledWith({
+      action: "post-write",
+      subject: USER_ID,
+      ...RATE_LIMITS.postWrite,
+    });
+    expect(postCreateMock).not.toHaveBeenCalled();
+  });
+
+  it("returns the title message for invalid input and checks no relation", async () => {
+    const result = await createPostAction(
+      { status: "idle" },
+      postForm({ title: "ab" }),
+    );
+
+    expect(result).toMatchObject({
+      status: "error",
+      message: POST_MESSAGES.invalidInput,
+    });
+    expect(fieldErrorsOf(result).title).toBe(
+      "عنوان مقاله باید دست‌کم ۳ نویسه باشد.",
+    );
+    expect(categoryExistsMock).not.toHaveBeenCalled();
+    expect(allTagsExistMock).not.toHaveBeenCalled();
+    expect(postCreateMock).not.toHaveBeenCalled();
+  });
+
+  it("reports an invalid category without writing", async () => {
+    categoryExistsMock.mockResolvedValue(false);
+
+    const result = await createPostAction({ status: "idle" }, postForm());
+    const fieldErrors = fieldErrorsOf(result);
+
+    expect(fieldErrors.categoryId).toBe(POST_MESSAGES.categoryInvalid);
+    expect(fieldErrors.tagIds).toBeUndefined();
+    expect(postCreateMock).not.toHaveBeenCalled();
+  });
+
+  it("reports invalid tags without writing", async () => {
+    allTagsExistMock.mockResolvedValue(false);
+
+    const result = await createPostAction({ status: "idle" }, postForm());
+    const fieldErrors = fieldErrorsOf(result);
+
+    expect(fieldErrors.tagIds).toBe(POST_MESSAGES.tagsInvalid);
+    expect(fieldErrors.categoryId).toBeUndefined();
+    expect(postCreateMock).not.toHaveBeenCalled();
+  });
+
+  it("reports both invalid relations at once", async () => {
+    categoryExistsMock.mockResolvedValue(false);
+    allTagsExistMock.mockResolvedValue(false);
+
+    const result = await createPostAction({ status: "idle" }, postForm());
+    const fieldErrors = fieldErrorsOf(result);
+
+    expect(fieldErrors.categoryId).toBe(POST_MESSAGES.categoryInvalid);
+    expect(fieldErrors.tagIds).toBe(POST_MESSAGES.tagsInvalid);
+    expect(postCreateMock).not.toHaveBeenCalled();
+  });
+
+  it("saves a draft without reading the settings or the publish permission", async () => {
+    const result = await createPostAction(
+      { status: "idle" },
+      postForm({ intent: "draft" }),
+    );
+
+    expect(result).toEqual({
+      status: "success",
+      message: POST_MESSAGES.savedDraft,
+      postId: "42",
+      postStatus: PostStatus.DRAFT,
+    });
+    expect(getSiteSettingsMock).not.toHaveBeenCalled();
+    expect(hasPermissionMock).not.toHaveBeenCalled();
+    expect(createData()).toMatchObject({
+      title: "عنوان مقاله",
+      content: "متن کافی برای مقاله",
+      categoryId: 3,
+      authorId: USER_ID,
+      status: PostStatus.DRAFT,
+      tags: { connect: [{ id: 1 }, { id: 2 }] },
+    });
+  });
+
+  it("queues a submitted post for review when approval is required", async () => {
+    const result = await createPostAction(
+      { status: "idle" },
+      postForm({ intent: "submit" }),
+    );
+
+    expect(result).toMatchObject({
+      status: "success",
+      postStatus: PostStatus.PENDING,
+      message: POST_MESSAGES.submittedForReview,
+    });
+    expect(createData()).toMatchObject({
+      status: PostStatus.PENDING,
+      rejectionReason: null,
+      reviewedAt: null,
+      reviewedById: null,
+    });
+    expect(createData()).not.toHaveProperty("publishedAt");
+  });
+
+  it("publishes a submitted post when approval is off", async () => {
+    getSiteSettingsMock.mockResolvedValue({ requirePostApproval: false });
+
+    const result = await createPostAction(
+      { status: "idle" },
+      postForm({ intent: "submit" }),
+    );
+
+    expect(result).toMatchObject({
+      status: "success",
+      postStatus: PostStatus.PUBLISHED,
+      message: POST_MESSAGES.published,
+    });
+    expect(createData()?.status).toBe(PostStatus.PUBLISHED);
+    expect(createData()?.publishedAt).toBeInstanceOf(Date);
+  });
+
+  it("publishes directly for an author who may publish", async () => {
+    hasPermissionMock.mockResolvedValue(true);
+
+    const result = await createPostAction(
+      { status: "idle" },
+      postForm({ intent: "submit" }),
+    );
+
+    expect(result).toMatchObject({
+      status: "success",
+      postStatus: PostStatus.PUBLISHED,
+    });
+    expect(hasPermissionMock).toHaveBeenCalledWith({ post: ["publish"] });
+    expect(createData()?.status).toBe(PostStatus.PUBLISHED);
+  });
+
+  it("generates a slug when the field is empty and normalizes a typed one", async () => {
+    await createPostAction({ status: "idle" }, postForm({ slug: "" }));
+
+    expect(generatePostSlugMock).toHaveBeenCalledTimes(1);
+    expect(createData()?.slug).toBe(GENERATED_SLUG);
+
+    postCreateMock.mockClear();
+    generatePostSlugMock.mockClear();
+
+    await createPostAction(
+      { status: "idle" },
+      postForm({ slug: "My Slug" }),
+    );
+
+    expect(generatePostSlugMock).not.toHaveBeenCalled();
+    expect(createData()?.slug).toBe("my-slug");
+  });
+
+  it("builds an excerpt from the content when none is typed", async () => {
+    await createPostAction(
+      { status: "idle" },
+      postForm({ content: "**سلام** دنیا" }),
+    );
+
+    expect(createData()?.excerpt).toBe("سلام دنیا");
+
+    postCreateMock.mockClear();
+
+    await createPostAction(
+      { status: "idle" },
+      postForm({ excerpt: "خلاصه دلخواه" }),
+    );
+
+    expect(createData()?.excerpt).toBe("خلاصه دلخواه");
+  });
+
+  it("reports a typed slug collision on the slug field", async () => {
+    postCreateMock.mockRejectedValue(prismaError("P2002"));
+
+    const result = await createPostAction(
+      { status: "idle" },
+      postForm({ slug: "taken-slug" }),
+    );
+
+    expect(fieldErrorsOf(result).slug).toBe(POST_MESSAGES.slugTaken);
+    expect(postCreateMock).toHaveBeenCalledTimes(1);
+    expect(generatePostSlugMock).not.toHaveBeenCalled();
+  });
+
+  it("retries a generated slug after a collision", async () => {
+    generatePostSlugMock
+      .mockReturnValueOnce("post-first")
+      .mockReturnValueOnce("post-second");
+    postCreateMock
+      .mockRejectedValueOnce(prismaError("P2002"))
+      .mockResolvedValueOnce({ id: 42 });
+
+    const result = await createPostAction({ status: "idle" }, postForm());
+
+    expect(result).toMatchObject({ status: "success", postId: "42" });
+    expect(postCreateMock).toHaveBeenCalledTimes(2);
+    expect(postCreateMock.mock.calls[1]?.[0]?.data.slug).toBe("post-second");
+  });
+
+  it("gives up after the allowed number of slug attempts", async () => {
+    postCreateMock.mockRejectedValue(prismaError("P2002"));
+
+    const result = await createPostAction({ status: "idle" }, postForm());
+
+    expect(result).toEqual({
+      status: "error",
+      message: POST_MESSAGES.genericError,
+    });
+    expect(postCreateMock).toHaveBeenCalledTimes(SLUG_GENERATION_ATTEMPTS);
+    expect(generatePostSlugMock).toHaveBeenCalledTimes(SLUG_GENERATION_ATTEMPTS);
+  });
+
+  it("logs an unexpected database error once and hides it", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    postCreateMock.mockRejectedValue(new Error("database is down"));
+
+    const result = await createPostAction({ status: "idle" }, postForm());
+
+    expect(result).toEqual({
+      status: "error",
+      message: POST_MESSAGES.genericError,
+    });
+    expect(consoleError).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns the created id, the target status and revalidates the list", async () => {
+    const result = await createPostAction({ status: "idle" }, postForm());
+
+    expect(result).toEqual({
+      status: "success",
+      message: POST_MESSAGES.savedDraft,
+      postId: "42",
+      postStatus: PostStatus.DRAFT,
+    });
+    if (result.status !== "success") {
+      throw new Error("expected a success state");
+    }
+    expect(typeof result.postId).toBe("string");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/dashboard/posts");
+  });
+});
+
+describe("updatePostAction", () => {
+  it("stops at a denied permission before reading the post", async () => {
+    requirePermissionMock.mockRejectedValue(new Error("NEXT_REDIRECT"));
+
+    await expect(
+      updatePostAction({ status: "idle" }, updateForm()),
+    ).rejects.toThrow("NEXT_REDIRECT");
+
+    expect(requirePermissionMock).toHaveBeenCalledWith({
+      post: ["update-own"],
+    });
+    expect(checkRateLimitMock).not.toHaveBeenCalled();
+    expect(getOwnPostForEditMock).not.toHaveBeenCalled();
+    expect(postUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it("returns the rate-limit message without reading the post", async () => {
+    checkRateLimitMock.mockResolvedValue({
+      allowed: false,
+      retryAfterSeconds: 60,
+    });
+
+    const result = await updatePostAction({ status: "idle" }, updateForm());
+
+    expect(result).toEqual({
+      status: "error",
+      message: POST_MESSAGES.rateLimited,
+    });
+    expect(checkRateLimitMock).toHaveBeenCalledWith({
+      action: "post-write",
+      subject: USER_ID,
+      ...RATE_LIMITS.postWrite,
+    });
+    expect(getOwnPostForEditMock).not.toHaveBeenCalled();
+    expect(postUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it("returns not-found when the post is gone", async () => {
+    getOwnPostForEditMock.mockResolvedValue(null);
+
+    const result = await updatePostAction({ status: "idle" }, updateForm());
+
+    expect(result).toEqual({
+      status: "error",
+      message: POST_MESSAGES.notFoundOrChanged,
+    });
+    expect(getOwnPostForEditMock).toHaveBeenCalledWith(USER_ID, POST_ID);
+    expect(postUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses to edit an archived post", async () => {
+    getOwnPostForEditMock.mockResolvedValue(
+      currentPost({ status: PostStatus.ARCHIVED }),
+    );
+
+    const result = await updatePostAction({ status: "idle" }, updateForm());
+
+    expect(result).toEqual({
+      status: "error",
+      message: POST_MESSAGES.archived,
+    });
+    expect(postUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it("locks the slug of a published post", async () => {
+    getOwnPostForEditMock.mockResolvedValue(
+      currentPost({
+        slug: "old-slug",
+        status: PostStatus.PUBLISHED,
+        publishedAt: PUBLISHED_AT,
+      }),
+    );
+
+    const result = await updatePostAction(
+      { status: "idle" },
+      updateForm({ slug: "new-slug" }),
+    );
+
+    expect(fieldErrorsOf(result).slug).toBe(POST_MESSAGES.slugLocked);
+    expect(postUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it("accepts the stored slug and keeps it when the field is empty", async () => {
+    getOwnPostForEditMock.mockResolvedValue(
+      currentPost({
+        slug: "old-slug",
+        status: PostStatus.PUBLISHED,
+        publishedAt: PUBLISHED_AT,
+      }),
+    );
+
+    await updatePostAction(
+      { status: "idle" },
+      updateForm({ slug: "old-slug" }),
+    );
+
+    expect(updateArgs()?.data).not.toHaveProperty("slug");
+
+    postUpdateMock.mockClear();
+
+    await updatePostAction({ status: "idle" }, updateForm({ slug: "" }));
+
+    expect(updateArgs()?.data).not.toHaveProperty("slug");
+  });
+
+  it("writes with the author and the current status in the where", async () => {
+    await updatePostAction({ status: "idle" }, updateForm());
+
+    expect(updateArgs()?.where).toEqual({
+      id: POST_ID,
+      authorId: USER_ID,
+      status: PostStatus.DRAFT,
+    });
+  });
+
+  it("keeps the publish date and the review fields when saving a published post as a draft", async () => {
+    getOwnPostForEditMock.mockResolvedValue(
+      currentPost({
+        status: PostStatus.PUBLISHED,
+        publishedAt: PUBLISHED_AT,
+        rejectionReason: "دلیل",
+      }),
+    );
+
+    await updatePostAction(
+      { status: "idle" },
+      updateForm({ intent: "draft" }),
+    );
+
+    const data = updateArgs()?.data;
+
+    expect(data?.status).toBe(PostStatus.DRAFT);
+    expect(data).not.toHaveProperty("publishedAt");
+    expect(data).not.toHaveProperty("rejectionReason");
+    expect(data).not.toHaveProperty("reviewedAt");
+    expect(data).not.toHaveProperty("reviewedById");
+  });
+
+  it("sends a rejected post back to review even when approval is off", async () => {
+    getSiteSettingsMock.mockResolvedValue({ requirePostApproval: false });
+    getOwnPostForEditMock.mockResolvedValue(
+      currentPost({ status: PostStatus.REJECTED, rejectionReason: "دلیل" }),
+    );
+
+    const result = await updatePostAction(
+      { status: "idle" },
+      updateForm({ intent: "submit" }),
+    );
+
+    expect(result).toMatchObject({
+      status: "success",
+      postStatus: PostStatus.PENDING,
+      message: POST_MESSAGES.submittedForReview,
+    });
+    expect(updateArgs()?.data).toMatchObject({
+      status: PostStatus.PENDING,
+      rejectionReason: null,
+      reviewedAt: null,
+      reviewedById: null,
+    });
+  });
+
+  it("publishes a rejected post when the author may publish", async () => {
+    hasPermissionMock.mockResolvedValue(true);
+    getOwnPostForEditMock.mockResolvedValue(
+      currentPost({ status: PostStatus.REJECTED, rejectionReason: "دلیل" }),
+    );
+
+    const result = await updatePostAction(
+      { status: "idle" },
+      updateForm({ intent: "submit" }),
+    );
+
+    expect(result).toMatchObject({ postStatus: PostStatus.PUBLISHED });
+    expect(updateArgs()?.data?.status).toBe(PostStatus.PUBLISHED);
+  });
+
+  it("queues an edited published post for review when approval is required", async () => {
+    getOwnPostForEditMock.mockResolvedValue(
+      currentPost({ status: PostStatus.PUBLISHED, publishedAt: PUBLISHED_AT }),
+    );
+
+    const result = await updatePostAction(
+      { status: "idle" },
+      updateForm({ intent: "submit" }),
+    );
+
+    expect(result).toMatchObject({ postStatus: PostStatus.PENDING });
+    expect(updateArgs()?.data).not.toHaveProperty("publishedAt");
+  });
+
+  it("keeps the first publish date when the author republishes", async () => {
+    hasPermissionMock.mockResolvedValue(true);
+    getOwnPostForEditMock.mockResolvedValue(
+      currentPost({ status: PostStatus.PUBLISHED, publishedAt: PUBLISHED_AT }),
+    );
+
+    const result = await updatePostAction(
+      { status: "idle" },
+      updateForm({ intent: "submit" }),
+    );
+
+    expect(result).toMatchObject({ postStatus: PostStatus.PUBLISHED });
+    expect(updateArgs()?.data?.publishedAt).toBe(PUBLISHED_AT);
+  });
+
+  it("replaces the tags and clears the category", async () => {
+    await updatePostAction(
+      { status: "idle" },
+      updateForm({ categoryId: "", tagIds: ["4", "5"] }),
+    );
+
+    const data = updateArgs()?.data;
+
+    expect(data?.categoryId).toBeNull();
+    expect(data?.tags).toEqual({ set: [{ id: 4 }, { id: 5 }] });
+  });
+
+  it("maps a missing record and a slug collision", async () => {
+    postUpdateMock.mockRejectedValueOnce(prismaError("P2025"));
+
+    expect(
+      errorMessageOf(await updatePostAction({ status: "idle" }, updateForm())),
+    ).toBe(POST_MESSAGES.notFoundOrChanged);
+
+    postUpdateMock.mockRejectedValueOnce(prismaError("P2002"));
+
+    const slugResult = await updatePostAction(
+      { status: "idle" },
+      updateForm({ slug: "taken-slug" }),
+    );
+
+    expect(fieldErrorsOf(slugResult).slug).toBe(POST_MESSAGES.slugTaken);
+  });
+
+  it("logs an unexpected update error once and hides it", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    postUpdateMock.mockRejectedValue(new Error("database is down"));
+
+    const result = await updatePostAction({ status: "idle" }, updateForm());
+
+    expect(result).toEqual({
+      status: "error",
+      message: POST_MESSAGES.genericError,
+    });
+    expect(consoleError).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("deletePostAction", () => {
+  it("stops at a denied permission before any other call", async () => {
+    requirePermissionMock.mockRejectedValue(new Error("NEXT_REDIRECT"));
+
+    await expect(
+      deletePostAction({ status: "idle" }, buildFormData({ id: "12" })),
+    ).rejects.toThrow("NEXT_REDIRECT");
+
+    expect(requirePermissionMock).toHaveBeenCalledWith({
+      post: ["delete-own"],
+    });
+    expect(checkRateLimitMock).not.toHaveBeenCalled();
+    expect(getOwnPostForEditMock).not.toHaveBeenCalled();
+    expect(postDeleteManyMock).not.toHaveBeenCalled();
+  });
+
+  it("returns the rate-limit message without reading the post", async () => {
+    checkRateLimitMock.mockResolvedValue({
+      allowed: false,
+      retryAfterSeconds: 60,
+    });
+
+    const result = await deletePostAction(
+      { status: "idle" },
+      buildFormData({ id: "12" }),
+    );
+
+    expect(result).toEqual({
+      status: "error",
+      message: POST_MESSAGES.rateLimited,
+    });
+    expect(checkRateLimitMock).toHaveBeenCalledWith({
+      action: "post-write",
+      subject: USER_ID,
+      ...RATE_LIMITS.postWrite,
+    });
+    expect(getOwnPostForEditMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects an invalid id without reading the post", async () => {
+    const result = await deletePostAction(
+      { status: "idle" },
+      buildFormData({ id: "abc" }),
+    );
+
+    expect(result).toEqual({
+      status: "error",
+      message: POST_MESSAGES.invalidInput,
+    });
+    expect(getOwnPostForEditMock).not.toHaveBeenCalled();
+    expect(postDeleteManyMock).not.toHaveBeenCalled();
+  });
+
+  it("returns not-found when the post is not the author's", async () => {
+    getOwnPostForEditMock.mockResolvedValue(null);
+
+    const result = await deletePostAction(
+      { status: "idle" },
+      buildFormData({ id: "12" }),
+    );
+
+    expect(result).toEqual({
+      status: "error",
+      message: POST_MESSAGES.notFoundOrChanged,
+    });
+    expect(postDeleteManyMock).not.toHaveBeenCalled();
+    expect(logAuditMock).not.toHaveBeenCalled();
+  });
+
+  it("returns not-found when the delete removes nothing", async () => {
+    postDeleteManyMock.mockResolvedValue({ count: 0 });
+
+    const result = await deletePostAction(
+      { status: "idle" },
+      buildFormData({ id: "12" }),
+    );
+
+    expect(result).toEqual({
+      status: "error",
+      message: POST_MESSAGES.notFoundOrChanged,
+    });
+    expect(logAuditMock).not.toHaveBeenCalled();
+  });
+
+  it("deletes the author's post, audits it and revalidates the list", async () => {
+    const result = await deletePostAction(
+      { status: "idle" },
+      buildFormData({ id: "12" }),
+    );
+
+    expect(result).toEqual({
+      status: "success",
+      message: POST_MESSAGES.deleted,
+    });
+    expect(deleteWhere()).toEqual({ id: POST_ID, authorId: USER_ID });
+    expect(logAuditMock).toHaveBeenCalledTimes(1);
+    expect(logAuditMock).toHaveBeenCalledWith({
+      actorId: USER_ID,
+      action: "post:delete",
+      targetType: "post",
+      targetId: String(POST_ID),
+      meta: { slug: "old-slug", status: PostStatus.DRAFT },
+    });
+    expect(revalidatePathMock).toHaveBeenCalledWith("/dashboard/posts");
+  });
+
+  it("logs an unexpected delete error once and hides it", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    postDeleteManyMock.mockRejectedValue(new Error("database is down"));
+
+    const result = await deletePostAction(
+      { status: "idle" },
+      buildFormData({ id: "12" }),
+    );
+
+    expect(result).toEqual({
+      status: "error",
+      message: POST_MESSAGES.deleteGenericError,
+    });
+    expect(consoleError).toHaveBeenCalledTimes(1);
+  });
+});
