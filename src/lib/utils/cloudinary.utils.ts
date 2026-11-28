@@ -1,7 +1,9 @@
 import {
   CLOUDINARY_DELIVERY_HOST,
   IMAGE_ALLOWED_FORMATS,
+  POST_COVER_TRANSFORMATIONS,
   POST_IMAGE_TRANSFORMATION,
+  type PostCoverVariant,
 } from "@/src/lib/constants/image-upload.constants";
 
 const CLOUD_NAME_PATTERN = /^[A-Za-z0-9_-]+$/;
@@ -78,4 +80,17 @@ export function buildOptimizedImageUrl(
   if (!parts) return null;
 
   return `https://${CLOUDINARY_DELIVERY_HOST}/${cloudName}/image/upload/${POST_IMAGE_TRANSFORMATION}/${parts.version}/${parts.publicPath}.${parts.extension}`;
+}
+
+/** Delivery URL of a cover image in one of the fixed 16:9 variants. Returns null when the URL is not one of ours. */
+export function buildCoverImageUrl(
+  src: string,
+  cloudName: string,
+  variant: PostCoverVariant,
+): string | null {
+  const parts = parseCloudinaryImageUrl(src, cloudName);
+
+  if (!parts) return null;
+
+  return `https://${CLOUDINARY_DELIVERY_HOST}/${cloudName}/image/upload/${POST_COVER_TRANSFORMATIONS[variant]}/${parts.version}/${parts.publicPath}.${parts.extension}`;
 }

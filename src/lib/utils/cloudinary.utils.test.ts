@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { POST_IMAGE_TRANSFORMATION } from "@/src/lib/constants/image-upload.constants";
 import {
+  buildCoverImageUrl,
   buildOptimizedImageUrl,
   getCloudinaryCloudName,
   isAllowedImageUrl,
@@ -11,6 +12,8 @@ const CLOUD_NAME = "demo";
 const VERSION = "v1700000000";
 const ALLOWED_URL = `https://res.cloudinary.com/${CLOUD_NAME}/image/upload/${VERSION}/blog/user1/abc123.jpg`;
 const OPTIMIZED_URL = `https://res.cloudinary.com/${CLOUD_NAME}/image/upload/${POST_IMAGE_TRANSFORMATION}/${VERSION}/blog/user1/abc123.jpg`;
+const COVER_CARD_URL = `https://res.cloudinary.com/${CLOUD_NAME}/image/upload/q_auto,w_640,h_360,c_fill,g_auto/${VERSION}/blog/user1/abc123.jpg`;
+const COVER_HERO_URL = `https://res.cloudinary.com/${CLOUD_NAME}/image/upload/q_auto,w_1600,h_900,c_fill,g_auto/${VERSION}/blog/user1/abc123.jpg`;
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -108,5 +111,40 @@ describe("buildOptimizedImageUrl", () => {
 
   it("returns null for an invalid cloud name", () => {
     expect(buildOptimizedImageUrl(ALLOWED_URL, "demo/evil")).toBeNull();
+  });
+});
+
+describe("buildCoverImageUrl", () => {
+  it("builds the fixed card and hero delivery URLs", () => {
+    expect(buildCoverImageUrl(ALLOWED_URL, CLOUD_NAME, "card")).toBe(
+      COVER_CARD_URL,
+    );
+    expect(buildCoverImageUrl(ALLOWED_URL, CLOUD_NAME, "hero")).toBe(
+      COVER_HERO_URL,
+    );
+  });
+
+  it("returns null for a URL that is not our own upload path", () => {
+    const rejected = [
+      `https://res.cloudinary.com/other/image/upload/${VERSION}/blog/user1/abc123.jpg`,
+      `https://res.cloudinary.com/${CLOUD_NAME}/image/fetch/https://evil.example/a.png`,
+      `https://res.cloudinary.com/${CLOUD_NAME}/image/upload/w_9000,e_blur:2000/${VERSION}/a.jpg`,
+      `https://res.cloudinary.com/${CLOUD_NAME}/image/upload/blog/user1/abc123.jpg`,
+      `http://res.cloudinary.com/${CLOUD_NAME}/image/upload/${VERSION}/blog/user1/abc123.jpg`,
+      `https://res.cloudinary.com:8443/${CLOUD_NAME}/image/upload/${VERSION}/blog/user1/abc123.jpg`,
+      `https://user:pass@res.cloudinary.com/${CLOUD_NAME}/image/upload/${VERSION}/blog/user1/abc123.jpg`,
+      `https://res.cloudinary.com/${CLOUD_NAME}/image/upload/${VERSION}/blog/user1/abc123.jpg?x=1`,
+      `https://res.cloudinary.com/${CLOUD_NAME}/image/upload/${VERSION}/blog/user1/abc123.svg`,
+      `https://res.cloudinary.com.evil.example/${CLOUD_NAME}/image/upload/${VERSION}/blog/user1/abc123.jpg`,
+    ];
+
+    for (const url of rejected) {
+      expect(buildCoverImageUrl(url, CLOUD_NAME, "card"), url).toBeNull();
+    }
+  });
+
+  it("returns null for another cloud name or an invalid one", () => {
+    expect(buildCoverImageUrl(ALLOWED_URL, "other", "card")).toBeNull();
+    expect(buildCoverImageUrl(ALLOWED_URL, "demo/evil", "card")).toBeNull();
   });
 });
