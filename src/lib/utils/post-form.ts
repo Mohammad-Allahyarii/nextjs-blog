@@ -7,6 +7,7 @@ const POST_FIELD_NAMES: readonly PostFieldName[] = [
   "slug",
   "excerpt",
   "content",
+  "coverImage",
   "categoryId",
   "tagIds",
 ];
@@ -18,6 +19,7 @@ export function formDataToPostInput(formData: FormData) {
     slug: formData.get("slug"),
     excerpt: formData.get("excerpt"),
     content: formData.get("content") ?? "",
+    coverImage: formData.get("coverImage"),
     categoryId: formData.get("categoryId"),
     tagIds: formData.getAll("tagIds"),
     intent: formData.get("intent"),

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { POST_MESSAGES } from "@/src/lib/constants/post-messages.constants";
+import { POST_COVER_URL_MAX_LENGTH } from "@/src/lib/constants/post.constants";
 import {
   formDataToPostInput,
   mapPostFieldErrors,
@@ -22,6 +23,9 @@ function buildFormData(fields: Record<string, string | string[]>): FormData {
   return formData;
 }
 
+const COVER_URL =
+  "https://res.cloudinary.com/demo/image/upload/v1700000000/blog/user1/abc123.jpg";
+
 const VALID_INPUT = {
   title: "عنوان مقاله",
   slug: "my-slug",
@@ -39,6 +43,7 @@ describe("formDataToPostInput", () => {
       slug: "my-slug",
       excerpt: "خلاصه‌ی مقاله",
       content: "متن مقاله",
+      coverImage: COVER_URL,
       categoryId: "3",
       tagIds: ["1", "2"],
       intent: "submit",
@@ -50,6 +55,7 @@ describe("formDataToPostInput", () => {
       slug: "my-slug",
       excerpt: "خلاصه‌ی مقاله",
       content: "متن مقاله",
+      coverImage: COVER_URL,
       categoryId: "3",
       tagIds: ["1", "2"],
       intent: "submit",
@@ -62,6 +68,7 @@ describe("formDataToPostInput", () => {
       slug: null,
       excerpt: null,
       content: "",
+      coverImage: null,
       categoryId: null,
       tagIds: [],
       intent: null,
@@ -103,6 +110,19 @@ describe("mapPostFieldErrors", () => {
       "tagIds",
       "title",
     ]);
+  });
+
+  it("keeps the cover image message", () => {
+    const result = postInputSchema.safeParse({
+      ...VALID_INPUT,
+      coverImage: "a".repeat(POST_COVER_URL_MAX_LENGTH + 1),
+    });
+
+    if (result.success) throw new Error("expected the input to be invalid");
+
+    expect(mapPostFieldErrors(result.error).coverImage).toBe(
+      POST_MESSAGES.coverImageInvalid,
+    );
   });
 
   it("keeps only the first message of a field with several issues", () => {
