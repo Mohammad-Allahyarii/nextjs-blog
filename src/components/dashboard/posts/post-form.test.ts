@@ -1,0 +1,199 @@
+import { createElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+import PostForm from "@/src/components/dashboard/posts/post-form";
+import { PostStatus } from "@/src/generated/prisma/enums";
+import type {
+  PostEditorData,
+  PostFormOptions,
+} from "@/src/lib/types/post.types";
+
+// None of the actions or navigation is needed to check the markup.
+vi.mock("@/src/app/dashboard/posts/actions", () => ({
+  createPostAction: vi.fn(),
+  updatePostAction: vi.fn(),
+}));
+
+vi.mock("@/src/app/dashboard/uploads/actions", () => ({
+  createImageUploadSignatureAction: vi.fn(),
+}));
+
+vi.mock("@/src/components/ui/toast", () => ({
+  useToast: () => ({ toast: vi.fn() }),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+}));
+
+vi.mock("next/link", async () => {
+  const { createElement: h } = await import("react");
+
+  return {
+    default: ({ href, children }: { href: string; children?: ReactNode }) =>
+      h("a", { href }, children),
+  };
+});
+
+const OPTIONS: PostFormOptions = {
+  categories: [{ id: 3, name: "دسته‌ی نمونه" }],
+  tags: [{ id: 7, name: "برچسب نمونه" }],
+};
+
+const BASE_POST: PostEditorData = {
+  id: "42",
+  title: "عنوان ذخیره‌شده",
+  slug: "saved-slug",
+  excerpt: "چکیده‌ی ذخیره‌شده",
+  content: "متن ذخیره‌شده",
+  coverImage: null,
+  status: PostStatus.DRAFT,
+  categoryId: 3,
+  tagIds: [7],
+  publishedAt: null,
+  rejectionReason: null,
+};
+
+function post(overrides: Partial<PostEditorData>): PostEditorData {
+  return { ...BASE_POST, ...overrides };
+}
+
+function renderCreate(publishesImmediately: boolean): string {
+  return renderToStaticMarkup(
+    createElement(PostForm, {
+      mode: "create",
+      options: OPTIONS,
+      cloudName: "demo",
+      publishesImmediately,
+    }),
+  );
+}
+
+function renderEdit(postData: PostEditorData): string {
+  return renderToStaticMarkup(
+    createElement(PostForm, {
+      mode: "edit",
+      post: postData,
+      options: OPTIONS,
+      cloudName: "demo",
+      publishesImmediately: false,
+    }),
+  );
+}
+
+function slugField(html: string): string {
+  const match = /<input[^>]*name="slug"[^>]*>/.exec(html);
+
+  if (match === null) {
+    throw new Error("expected the slug field");
+  }
+
+  return match[0];
+}
+
+describe("PostForm create mode", () => {
+  it("renders every field, no hidden id and the category placeholder", () => {
+    const html = renderCreate(true);
+
+    for (const name of [
+      "title",
+      "slug",
+      "excerpt",
+      "categoryId",
+      "content",
+      "coverImage",
+      "tagIds",
+    ]) {
+      expect(html).toContain(`name="${name}"`);
+    }
+
+    expect(html).not.toContain('name="id"');
+    expect(html).toContain("بدون دسته‌بندی");
+  });
+
+  it("labels the primary button from publishesImmediately", () => {
+    expect(renderCreate(true)).toContain("انتشار");
+    expect(renderCreate(false)).toContain("ارسال برای بررسی");
+  });
+
+  it("shows the draft button and the automatic slug hint", () => {
+    const html = renderCreate(true);
+
+    expect(html).toContain("ذخیره‌ی پیش‌نویس");
+    expect(html).toContain(
+      "فقط حروف لاتین کوچک، عدد و خط تیره. اگر خالی بماند به‌طور خودکار ساخته می‌شود.",
+    );
+    // The class list also contains `disabled:` variants, so the attribute is checked exactly.
+    expect(slugField(html)).not.toContain(' disabled=""');
+  });
+});
+
+describe("PostForm edit mode", () => {
+  it("prefills a published post and offers only the save button", () => {
+    const html = renderEdit(
+      post({
+        status: PostStatus.PUBLISHED,
+        publishedAt: new Date("2026-01-01T00:00:00.000Z"),
+      }),
+    );
+
+    expect(html).toContain('name="id"');
+    expect(html).toContain('value="42"');
+    expect(html).toContain('value="عنوان ذخیره‌شده"');
+    expect(html).toContain('value="saved-slug"');
+    expect(html).toContain("ذخیره‌ی تغییرات");
+    expect(html).not.toContain("ذخیره‌ی پیش‌نویس");
+  });
+
+  it("shows the status badge label", () => {
+    expect(
+      renderEdit(
+        post({
+          status: PostStatus.PUBLISHED,
+          publishedAt: new Date("2026-01-01T00:00:00.000Z"),
+        }),
+      ),
+    ).toContain("منتشرشده");
+  });
+
+  it("shows the draft button for draft and rejected posts", () => {
+    expect(renderEdit(post({ status: PostStatus.DRAFT }))).toContain(
+      "ذخیره‌ی پیش‌نویس",
+    );
+    expect(
+      renderEdit(post({ status: PostStatus.REJECTED, rejectionReason: "دلیل" })),
+    ).toContain("ذخیره‌ی پیش‌نویس");
+  });
+
+  it("hides the draft button for a pending post", () => {
+    expect(renderEdit(post({ status: PostStatus.PENDING }))).not.toContain(
+      "ذخیره‌ی پیش‌نویس",
+    );
+  });
+
+  it("locks the slug of a published post", () => {
+    const locked = renderEdit(
+      post({
+        status: PostStatus.PUBLISHED,
+        publishedAt: new Date("2026-01-01T00:00:00.000Z"),
+      }),
+    );
+
+    expect(slugField(locked)).toContain(' disabled=""');
+    expect(locked).toContain("آدرس مقاله‌ی منتشرشده قابل تغییر نیست.");
+  });
+
+  it("keeps the slug editable and explains the empty value before publishing", () => {
+    const unlocked = renderEdit(post({ status: PostStatus.DRAFT }));
+
+    expect(slugField(unlocked)).not.toContain(' disabled=""');
+    expect(unlocked).toContain("اگر خالی بماند، آدرس تغییر نمی‌کند.");
+  });
+
+  it("labels the primary button for a pending post as saving changes", () => {
+    expect(renderEdit(post({ status: PostStatus.PENDING }))).toContain(
+      "ذخیره‌ی تغییرات",
+    );
+  });
+});
