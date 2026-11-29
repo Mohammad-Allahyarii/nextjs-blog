@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  publicPostListParamsSchema,
+  publicPostSlugSchema,
+} from "@/src/lib/validations/public-post.schema";
+
+const VALID_SLUGS = ["a", "my-post-1"];
+
+const INVALID_SLUGS = [
+  "",
+  "My-Post",
+  "مقاله",
+  "a--b",
+  "-my-post",
+  "my-post-",
+  "../x",
+  "a".repeat(81),
+];
+
+const INVALID_PAGES: [string, number][] = [
+  ["0", 1],
+  ["-1", 1],
+  ["abc", 1],
+  ["999999", 1],
+];
+
+describe("publicPostSlugSchema", () => {
+  it.each(VALID_SLUGS)("accepts %s", (slug) => {
+    expect(publicPostSlugSchema.safeParse(slug).success).toBe(true);
+  });
+
+  it.each(INVALID_SLUGS)("rejects %j", (slug) => {
+    expect(publicPostSlugSchema.safeParse(slug).success).toBe(false);
+  });
+
+  it("rejects a missing or non-string param", () => {
+    expect(publicPostSlugSchema.safeParse(undefined).success).toBe(false);
+    expect(publicPostSlugSchema.safeParse(["my-post"]).success).toBe(false);
+  });
+});
+
+describe("publicPostListParamsSchema", () => {
+  it("reads a valid page number", () => {
+    expect(publicPostListParamsSchema.parse({ page: "3" }).page).toBe(3);
+    expect(publicPostListParamsSchema.parse({}).page).toBe(1);
+  });
+
+  it("accepts the first value of a repeated page parameter", () => {
+    expect(publicPostListParamsSchema.parse({ page: ["2", "3"] }).page).toBe(2);
+  });
+
+  it.each(INVALID_PAGES)("falls back to page 1 for %s", (page, expected) => {
+    expect(publicPostListParamsSchema.parse({ page }).page).toBe(expected);
+  });
+});

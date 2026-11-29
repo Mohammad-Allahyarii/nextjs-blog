@@ -1,0 +1,261 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { PostStatus } from "@/src/generated/prisma/enums";
+import { PUBLIC_POSTS_PAGE_SIZE } from "@/src/lib/constants/public-post.constants";
+import {
+  getPublishedPostBySlug,
+  listPublishedPosts,
+} from "@/src/lib/db/public-posts";
+
+type PostQueryArgs = {
+  where?: unknown;
+  orderBy?: unknown;
+  skip?: number;
+  take?: number;
+  select?: Record<string, unknown>;
+};
+
+const { postCountMock, postFindManyMock, postFindFirstMock } = vi.hoisted(
+  () => ({
+    postCountMock: vi.fn<(args: PostQueryArgs) => Promise<number>>(),
+    postFindManyMock: vi.fn<(args: PostQueryArgs) => Promise<unknown[]>>(),
+    postFindFirstMock: vi.fn<(args: PostQueryArgs) => Promise<unknown | null>>(),
+  }),
+);
+
+vi.mock("@/src/lib/db", () => ({
+  db: {
+    post: {
+      count: postCountMock,
+      findMany: postFindManyMock,
+      findFirst: postFindFirstMock,
+    },
+  },
+}));
+
+// The marker package throws outside the react-server condition, which the test
+// environment does not use.
+vi.mock("server-only", () => ({}));
+
+const VISIBILITY = {
+  status: PostStatus.PUBLISHED,
+  publishedAt: { not: null },
+};
+
+const PUBLISHED_AT = new Date("2026-02-01T00:00:00.000Z");
+
+const LIST_ROW = {
+  id: 7,
+  title: "عنوان مقاله",
+  slug: "my-post",
+  excerpt: "خلاصه‌ی مقاله",
+  coverImage: null,
+  publishedAt: PUBLISHED_AT,
+  author: { firstName: "سارا", lastName: "احمدی" },
+  category: { name: "React" },
+};
+
+const DETAIL_ROW = {
+  ...LIST_ROW,
+  content: "# متن مقاله",
+  updatedAt: new Date("2026-02-02T00:00:00.000Z"),
+  tags: [
+    { id: 2, name: "Next.js" },
+    { id: 5, name: "CSS" },
+  ],
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("visibility", () => {
+  it("uses the same condition for the count, the list and the article", async () => {
+    postCountMock.mockResolvedValue(0);
+    postFindManyMock.mockResolvedValue([]);
+    postFindFirstMock.mockResolvedValue(null);
+
+    await listPublishedPosts({ page: 1 });
+    await getPublishedPostBySlug("my-post");
+
+    expect(postCountMock.mock.calls[0]?.[0]?.where).toEqual(VISIBILITY);
+    expect(postFindManyMock.mock.calls[0]?.[0]?.where).toEqual(VISIBILITY);
+    expect(postFindFirstMock.mock.calls[0]?.[0]?.where).toEqual({
+      ...VISIBILITY,
+      slug: "my-post",
+    });
+  });
+});
+
+describe("listPublishedPosts", () => {
+  it("clamps an out-of-range page before reading the rows", async () => {
+    postCountMock.mockResolvedValue(25);
+    postFindManyMock.mockResolvedValue([LIST_ROW]);
+
+    const result = await listPublishedPosts({ page: 9 });
+
+    expect(result).toMatchObject({ total: 25, page: 3, pageCount: 3 });
+    expect(postFindManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        skip: 24,
+        take: PUBLIC_POSTS_PAGE_SIZE,
+      }),
+    );
+  });
+
+  it("reports one page and no rows when nothing is published", async () => {
+    postCountMock.mockResolvedValue(0);
+    postFindManyMock.mockResolvedValue([]);
+
+    const result = await listPublishedPosts({ page: 4 });
+
+    expect(result).toEqual({ items: [], total: 0, page: 1, pageCount: 1 });
+    expect(postFindManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({ skip: 0 }),
+    );
+  });
+
+  it("orders by publication date and then by id", async () => {
+    postCountMock.mockResolvedValue(1);
+    postFindManyMock.mockResolvedValue([LIST_ROW]);
+
+    await listPublishedPosts({ page: 1 });
+
+    expect(postFindManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+      }),
+    );
+  });
+
+  it("never selects the body or private user fields", async () => {
+    postCountMock.mockResolvedValue(0);
+    postFindManyMock.mockResolvedValue([]);
+    postFindFirstMock.mockResolvedValue(null);
+
+    await listPublishedPosts({ page: 1 });
+    await getPublishedPostBySlug("my-post");
+
+    const listSelect = postFindManyMock.mock.calls[0]?.[0]?.select;
+
+    expect(listSelect).not.toHaveProperty("content");
+    expect(postFindFirstMock.mock.calls[0]?.[0]?.select).toHaveProperty(
+      "content",
+    );
+
+    for (const select of [
+      listSelect,
+      postFindFirstMock.mock.calls[0]?.[0]?.select,
+    ]) {
+      expect(JSON.stringify(select)).not.toContain("email");
+      expect(select).toHaveProperty("author", {
+        select: { firstName: true, lastName: true },
+      });
+    }
+  });
+
+  it("maps a row to the public list item", async () => {
+    postCountMock.mockResolvedValue(1);
+    postFindManyMock.mockResolvedValue([LIST_ROW]);
+
+    const result = await listPublishedPosts({ page: 1 });
+
+    expect(result.items).toEqual([
+      {
+        id: 7,
+        title: "عنوان مقاله",
+        slug: "my-post",
+        excerpt: "خلاصه‌ی مقاله",
+        coverImage: null,
+        publishedAt: PUBLISHED_AT,
+        authorName: "سارا احمدی",
+        categoryName: "React",
+      },
+    ]);
+  });
+
+  it("builds the author name from the name fields only", async () => {
+    postCountMock.mockResolvedValue(1);
+    postFindManyMock.mockResolvedValue([
+      { ...LIST_ROW, author: { firstName: "سارا", lastName: null } },
+      { ...LIST_ROW, author: { firstName: null, lastName: "  احمدی  " } },
+      { ...LIST_ROW, author: { firstName: "", lastName: null } },
+      { ...LIST_ROW, author: { firstName: null, lastName: null } },
+    ]);
+
+    const result = await listPublishedPosts({ page: 1 });
+
+    expect(result.items.map((item) => item.authorName)).toEqual([
+      "سارا",
+      "احمدی",
+      null,
+      null,
+    ]);
+  });
+
+  it("maps a missing category to null", async () => {
+    postCountMock.mockResolvedValue(1);
+    postFindManyMock.mockResolvedValue([{ ...LIST_ROW, category: null }]);
+
+    const result = await listPublishedPosts({ page: 1 });
+
+    expect(result.items[0]?.categoryName).toBeNull();
+  });
+
+  it("drops a row without a publication date", async () => {
+    postCountMock.mockResolvedValue(1);
+    postFindManyMock.mockResolvedValue([
+      { ...LIST_ROW, publishedAt: null },
+    ]);
+
+    const result = await listPublishedPosts({ page: 1 });
+
+    expect(result.items).toEqual([]);
+  });
+});
+
+describe("getPublishedPostBySlug", () => {
+  it("returns null when the database has no visible post", async () => {
+    postFindFirstMock.mockResolvedValue(null);
+
+    await expect(getPublishedPostBySlug("my-post")).resolves.toBeNull();
+  });
+
+  it("returns the body, the dates and the tags of a visible post", async () => {
+    postFindFirstMock.mockResolvedValue(DETAIL_ROW);
+
+    await expect(getPublishedPostBySlug("my-post")).resolves.toEqual({
+      id: 7,
+      title: "عنوان مقاله",
+      slug: "my-post",
+      excerpt: "خلاصه‌ی مقاله",
+      coverImage: null,
+      publishedAt: PUBLISHED_AT,
+      authorName: "سارا احمدی",
+      categoryName: "React",
+      content: "# متن مقاله",
+      updatedAt: DETAIL_ROW.updatedAt,
+      tags: DETAIL_ROW.tags,
+    });
+  });
+
+  it("orders the tags by name", async () => {
+    postFindFirstMock.mockResolvedValue(DETAIL_ROW);
+
+    await getPublishedPostBySlug("my-post");
+
+    expect(postFindFirstMock.mock.calls[0]?.[0]?.select).toHaveProperty(
+      "tags",
+      { select: { id: true, name: true }, orderBy: { name: "asc" } },
+    );
+  });
+
+  it("returns null when a row has no publication date", async () => {
+    postFindFirstMock.mockResolvedValue({
+      ...DETAIL_ROW,
+      publishedAt: null,
+    });
+
+    await expect(getPublishedPostBySlug("my-post")).resolves.toBeNull();
+  });
+});
