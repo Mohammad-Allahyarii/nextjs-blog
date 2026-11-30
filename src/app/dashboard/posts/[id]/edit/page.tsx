@@ -27,11 +27,6 @@ const BACK_LINK = (
 export default function EditPostPage({ params }: EditPostPageProps) {
   return (
     <div className="flex flex-col gap-section-dashboard px-gutter py-section-dashboard">
-      <PageHeader
-        title="ویرایش مقاله"
-        description="تغییرات مقاله را ویرایش و ذخیره کنید."
-        actions={BACK_LINK}
-      />
       <Suspense fallback={<PostFormSkeleton />}>
         <EditPostContent params={params} />
       </Suspense>
@@ -52,6 +47,11 @@ async function EditPostContent({ params }: EditPostPageProps) {
   if (!canAuthorEdit(post.status)) {
     return (
       <>
+        <PageHeader
+          title="ویرایش مقاله"
+          description="تغییرات مقاله را ویرایش و ذخیره کنید."
+          actions={BACK_LINK}
+        />
         <PostFormNotice tone="info" title="مقاله بایگانی شده است">
           این مقاله بایگانی شده و قابل ویرایش نیست.
         </PostFormNotice>
@@ -69,28 +69,37 @@ async function EditPostContent({ params }: EditPostPageProps) {
 
   const rejectionReason = post.rejectionReason?.trim() ?? "";
 
+  const rejectionNotice =
+    post.status === PostStatus.REJECTED ? (
+      <PostFormNotice tone="danger" title="مقاله ردشده است">
+        {rejectionReason === "" ? "دلیلی ثبت نشده است." : post.rejectionReason}
+      </PostFormNotice>
+    ) : null;
+
+  const publishedNotice =
+    post.status === PostStatus.PUBLISHED && !publishesImmediately ? (
+      <PostFormNotice tone="warning" title="ویرایش مقاله‌ی منتشرشده">
+        با ذخیره‌ی تغییرات، مقاله به حالت «در انتظار بررسی» برمی‌گردد و تا تأیید
+        دوباره نمایش داده نمی‌شود.
+      </PostFormNotice>
+    ) : null;
+
+  const notices =
+    rejectionNotice === null && publishedNotice === null ? undefined : (
+      <>
+        {rejectionNotice}
+        {publishedNotice}
+      </>
+    );
+
   return (
-    <>
-      {post.status === PostStatus.REJECTED ? (
-        <PostFormNotice tone="danger" title="مقاله ردشده است">
-          {rejectionReason === "" ? "دلیلی ثبت نشده است." : post.rejectionReason}
-        </PostFormNotice>
-      ) : null}
-
-      {post.status === PostStatus.PUBLISHED && !publishesImmediately ? (
-        <PostFormNotice tone="warning" title="ویرایش مقاله‌ی منتشرشده">
-          با ذخیره‌ی تغییرات، مقاله به حالت «در انتظار بررسی» برمی‌گردد و تا
-          تأیید دوباره نمایش داده نمی‌شود.
-        </PostFormNotice>
-      ) : null}
-
-      <PostForm
-        mode="edit"
-        post={post}
-        options={options}
-        cloudName={cloudName}
-        publishesImmediately={publishesImmediately}
-      />
-    </>
+    <PostForm
+      mode="edit"
+      post={post}
+      options={options}
+      cloudName={cloudName}
+      publishesImmediately={publishesImmediately}
+      notices={notices}
+    />
   );
 }

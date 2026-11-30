@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import PostForm from "@/src/components/dashboard/posts/post-form";
 import { PostStatus } from "@/src/generated/prisma/enums";
+import { POST_EXCERPT_MAX_LENGTH } from "@/src/lib/constants/post-content.constants";
+import { POST_STATUS_LABELS } from "@/src/lib/constants/post-status.constants";
 import type {
   PostEditorData,
   PostFormOptions,
@@ -59,13 +61,17 @@ function post(overrides: Partial<PostEditorData>): PostEditorData {
   return { ...BASE_POST, ...overrides };
 }
 
-function renderCreate(publishesImmediately: boolean): string {
+function renderCreate(
+  publishesImmediately: boolean,
+  notices?: ReactNode,
+): string {
   return renderToStaticMarkup(
     createElement(PostForm, {
       mode: "create",
       options: OPTIONS,
       cloudName: "demo",
       publishesImmediately,
+      notices,
     }),
   );
 }
@@ -126,6 +132,56 @@ describe("PostForm create mode", () => {
     // The class list also contains `disabled:` variants, so the attribute is checked exactly.
     expect(slugField(html)).not.toContain(' disabled=""');
   });
+
+  it("renders the breadcrumb and the current page label", () => {
+    const html = renderCreate(true);
+
+    expect(html).toContain('href="/dashboard/posts"');
+    expect(html).toContain("مقاله‌ها");
+    expect(html).toContain("نوشته‌ی جدید");
+    expect(html).toContain('aria-current="page"');
+  });
+
+  it("drops the cancel button and puts the draft button before the primary one", () => {
+    const html = renderCreate(true);
+    const draftIndex = html.indexOf('value="draft"');
+    const primaryIndex = html.indexOf('value="submit"');
+
+    expect(draftIndex).toBeGreaterThan(-1);
+    expect(primaryIndex).toBeGreaterThan(-1);
+    expect(draftIndex).toBeLessThan(primaryIndex);
+    // The editor's link dialog also has a cancel button, so only this link is checked.
+    expect(html).not.toContain(">انصراف</a>");
+  });
+
+  it("never renders a form action, so typing survives a server error", () => {
+    expect(renderCreate(true)).not.toMatch(/<form[^>]*\saction=/);
+  });
+
+  it("shows the draft status as read-only text, not a form field", () => {
+    const html = renderCreate(true);
+
+    expect(html).toContain("وضعیت سند");
+    expect(html).toContain("پیش‌نویس جدید");
+    expect(html).not.toContain('name="status"');
+  });
+
+  it("renders the non editable slug prefix", () => {
+    expect(renderCreate(true)).toContain("/blog/");
+  });
+
+  it("counts the excerpt against the maximum", () => {
+    expect(renderCreate(true)).toContain(`0 / ${POST_EXCERPT_MAX_LENGTH}`);
+  });
+
+  it("renders passed notices above the writing canvas", () => {
+    const html = renderCreate(true, createElement("p", null, "متن اعلان"));
+
+    expect(html).toContain("متن اعلان");
+    expect(html.indexOf("متن اعلان")).toBeLessThan(
+      html.indexOf('name="title"'),
+    );
+  });
 });
 
 describe("PostForm edit mode", () => {
@@ -156,12 +212,34 @@ describe("PostForm edit mode", () => {
     ).toContain("منتشرشده");
   });
 
+  it("shows the read-only badge instead of an editable status field", () => {
+    const html = renderEdit(post({ status: PostStatus.DRAFT }));
+
+    expect(html).toContain(POST_STATUS_LABELS[PostStatus.DRAFT]);
+    expect(html).not.toContain('name="status"');
+  });
+
+  it("renders the breadcrumb current label and the edit hint", () => {
+    const html = renderEdit(post({ status: PostStatus.DRAFT }));
+
+    expect(html).toContain("ویرایش مقاله");
+    expect(html).toContain("اگر خالی بماند، آدرس تغییر نمی‌کند.");
+  });
+
   it("submits the selected tags through hidden tagIds inputs", () => {
     const html = renderEdit(post({ status: PostStatus.DRAFT }));
 
     expect(html).toContain('name="tagIds"');
     expect(html).toContain('value="7"');
     expect(html).toContain("حذف برچسب برچسب نمونه");
+  });
+
+  it("counts the prefilled excerpt against the maximum", () => {
+    const html = renderEdit(post({ status: PostStatus.DRAFT }));
+
+    expect(html).toContain(
+      `${BASE_POST.excerpt.length} / ${POST_EXCERPT_MAX_LENGTH}`,
+    );
   });
 
   it("shows the draft button for draft and rejected posts", () => {

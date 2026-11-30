@@ -213,7 +213,7 @@ export default function RichEditorToolbar({
         role="toolbar"
         aria-label={TOOLBAR_LABEL}
         className={cn(
-          "sticky top-32 z-20 flex w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-control p-1",
+          "sticky top-16 z-20 flex w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-control p-1",
           "bg-surface-muted md:bg-surface/95 md:shadow-card md:backdrop-blur-md",
         )}
       >

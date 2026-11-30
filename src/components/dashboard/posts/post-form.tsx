@@ -3,9 +3,11 @@
 import {
   startTransition,
   useActionState,
+  useId,
   useRef,
   useState,
   type FormEvent,
+  type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
 
@@ -13,17 +15,22 @@ import {
   createPostAction,
   updatePostAction,
 } from "@/src/app/dashboard/posts/actions";
-import { Button, ButtonLink } from "@/src/components/common/Button";
+import Card from "@/src/components/ui/card";
 import Input from "@/src/components/common/input";
 import CoverImageField from "@/src/components/dashboard/posts/cover-image-field";
 import MarkdownEditor from "@/src/components/dashboard/posts/markdown-editor";
+import PostFormActionBar from "@/src/components/dashboard/posts/post-form-action-bar";
 import PostStatusBadge from "@/src/components/dashboard/posts/post-status-badge";
+import PostTitleField from "@/src/components/dashboard/posts/post-title-field";
 import TagPicker from "@/src/components/dashboard/posts/tag-picker";
 import { useUnsavedChangesGuard } from "@/src/components/dashboard/posts/use-unsaved-changes-guard";
+import LinkIcon from "@/src/components/icons/link-icon";
 import Select, { type SelectOption } from "@/src/components/ui/select";
 import Textarea from "@/src/components/ui/textarea";
 import { useToast } from "@/src/components/ui/toast";
 import { PostStatus } from "@/src/generated/prisma/enums";
+import { BLOG_PATH } from "@/src/lib/constants/blog-routes.constants";
+import { POST_EXCERPT_MAX_LENGTH } from "@/src/lib/constants/post-content.constants";
 import { POST_MAX_TAGS } from "@/src/lib/constants/post.constants";
 import {
   getEditPostPath,
@@ -39,6 +46,7 @@ import type {
   PostFieldErrors,
   PostFormOptions,
 } from "@/src/lib/types/post.types";
+import { cn } from "@/src/lib/utils/ui.utils";
 
 const INITIAL_STATE: PostActionState = { status: "idle" };
 
@@ -49,10 +57,19 @@ const SLUG_CREATE_HINT =
 const SLUG_EDIT_HINT = "اگر خالی بماند، آدرس تغییر نمی‌کند.";
 const SLUG_LOCKED_HINT = "آدرس مقاله‌ی منتشرشده قابل تغییر نیست.";
 
+const STATUS_LABEL = "وضعیت سند";
+const CREATE_STATUS_LABEL = "پیش‌نویس جدید";
+const SLUG_LABEL = "پیوند یکتا (Slug)";
+const SLUG_PREFIX = `${BLOG_PATH}/`;
+const EXCERPT_LABEL = "چکیده";
+const PUBLICATION_CARD_TITLE = "مشخصات انتشار";
+const SEO_CARD_TITLE = "بهینه‌سازی جستجو (SEO)";
+
 type PostFormCommonProps = {
   options: PostFormOptions;
   cloudName: string | undefined;
   publishesImmediately: boolean;
+  notices?: ReactNode;
 };
 
 type PostFormProps =
@@ -60,7 +77,7 @@ type PostFormProps =
   | ({ mode: "edit"; post: PostEditorData } & PostFormCommonProps);
 
 export default function PostForm(props: PostFormProps) {
-  const { options, cloudName, publishesImmediately } = props;
+  const { options, cloudName, publishesImmediately, notices } = props;
   const mode = props.mode;
   const post = props.mode === "edit" ? props.post : null;
 
@@ -72,6 +89,10 @@ export default function PostForm(props: PostFormProps) {
   const [pendingIntent, setPendingIntent] = useState<PostSaveIntent | null>(
     null,
   );
+
+  const slugId = useId();
+  const excerptId = useId();
+  const [excerpt, setExcerpt] = useState(post?.excerpt ?? "");
 
   const [state, formAction, pending] = useActionState(
     async (
@@ -154,6 +175,8 @@ export default function PostForm(props: PostFormProps) {
       ? SLUG_EDIT_HINT
       : SLUG_CREATE_HINT;
 
+  const isExcerptOverLimit = excerpt.length > POST_EXCERPT_MAX_LENGTH;
+
   const categoryOptions: SelectOption[] = [
     { value: "", label: CATEGORY_PLACEHOLDER },
     ...options.categories.map((category) => ({
@@ -166,108 +189,147 @@ export default function PostForm(props: PostFormProps) {
     <form
       ref={formRef}
       onSubmit={handleSubmit}
-      className="mx-auto flex w-full max-w-3xl flex-col gap-6"
+      className="flex w-full flex-col gap-grid"
     >
-      <div className="flex flex-col gap-6 rounded-card border border-border bg-surface p-card">
-        {post ? (
-          <div className="flex items-center gap-2">
-            <PostStatusBadge status={post.status} />
+      <PostFormActionBar
+        mode={mode}
+        showsDraftButton={showsDraftButton}
+        primaryLabel={primaryLabel}
+        pending={pending}
+        pendingIntent={pendingIntent}
+      />
+
+      {notices ? <div className="flex flex-col gap-3">{notices}</div> : null}
+
+      <div className="flex flex-col gap-grid lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        <Card className="flex flex-col gap-grid p-card md:p-featured">
+          <PostTitleField
+            defaultValue={post?.title ?? ""}
+            error={fieldErrors.title}
+          />
+
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor={slugId}
+              className="flex items-center gap-1 text-body-sm font-medium text-foreground"
+            >
+              <LinkIcon className="size-4 text-muted-foreground" />
+              {SLUG_LABEL}
+            </label>
+
+            <div className="flex items-start gap-2">
+              <span
+                dir="ltr"
+                className="inline-flex h-11 shrink-0 items-center rounded-control bg-surface-muted px-3 text-body-sm text-subtle-foreground select-none"
+              >
+                {SLUG_PREFIX}
+              </span>
+
+              <Input
+                id={slugId}
+                name="slug"
+                dir="ltr"
+                hideLabel
+                defaultValue={post?.slug ?? ""}
+                disabled={slugLocked}
+                hint={slugHint}
+                error={fieldErrors.slug}
+                className="min-w-0 flex-1"
+              />
+            </div>
           </div>
-        ) : null}
 
-        <Input
-          name="title"
-          label="عنوان"
-          placeholder="عنوان مقاله"
-          defaultValue={post?.title ?? ""}
-          error={fieldErrors.title}
-        />
+          <CoverImageField
+            defaultValue={post?.coverImage ?? null}
+            cloudName={cloudName}
+            error={fieldErrors.coverImage}
+          />
 
-        <CoverImageField
-          defaultValue={post?.coverImage ?? null}
-          cloudName={cloudName}
-          error={fieldErrors.coverImage}
-        />
+          <MarkdownEditor
+            name="content"
+            defaultValue={post?.content ?? ""}
+            cloudName={cloudName}
+            error={fieldErrors.content}
+          />
+        </Card>
 
-        <MarkdownEditor
-          name="content"
-          defaultValue={post?.content ?? ""}
-          cloudName={cloudName}
-          error={fieldErrors.content}
-        />
-      </div>
+        <div className="flex flex-col gap-grid lg:sticky lg:top-18">
+          <Card title={PUBLICATION_CARD_TITLE}>
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <span className="text-body-sm font-medium text-foreground">
+                  {STATUS_LABEL}
+                </span>
+                <div className="flex h-11 items-center rounded-control bg-surface-muted px-3.5">
+                  {post ? (
+                    <PostStatusBadge status={post.status} />
+                  ) : (
+                    <span className="text-body-sm text-muted-foreground">
+                      {CREATE_STATUS_LABEL}
+                    </span>
+                  )}
+                </div>
+              </div>
 
-      <div className="flex flex-col gap-6 rounded-card border border-border bg-surface p-card">
-        <Select
-          name="categoryId"
-          label="دسته‌بندی"
-          options={categoryOptions}
-          defaultValue={
-            post === null || post.categoryId === null
-              ? ""
-              : String(post.categoryId)
-          }
-          error={fieldErrors.categoryId}
-        />
+              <Select
+                name="categoryId"
+                label="دسته‌بندی"
+                options={categoryOptions}
+                defaultValue={
+                  post === null || post.categoryId === null
+                    ? ""
+                    : String(post.categoryId)
+                }
+                error={fieldErrors.categoryId}
+              />
 
-        <TagPicker
-          options={options.tags}
-          defaultSelectedIds={post?.tagIds ?? []}
-          maxSelected={POST_MAX_TAGS}
-          error={fieldErrors.tagIds}
-        />
+              <TagPicker
+                options={options.tags}
+                defaultSelectedIds={post?.tagIds ?? []}
+                maxSelected={POST_MAX_TAGS}
+                error={fieldErrors.tagIds}
+              />
 
-        <Input
-          name="slug"
-          label="آدرس مقاله (slug)"
-          dir="ltr"
-          defaultValue={post?.slug ?? ""}
-          disabled={slugLocked}
-          hint={slugHint}
-          error={fieldErrors.slug}
-        />
+              {post ? (
+                <input type="hidden" name="id" value={String(post.id)} />
+              ) : null}
+            </div>
+          </Card>
 
-        <Textarea
-          name="excerpt"
-          label="چکیده"
-          rows={3}
-          defaultValue={post?.excerpt ?? ""}
-          hint={EXCERPT_HINT}
-          error={fieldErrors.excerpt}
-        />
+          <Card title={SEO_CARD_TITLE}>
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-3">
+                <label
+                  htmlFor={excerptId}
+                  className="text-body-sm font-medium text-foreground"
+                >
+                  {EXCERPT_LABEL}
+                </label>
+                <span
+                  dir="ltr"
+                  className={cn(
+                    "text-label",
+                    isExcerptOverLimit
+                      ? "text-danger"
+                      : "text-subtle-foreground",
+                  )}
+                >
+                  {`${excerpt.length} / ${POST_EXCERPT_MAX_LENGTH}`}
+                </span>
+              </div>
 
-        {post ? (
-          <input type="hidden" name="id" value={String(post.id)} />
-        ) : null}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        {showsDraftButton ? (
-          <Button
-            type="submit"
-            name="intent"
-            value="draft"
-            variant="secondary"
-            disabled={pending}
-            loading={pending && pendingIntent === "draft"}
-          >
-            ذخیره‌ی پیش‌نویس
-          </Button>
-        ) : null}
-
-        <Button
-          type="submit"
-          name="intent"
-          value="submit"
-          disabled={pending}
-          loading={pending && pendingIntent === "submit"}
-        >
-          {primaryLabel}
-        </Button>
-
-        <ButtonLink href={POSTS_PATH} variant="ghost">
-          انصراف
-        </ButtonLink>
+              <Textarea
+                id={excerptId}
+                name="excerpt"
+                rows={4}
+                value={excerpt}
+                onChange={(event) => setExcerpt(event.target.value)}
+                hint={EXCERPT_HINT}
+                error={fieldErrors.excerpt}
+              />
+            </div>
+          </Card>
+        </div>
       </div>
     </form>
   );
