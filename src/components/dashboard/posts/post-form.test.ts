@@ -103,7 +103,6 @@ describe("PostForm create mode", () => {
       "categoryId",
       "content",
       "coverImage",
-      "tagIds",
     ]) {
       expect(html).toContain(`name="${name}"`);
     }
@@ -155,6 +154,14 @@ describe("PostForm edit mode", () => {
         }),
       ),
     ).toContain("منتشرشده");
+  });
+
+  it("submits the selected tags through hidden tagIds inputs", () => {
+    const html = renderEdit(post({ status: PostStatus.DRAFT }));
+
+    expect(html).toContain('name="tagIds"');
+    expect(html).toContain('value="7"');
+    expect(html).toContain("حذف برچسب برچسب نمونه");
   });
 
   it("shows the draft button for draft and rejected posts", () => {
