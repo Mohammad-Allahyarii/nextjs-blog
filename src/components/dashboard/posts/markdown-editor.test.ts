@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import MarkdownEditor from "@/src/components/dashboard/posts/markdown-editor";
-import { MARKDOWN_TOOLBAR_ACTIONS } from "@/src/lib/constants/markdown-toolbar.constants";
 import { POST_CONTENT_MAX_LENGTH } from "@/src/lib/constants/post-content.constants";
 
 // The editor imports the upload hook, which imports the server actions file; none
@@ -15,6 +14,18 @@ vi.mock("@/src/app/dashboard/uploads/actions", () => ({
 vi.mock("@/src/components/ui/toast", () => ({
   useToast: () => ({ toast: vi.fn() }),
 }));
+
+const TOOLBAR_LABELS = [
+  "عنوان بزرگ",
+  "عنوان کوچک",
+  "پررنگ",
+  "پیوند",
+  "فهرست",
+  "فهرست شماره‌دار",
+  "نقل‌قول",
+  "کد",
+  "تصویر",
+];
 
 function render(defaultValue: string, error?: string): string {
   return renderToStaticMarkup(
@@ -28,18 +39,18 @@ function render(defaultValue: string, error?: string): string {
 }
 
 describe("MarkdownEditor", () => {
-  it("renders the textarea, both tabs, the toolbar and the counter", () => {
+  it("renders the hidden field with the name and the markdown value", () => {
+    const html = render("سلام");
+
+    expect(html).toContain('type="hidden"');
+    expect(html).toContain('name="content"');
+    expect(html).toContain('value="سلام"');
+  });
+
+  it("renders the visible label and the counter of an empty value", () => {
     const html = render("");
 
-    expect(html).toContain('name="content"');
-    expect(html).toContain("نوشتن");
-    expect(html).toContain("پیش‌نمایش");
-    expect(html).toContain('role="tablist"');
-
-    for (const action of MARKDOWN_TOOLBAR_ACTIONS) {
-      expect(html).toContain(action.label);
-    }
-
+    expect(html).toContain("متن مقاله");
     expect(html).toContain(`0 / ${POST_CONTENT_MAX_LENGTH}`);
   });
 
@@ -47,9 +58,31 @@ describe("MarkdownEditor", () => {
     expect(render("سلام")).toContain(`4 / ${POST_CONTENT_MAX_LENGTH}`);
   });
 
+  it("renders the toolbar with every decided item", () => {
+    const html = render("");
+
+    expect(html).toContain('role="toolbar"');
+    expect(html).toContain('aria-label="ابزار قالب‌بندی"');
+
+    for (const label of TOOLBAR_LABELS) {
+      expect(html).toContain(`aria-label="${label}"`);
+    }
+  });
+
+  it("renders the toolbar items as pressed toggles and disables them while loading", () => {
+    const html = render("");
+
+    expect(html).toContain('aria-pressed="false"');
+    expect(html).toContain("disabled");
+  });
+
   it("shows the error text", () => {
     expect(render("", "متن مقاله الزامی است.")).toContain(
       "متن مقاله الزامی است.",
     );
+  });
+
+  it("no longer renders a textarea", () => {
+    expect(render("")).not.toContain("<textarea");
   });
 });
