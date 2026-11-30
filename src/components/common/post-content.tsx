@@ -19,10 +19,14 @@ export type PostContentProps = {
 };
 
 // Layout only: the wrapper inherits the page direction and never sets `dir`.
-const WRAPPER_CLASSES =
+// Exported so the editor's writing surface can reuse the published typography.
+export const POST_CONTENT_WRAPPER_CLASSES =
   "flex flex-col gap-5 break-words text-base leading-8 text-foreground [&_input[type=checkbox]]:me-2";
 
-const LINK_CLASSES = "text-primary underline underline-offset-4";
+export const POST_CONTENT_LINK_CLASSES =
+  "text-primary underline underline-offset-4";
+
+export const POST_CONTENT_IMAGE_CLASSES = "h-auto max-w-full rounded-xl";
 
 const EXTERNAL_URL_PATTERN = /^https?:\/\//i;
 const EXTERNAL_LINK_REL = "nofollow ugc noopener noreferrer";
@@ -38,11 +42,34 @@ const HEADING_CLASSES = {
   h6: cn(HEADING_BASE_CLASSES, "text-base"),
 } as const;
 
-const PRE_CLASSES =
+/** Classes the published page gives to a Markdown heading of the given level. */
+export function getHeadingClassName(markdownLevel: number): string {
+  const shifted = Math.min(Math.max(markdownLevel, 1) + 1, 6);
+
+  if (shifted === 2) return HEADING_CLASSES.h2;
+  if (shifted === 3) return HEADING_CLASSES.h3;
+  if (shifted === 4) return HEADING_CLASSES.h4;
+  if (shifted === 5) return HEADING_CLASSES.h5;
+
+  return HEADING_CLASSES.h6;
+}
+
+export const POST_CONTENT_PRE_CLASSES =
   "overflow-x-auto rounded-xl bg-surface-muted p-4 text-sm leading-6 font-mono [&>code]:bg-transparent [&>code]:p-0 [&>code]:rounded-none";
 
-const CODE_CLASSES =
+export const POST_CONTENT_CODE_CLASSES =
   "rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[0.9em] [unicode-bidi:isolate]";
+
+export const POST_CONTENT_BULLET_LIST_CLASSES =
+  "flex flex-col gap-2 ps-6 list-disc";
+
+export const POST_CONTENT_ORDERED_LIST_CLASSES =
+  "flex flex-col gap-2 ps-6 list-decimal";
+
+export const POST_CONTENT_BLOCKQUOTE_CLASSES =
+  "border-s-4 border-border ps-4 text-muted-foreground";
+
+export const POST_CONTENT_HR_CLASSES = "border-border";
 
 const TH_CLASSES = "border border-border bg-surface-muted px-3 py-2 text-start font-semibold";
 const TD_CLASSES = "border border-border px-3 py-2 text-start";
@@ -56,7 +83,7 @@ function PostLink({ href, children }: ComponentPropsWithoutRef<"a">) {
   if (EXTERNAL_URL_PATTERN.test(href)) {
     return (
       <a
-        className={LINK_CLASSES}
+        className={POST_CONTENT_LINK_CLASSES}
         href={href}
         rel={EXTERNAL_LINK_REL}
         target="_blank"
@@ -67,7 +94,7 @@ function PostLink({ href, children }: ComponentPropsWithoutRef<"a">) {
   }
 
   return (
-    <a className={LINK_CLASSES} href={href}>
+    <a className={POST_CONTENT_LINK_CLASSES} href={href}>
       {children}
     </a>
   );
@@ -112,40 +139,54 @@ function PostImage({
       loading="lazy"
       decoding="async"
       referrerPolicy="no-referrer"
-      className="h-auto max-w-full rounded-xl"
+      className={POST_CONTENT_IMAGE_CLASSES}
     />
   );
 }
 
 const BASE_COMPONENTS: Components = {
   a: PostLink,
-  h1: ({ children }) => <h2 className={HEADING_CLASSES.h2}>{children}</h2>,
-  h2: ({ children }) => <h3 className={HEADING_CLASSES.h3}>{children}</h3>,
-  h3: ({ children }) => <h4 className={HEADING_CLASSES.h4}>{children}</h4>,
-  h4: ({ children }) => <h5 className={HEADING_CLASSES.h5}>{children}</h5>,
-  h5: ({ children }) => <h6 className={HEADING_CLASSES.h6}>{children}</h6>,
-  h6: ({ children }) => <h6 className={HEADING_CLASSES.h6}>{children}</h6>,
+  h1: ({ children }) => (
+    <h2 className={getHeadingClassName(1)}>{children}</h2>
+  ),
+  h2: ({ children }) => (
+    <h3 className={getHeadingClassName(2)}>{children}</h3>
+  ),
+  h3: ({ children }) => (
+    <h4 className={getHeadingClassName(3)}>{children}</h4>
+  ),
+  h4: ({ children }) => (
+    <h5 className={getHeadingClassName(4)}>{children}</h5>
+  ),
+  h5: ({ children }) => (
+    <h6 className={getHeadingClassName(5)}>{children}</h6>
+  ),
+  h6: ({ children }) => (
+    <h6 className={getHeadingClassName(6)}>{children}</h6>
+  ),
   ul: ({ children }) => (
-    <ul className="flex flex-col gap-2 ps-6 list-disc">{children}</ul>
+    <ul className={POST_CONTENT_BULLET_LIST_CLASSES}>{children}</ul>
   ),
   ol: ({ children }) => (
-    <ol className="flex flex-col gap-2 ps-6 list-decimal">{children}</ol>
+    <ol className={POST_CONTENT_ORDERED_LIST_CLASSES}>{children}</ol>
   ),
   blockquote: ({ children }) => (
-    <blockquote className="border-s-4 border-border ps-4 text-muted-foreground">
+    <blockquote className={POST_CONTENT_BLOCKQUOTE_CLASSES}>
       {children}
     </blockquote>
   ),
-  hr: () => <hr className="border-border" />,
+  hr: () => <hr className={POST_CONTENT_HR_CLASSES} />,
   table: PostTable,
   th: ({ children }) => <th className={TH_CLASSES}>{children}</th>,
   td: ({ children }) => <td className={TD_CLASSES}>{children}</td>,
   pre: ({ children }) => (
-    <pre className={PRE_CLASSES} dir="ltr">
+    <pre className={POST_CONTENT_PRE_CLASSES} dir="ltr">
       {children}
     </pre>
   ),
-  code: ({ children }) => <code className={CODE_CLASSES}>{children}</code>,
+  code: ({ children }) => (
+    <code className={POST_CONTENT_CODE_CLASSES}>{children}</code>
+  ),
 };
 
 // Only `img` depends on the cloud name, so the map is extended per render
@@ -167,7 +208,7 @@ export default function PostContent({
   const resolvedCloudName = cloudName ?? getCloudinaryCloudName();
 
   return (
-    <div className={cn(WRAPPER_CLASSES, className)}>
+    <div className={cn(POST_CONTENT_WRAPPER_CLASSES, className)}>
       <ReactMarkdown
         components={createComponents(resolvedCloudName)}
         rehypePlugins={[[rehypeSanitize, POST_CONTENT_SANITIZE_SCHEMA]]}
