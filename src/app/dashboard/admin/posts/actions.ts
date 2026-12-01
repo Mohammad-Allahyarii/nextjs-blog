@@ -1,0 +1,158 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+
+import { logAudit } from "@/src/lib/audit";
+import { POST_MESSAGES } from "@/src/lib/constants/post-messages.constants";
+import { POST_REVIEW_MESSAGES } from "@/src/lib/constants/post-review-messages.constants";
+import { POSTS_PATH } from "@/src/lib/constants/post-routes.constants";
+import {
+  STAFF_POSTS_PATH,
+  getStaffPostPath,
+} from "@/src/lib/constants/staff-post-routes.constants";
+import { requirePermission } from "@/src/lib/dal";
+import { db } from "@/src/lib/db";
+import {
+  REVIEW_AUDIT_ACTIONS,
+  REVIEW_REQUIRED_STATUS,
+  buildReviewFields,
+  type ReviewDecision,
+} from "@/src/lib/post-review";
+import type { PostReviewState } from "@/src/lib/types/post-review.types";
+import {
+  approvePostInputSchema,
+  reviewPostInputSchema,
+} from "@/src/lib/validations/post-review.schema";
+
+const SUCCESS_MESSAGES: Record<ReviewDecision, string> = {
+  approve: POST_REVIEW_MESSAGES.approved,
+  reject: POST_REVIEW_MESSAGES.rejected,
+  takedown: POST_REVIEW_MESSAGES.takenDown,
+};
+
+function failure(message: string): PostReviewState {
+  return { status: "error", message };
+}
+
+// Shared by the three exports, so every decision runs the same guards in the
+// same order. The current status and the authorship are part of the write
+// condition as well: a change between page load and click must not apply.
+async function runReview(
+  decision: ReviewDecision,
+  formData: FormData,
+): Promise<PostReviewState> {
+  const session = await requirePermission({ post: ["review"] });
+  const reviewerId = session.user.id;
+
+  let id: number;
+  let reason: string | null = null;
+
+  if (decision === "approve") {
+    const parsed = approvePostInputSchema.safeParse({ id: formData.get("id") });
+    if (!parsed.success) return failure(POST_MESSAGES.invalidInput);
+    id = parsed.data.id;
+  } else {
+    const parsed = reviewPostInputSchema.safeParse({
+      id: formData.get("id"),
+      reason: formData.get("reason"),
+    });
+    if (!parsed.success) {
+      const { fieldErrors } = z.flattenError(parsed.error);
+      return {
+        status: "error",
+        message: POST_MESSAGES.invalidInput,
+        fieldErrors: { reason: fieldErrors.reason },
+      };
+    }
+    id = parsed.data.id;
+    reason = parsed.data.reason;
+  }
+
+  try {
+    const post = await db.post.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        status: true,
+        authorId: true,
+        publishedAt: true,
+        title: true,
+      },
+    });
+    if (!post) return failure(POST_MESSAGES.notFoundOrChanged);
+
+    if (post.authorId === reviewerId) {
+      return failure(POST_REVIEW_MESSAGES.selfReview);
+    }
+
+    const requiredStatus = REVIEW_REQUIRED_STATUS[decision];
+    if (post.status !== requiredStatus) {
+      return failure(POST_MESSAGES.notFoundOrChanged);
+    }
+
+    const fields = buildReviewFields({
+      decision,
+      currentPublishedAt: post.publishedAt,
+      reviewerId,
+      reason,
+      now: new Date(),
+    });
+
+    const result = await db.post.updateMany({
+      where: {
+        id,
+        status: requiredStatus,
+        NOT: { authorId: reviewerId },
+      },
+      data: fields,
+    });
+    if (result.count === 0) {
+      return failure(POST_MESSAGES.notFoundOrChanged);
+    }
+
+    // Audited only after the write succeeded.
+    await logAudit({
+      actorId: reviewerId,
+      action: REVIEW_AUDIT_ACTIONS[decision],
+      targetType: "post",
+      targetId: String(id),
+      meta: {
+        fromStatus: post.status,
+        toStatus: fields.status,
+        title: post.title,
+        ...(reason === null ? {} : { reason }),
+      },
+    });
+
+    revalidatePath(STAFF_POSTS_PATH);
+    revalidatePath(getStaffPostPath(id));
+    revalidatePath(POSTS_PATH);
+
+    return { status: "success", message: SUCCESS_MESSAGES[decision] };
+  } catch (error) {
+    console.error(`[staff-posts] ${decision} failed`, error);
+    return failure(POST_MESSAGES.genericError);
+  }
+}
+
+export async function approvePostAction(
+  _previousState: PostReviewState,
+  formData: FormData,
+): Promise<PostReviewState> {
+  return runReview("approve", formData);
+}
+
+export async function rejectPostAction(
+  _previousState: PostReviewState,
+  formData: FormData,
+): Promise<PostReviewState> {
+  return runReview("reject", formData);
+}
+
+export async function takedownPostAction(
+  _previousState: PostReviewState,
+  formData: FormData,
+): Promise<PostReviewState> {
+  return runReview("takedown", formData);
+}

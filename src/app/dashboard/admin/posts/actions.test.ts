@@ -1,0 +1,488 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+  approvePostAction,
+  rejectPostAction,
+  takedownPostAction,
+} from "@/src/app/dashboard/admin/posts/actions";
+import { PostStatus } from "@/src/generated/prisma/enums";
+import { POST_MESSAGES } from "@/src/lib/constants/post-messages.constants";
+import { POST_REVIEW_MESSAGES } from "@/src/lib/constants/post-review-messages.constants";
+import {
+  STAFF_POSTS_PATH,
+  getStaffPostPath,
+} from "@/src/lib/constants/staff-post-routes.constants";
+import type { PostReviewState } from "@/src/lib/types/post-review.types";
+
+type CurrentPostRow = {
+  id: number;
+  status: PostStatus;
+  authorId: string;
+  publishedAt: Date | null;
+  title: string;
+};
+
+type FindUniqueArgs = {
+  where: { id: number };
+  select: Record<string, unknown>;
+};
+
+type UpdateManyArgs = {
+  where: Record<string, unknown>;
+  data: Record<string, unknown>;
+};
+
+const {
+  requirePermissionMock,
+  logAuditMock,
+  postFindUniqueMock,
+  postUpdateManyMock,
+  revalidatePathMock,
+} = vi.hoisted(() => ({
+  requirePermissionMock: vi.fn<() => Promise<{ user: { id: string } }>>(),
+  logAuditMock: vi.fn<(input: unknown) => Promise<void>>(),
+  postFindUniqueMock:
+    vi.fn<(args: FindUniqueArgs) => Promise<CurrentPostRow | null>>(),
+  postUpdateManyMock:
+    vi.fn<(args: UpdateManyArgs) => Promise<{ count: number }>>(),
+  revalidatePathMock: vi.fn<(path: string) => void>(),
+}));
+
+vi.mock("next/cache", () => ({ revalidatePath: revalidatePathMock }));
+vi.mock("@/src/lib/dal", () => ({ requirePermission: requirePermissionMock }));
+vi.mock("@/src/lib/audit", () => ({ logAudit: logAuditMock }));
+vi.mock("@/src/lib/db", () => ({
+  db: {
+    post: {
+      findUnique: postFindUniqueMock,
+      updateMany: postUpdateManyMock,
+    },
+  },
+}));
+
+// The marker package throws outside the react-server condition, which the test
+// environment does not use.
+vi.mock("server-only", () => ({}));
+
+const REVIEWER_ID = "user_reviewer";
+const AUTHOR_ID = "user_author";
+const POST_ID = 12;
+const TITLE = "عنوان مقاله";
+const PUBLISHED_AT = new Date("2026-01-02T03:04:05.000Z");
+const REASON = "دلیل رد مقاله";
+const INITIAL: PostReviewState = { status: "idle" };
+
+function buildFormData(fields: Record<string, string>): FormData {
+  const formData = new FormData();
+
+  for (const [key, value] of Object.entries(fields)) {
+    formData.set(key, value);
+  }
+
+  return formData;
+}
+
+function approveForm(id: string | number = POST_ID): FormData {
+  return buildFormData({ id: String(id) });
+}
+
+function reasonForm(
+  id: string | number = POST_ID,
+  reason?: string,
+): FormData {
+  const fields: Record<string, string> = { id: String(id) };
+
+  if (reason !== undefined) fields.reason = reason;
+
+  return buildFormData(fields);
+}
+
+function currentPost(overrides: Partial<CurrentPostRow> = {}): CurrentPostRow {
+  return {
+    id: POST_ID,
+    status: PostStatus.PENDING,
+    authorId: AUTHOR_ID,
+    publishedAt: null,
+    title: TITLE,
+    ...overrides,
+  };
+}
+
+function updateWhere(): Record<string, unknown> | undefined {
+  return postUpdateManyMock.mock.calls[0]?.[0]?.where;
+}
+
+function updateData(): Record<string, unknown> | undefined {
+  return postUpdateManyMock.mock.calls[0]?.[0]?.data;
+}
+
+function reasonErrors(result: PostReviewState): string[] | undefined {
+  if (result.status !== "error") throw new Error("expected an error state");
+
+  return result.fieldErrors?.reason;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+
+  requirePermissionMock.mockResolvedValue({ user: { id: REVIEWER_ID } });
+  logAuditMock.mockResolvedValue(undefined);
+  postFindUniqueMock.mockResolvedValue(currentPost());
+  postUpdateManyMock.mockResolvedValue({ count: 1 });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("approvePostAction", () => {
+  it("asks for the staff permission before anything else", async () => {
+    requirePermissionMock.mockRejectedValue(new Error("NEXT_REDIRECT"));
+
+    await expect(approvePostAction(INITIAL, approveForm())).rejects.toThrow(
+      "NEXT_REDIRECT",
+    );
+
+    expect(requirePermissionMock).toHaveBeenCalledWith({ post: ["review"] });
+    expect(postFindUniqueMock).not.toHaveBeenCalled();
+    expect(postUpdateManyMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects an invalid id without reading the post", async () => {
+    const result = await approvePostAction(INITIAL, approveForm("abc"));
+
+    expect(result).toEqual({
+      status: "error",
+      message: POST_MESSAGES.invalidInput,
+    });
+    expect(postFindUniqueMock).not.toHaveBeenCalled();
+    expect(postUpdateManyMock).not.toHaveBeenCalled();
+  });
+
+  it("publishes a pending post without asking for a reason", async () => {
+    const result = await approvePostAction(INITIAL, approveForm());
+
+    expect(result).toEqual({
+      status: "success",
+      message: POST_REVIEW_MESSAGES.approved,
+    });
+    expect(updateWhere()).toEqual({
+      id: POST_ID,
+      status: PostStatus.PENDING,
+      NOT: { authorId: REVIEWER_ID },
+    });
+    expect(updateData()).toMatchObject({
+      status: PostStatus.PUBLISHED,
+      rejectionReason: null,
+      reviewedAt: expect.any(Date),
+      reviewedById: REVIEWER_ID,
+      publishedAt: expect.any(Date),
+    });
+  });
+
+  it("keeps the publish date the post already had", async () => {
+    postFindUniqueMock.mockResolvedValue(
+      currentPost({ publishedAt: PUBLISHED_AT }),
+    );
+
+    await approvePostAction(INITIAL, approveForm());
+
+    expect(updateData()?.publishedAt).toBe(PUBLISHED_AT);
+  });
+
+  it("returns not-found when the post is gone", async () => {
+    postFindUniqueMock.mockResolvedValue(null);
+
+    const result = await approvePostAction(INITIAL, approveForm());
+
+    expect(result).toEqual({
+      status: "error",
+      message: POST_MESSAGES.notFoundOrChanged,
+    });
+    expect(postUpdateManyMock).not.toHaveBeenCalled();
+    expect(logAuditMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses to review the reviewer's own post", async () => {
+    postFindUniqueMock.mockResolvedValue(
+      currentPost({ authorId: REVIEWER_ID }),
+    );
+
+    const result = await approvePostAction(INITIAL, approveForm());
+
+    expect(result).toEqual({
+      status: "error",
+      message: POST_REVIEW_MESSAGES.selfReview,
+    });
+    expect(postUpdateManyMock).not.toHaveBeenCalled();
+    expect(logAuditMock).not.toHaveBeenCalled();
+  });
+
+  it("returns not-found when the post is not pending any more", async () => {
+    postFindUniqueMock.mockResolvedValue(
+      currentPost({ status: PostStatus.PUBLISHED, publishedAt: PUBLISHED_AT }),
+    );
+
+    const result = await approvePostAction(INITIAL, approveForm());
+
+    expect(result).toEqual({
+      status: "error",
+      message: POST_MESSAGES.notFoundOrChanged,
+    });
+    expect(postUpdateManyMock).not.toHaveBeenCalled();
+  });
+
+  it("reports a change between the read and the write", async () => {
+    postUpdateManyMock.mockResolvedValue({ count: 0 });
+
+    const result = await approvePostAction(INITIAL, approveForm());
+
+    expect(result).toEqual({
+      status: "error",
+      message: POST_MESSAGES.notFoundOrChanged,
+    });
+    expect(logAuditMock).not.toHaveBeenCalled();
+  });
+
+  it("audits the approval after the write and revalidates the three pages", async () => {
+    const result = await approvePostAction(INITIAL, approveForm());
+
+    expect(result.status).toBe("success");
+    expect(logAuditMock).toHaveBeenCalledTimes(1);
+    expect(logAuditMock).toHaveBeenCalledWith({
+      actorId: REVIEWER_ID,
+      action: "post:approve",
+      targetType: "post",
+      targetId: String(POST_ID),
+      meta: {
+        fromStatus: PostStatus.PENDING,
+        toStatus: PostStatus.PUBLISHED,
+        title: TITLE,
+      },
+    });
+    expect(
+      postUpdateManyMock.mock.invocationCallOrder[0] ?? 0,
+    ).toBeLessThan(logAuditMock.mock.invocationCallOrder[0] ?? 0);
+
+    expect(revalidatePathMock).toHaveBeenCalledWith(STAFF_POSTS_PATH);
+    expect(revalidatePathMock).toHaveBeenCalledWith(getStaffPostPath(POST_ID));
+    expect(revalidatePathMock).toHaveBeenCalledWith("/dashboard/posts");
+  });
+
+  it("hides a database failure and audits nothing", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    postUpdateManyMock.mockRejectedValue(new Error("database is down"));
+
+    const result = await approvePostAction(INITIAL, approveForm());
+
+    expect(result).toEqual({
+      status: "error",
+      message: POST_MESSAGES.genericError,
+    });
+    expect(consoleError).toHaveBeenCalledTimes(1);
+    expect(logAuditMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("rejectPostAction", () => {
+  it("asks for the staff permission before anything else", async () => {
+    requirePermissionMock.mockRejectedValue(new Error("NEXT_REDIRECT"));
+
+    await expect(
+      rejectPostAction(INITIAL, reasonForm(POST_ID, REASON)),
+    ).rejects.toThrow("NEXT_REDIRECT");
+
+    expect(requirePermissionMock).toHaveBeenCalledWith({ post: ["review"] });
+    expect(postFindUniqueMock).not.toHaveBeenCalled();
+  });
+
+  it("asks for a reason without reading the post", async () => {
+    const result = await rejectPostAction(INITIAL, reasonForm());
+
+    expect(result.status).toBe("error");
+    expect(reasonErrors(result)?.length).toBeGreaterThan(0);
+    expect(updateData()).toBeUndefined();
+    expect(postFindUniqueMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a reason shorter than five characters", async () => {
+    const result = await rejectPostAction(INITIAL, reasonForm(POST_ID, "کم"));
+
+    expect(result).toMatchObject({
+      status: "error",
+      message: POST_MESSAGES.invalidInput,
+    });
+    expect(reasonErrors(result)).toContain("دلیل باید دست‌کم ۵ نویسه باشد.");
+    expect(postUpdateManyMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a pending post and stores the trimmed reason", async () => {
+    const result = await rejectPostAction(
+      INITIAL,
+      reasonForm(POST_ID, `  ${REASON}  `),
+    );
+
+    expect(result).toEqual({
+      status: "success",
+      message: POST_REVIEW_MESSAGES.rejected,
+    });
+    expect(updateData()).toMatchObject({
+      status: PostStatus.REJECTED,
+      rejectionReason: REASON,
+      reviewedAt: expect.any(Date),
+      reviewedById: REVIEWER_ID,
+    });
+    expect(updateData()).not.toHaveProperty("publishedAt");
+  });
+
+  it("audits the rejection with the reason", async () => {
+    await rejectPostAction(INITIAL, reasonForm(POST_ID, REASON));
+
+    expect(logAuditMock).toHaveBeenCalledWith({
+      actorId: REVIEWER_ID,
+      action: "post:reject",
+      targetType: "post",
+      targetId: String(POST_ID),
+      meta: {
+        fromStatus: PostStatus.PENDING,
+        toStatus: PostStatus.REJECTED,
+        title: TITLE,
+        reason: REASON,
+      },
+    });
+  });
+
+  it("does not reject a post that is not pending", async () => {
+    postFindUniqueMock.mockResolvedValue(
+      currentPost({ status: PostStatus.DRAFT }),
+    );
+
+    const result = await rejectPostAction(
+      INITIAL,
+      reasonForm(POST_ID, REASON),
+    );
+
+    expect(result).toEqual({
+      status: "error",
+      message: POST_MESSAGES.notFoundOrChanged,
+    });
+    expect(postUpdateManyMock).not.toHaveBeenCalled();
+  });
+
+  it("does not reject the reviewer's own post", async () => {
+    postFindUniqueMock.mockResolvedValue(
+      currentPost({ authorId: REVIEWER_ID }),
+    );
+
+    const result = await rejectPostAction(
+      INITIAL,
+      reasonForm(POST_ID, REASON),
+    );
+
+    expect(result).toEqual({
+      status: "error",
+      message: POST_REVIEW_MESSAGES.selfReview,
+    });
+    expect(postUpdateManyMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("takedownPostAction", () => {
+  it("asks for a reason before reading the post", async () => {
+    const result = await takedownPostAction(INITIAL, reasonForm());
+
+    expect(result.status).toBe("error");
+    expect(reasonErrors(result)?.length).toBeGreaterThan(0);
+    expect(postFindUniqueMock).not.toHaveBeenCalled();
+    expect(postUpdateManyMock).not.toHaveBeenCalled();
+  });
+
+  it("takes down a published post without touching the publish date", async () => {
+    postFindUniqueMock.mockResolvedValue(
+      currentPost({
+        status: PostStatus.PUBLISHED,
+        publishedAt: PUBLISHED_AT,
+      }),
+    );
+
+    const result = await takedownPostAction(
+      INITIAL,
+      reasonForm(POST_ID, REASON),
+    );
+
+    expect(result).toEqual({
+      status: "success",
+      message: POST_REVIEW_MESSAGES.takenDown,
+    });
+    expect(updateWhere()).toEqual({
+      id: POST_ID,
+      status: PostStatus.PUBLISHED,
+      NOT: { authorId: REVIEWER_ID },
+    });
+    expect(updateData()).toMatchObject({
+      status: PostStatus.REJECTED,
+      rejectionReason: REASON,
+      reviewedAt: expect.any(Date),
+      reviewedById: REVIEWER_ID,
+    });
+    expect(updateData()).not.toHaveProperty("publishedAt");
+  });
+
+  it("audits the take-down with the reason", async () => {
+    postFindUniqueMock.mockResolvedValue(
+      currentPost({
+        status: PostStatus.PUBLISHED,
+        publishedAt: PUBLISHED_AT,
+      }),
+    );
+
+    await takedownPostAction(INITIAL, reasonForm(POST_ID, REASON));
+
+    expect(logAuditMock).toHaveBeenCalledWith({
+      actorId: REVIEWER_ID,
+      action: "post:takedown",
+      targetType: "post",
+      targetId: String(POST_ID),
+      meta: {
+        fromStatus: PostStatus.PUBLISHED,
+        toStatus: PostStatus.REJECTED,
+        title: TITLE,
+        reason: REASON,
+      },
+    });
+  });
+
+  it("does not take down a post that is only pending", async () => {
+    const result = await takedownPostAction(
+      INITIAL,
+      reasonForm(POST_ID, REASON),
+    );
+
+    expect(result).toEqual({
+      status: "error",
+      message: POST_MESSAGES.notFoundOrChanged,
+    });
+    expect(postUpdateManyMock).not.toHaveBeenCalled();
+  });
+
+  it("reports a change between the read and the write without auditing", async () => {
+    postFindUniqueMock.mockResolvedValue(
+      currentPost({
+        status: PostStatus.PUBLISHED,
+        publishedAt: PUBLISHED_AT,
+      }),
+    );
+    postUpdateManyMock.mockResolvedValue({ count: 0 });
+
+    const result = await takedownPostAction(
+      INITIAL,
+      reasonForm(POST_ID, REASON),
+    );
+
+    expect(result).toEqual({
+      status: "error",
+      message: POST_MESSAGES.notFoundOrChanged,
+    });
+    expect(logAuditMock).not.toHaveBeenCalled();
+  });
+});
