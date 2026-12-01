@@ -7,4 +7,11 @@ export type NavItem = {
   icon: IconName;
   /** Missing means every signed-in user may see the item. */
   permission?: PermissionInput;
+  /** Optional counter rendered beside the label; the key selects its value. */
+  badge?: "pendingPosts";
 }
+
+/** Loaded counts for the badges the visible navigation currently shows. */
+export type NavBadgeCounts = Partial<
+  Record<NonNullable<NavItem["badge"]>, number>
+>;

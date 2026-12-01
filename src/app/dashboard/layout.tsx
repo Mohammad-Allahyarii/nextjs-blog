@@ -1,11 +1,15 @@
 import { Suspense, cache } from "react";
+import { getCachedPendingPostsCount } from "@/src/lib/cache/pending-posts.cache";
 import {
   navGroups,
   type NavGroup,
 } from "@/src/lib/constants/dashboard.constants";
 import { getCurrentUser, hasPermission, requireUser } from "@/src/lib/dal";
 import type { PermissionInput } from "@/src/lib/permissions";
-import type { NavItem } from "@/src/lib/types/dashboardUi.types";
+import type {
+  NavBadgeCounts,
+  NavItem,
+} from "@/src/lib/types/dashboardUi.types";
 import NavList from "@/src/components/dashboard/layout/nav-list";
 import UserCard from "@/src/components/dashboard/layout/user-card";
 import Sidebar from "@/src/components/dashboard/layout/sidebar";
@@ -69,6 +73,19 @@ const getVisibleNavGroups = cache(async (): Promise<NavGroup[]> => {
     .filter((group) => group.items.length > 0);
 });
 
+// A count is read only for a badge the current user can actually see, and the
+// visible groups are already cached above, so this adds no extra permission check.
+const getNavBadgeCounts = cache(async (): Promise<NavBadgeCounts> => {
+  const groups = await getVisibleNavGroups();
+  const showsPendingBadge = groups.some((group) =>
+    group.items.some((item) => item.badge === "pendingPosts"),
+  );
+
+  if (!showsPendingBadge) return {};
+
+  return { pendingPosts: await getCachedPendingPostsCount() };
+});
+
 // Item order of the mobile bottom bar, mapped by meaning from the design.
 const BOTTOM_NAV_HREFS = [
   "/dashboard/posts",
@@ -86,11 +103,22 @@ function pickBottomNavItems(groups: NavGroup[]): NavItem[] {
 }
 
 async function NavListWithPermissions() {
-  return <NavList groups={await getVisibleNavGroups()} />;
+  return (
+    <NavList
+      groups={await getVisibleNavGroups()}
+      badgeCounts={await getNavBadgeCounts()}
+    />
+  );
 }
 
 async function DrawerNavWithPermissions() {
-  return <NavList groups={await getVisibleNavGroups()} label="منوی موبایل" />;
+  return (
+    <NavList
+      groups={await getVisibleNavGroups()}
+      label="منوی موبایل"
+      badgeCounts={await getNavBadgeCounts()}
+    />
+  );
 }
 
 async function BottomNavWithPermissions() {

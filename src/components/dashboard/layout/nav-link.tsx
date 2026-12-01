@@ -1,13 +1,19 @@
 "use client";
 
 import Icon from "@/src/components/icons/icon";
+import Badge from "@/src/components/ui/badge";
 import type { NavItem } from "@/src/lib/types/dashboardUi.types";
+import {
+  formatBadgeCount,
+  formatBadgeLabel,
+} from "@/src/lib/utils/nav-badge.utils";
 import { cn } from "@/src/lib/utils/ui.utils";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 type NavLinkProps = Pick<NavItem, "href" | "icon" | "label"> & {
   variant?: "sidebar" | "bottom";
+  count?: number;
 };
 
 const base = {
@@ -33,6 +39,7 @@ export default function NavLink({
   icon,
   label,
   variant = "sidebar",
+  count,
 }: NavLinkProps) {
   const pathname = usePathname();
   const active = pathname === href;
@@ -48,6 +55,14 @@ export default function NavLink({
     >
       <Icon name={icon} className="size-5 shrink-0" />
       <span className="truncate">{label}</span>
+      {count !== undefined && count > 0 ? (
+        <>
+          <span aria-hidden="true" className="shrink-0">
+            <Badge variant="info">{formatBadgeCount(count)}</Badge>
+          </span>
+          <span className="sr-only">{formatBadgeLabel(count)}</span>
+        </>
+      ) : null}
     </Link>
   );
 }

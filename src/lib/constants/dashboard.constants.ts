@@ -23,7 +23,7 @@ export const navGroups: NavGroup[] = [
     label: 'مدیریت کلان',
     permission: { adminPanel: ['access'] },
     items: [
-      { label: 'همه‌ی پست‌ها', href: '/dashboard/admin/posts', icon: 'library_books' },
+      { label: 'همه‌ی پست‌ها', href: '/dashboard/admin/posts', icon: 'library_books', permission: { post: ['review'] }, badge: 'pendingPosts' },
       { label: 'مدیریت نظرات', href: '/dashboard/admin/comments', icon: 'rule' },
       { label: 'کیوریتوریال', href: '/dashboard/admin/curation', icon: 'auto_stories' },
       { label: 'لیست کاربران', href: '/dashboard/admin/users', icon: 'group', permission: { user: ['list'] } },
