@@ -75,7 +75,6 @@ const editor = ac.newRole({
     "update-own",
     "update-any",
     "delete-own",
-    "publish",
     "review",
   ],
   category: ["manage"],
