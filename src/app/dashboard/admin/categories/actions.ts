@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { logAudit } from "@/src/lib/audit";
+import { invalidatePublicPosts } from "@/src/lib/cache/invalidate";
 import { requirePermission } from "@/src/lib/dal";
 import { db } from "@/src/lib/db";
 import { getPrismaErrorCode } from "@/src/lib/db/errors";
@@ -160,6 +161,7 @@ export async function updateCategoryAction(
   });
 
   revalidatePath(TAXONOMY_PATH);
+  invalidatePublicPosts();
   return { status: "success", message: "دسته‌بندی ویرایش شد." };
 }
 
@@ -216,5 +218,6 @@ export async function deleteCategoryAction(
   });
 
   revalidatePath(TAXONOMY_PATH);
+  invalidatePublicPosts();
   return { status: "success", message: "دسته‌بندی حذف شد." };
 }

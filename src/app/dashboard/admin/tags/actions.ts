@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { logAudit } from "@/src/lib/audit";
+import { invalidatePublicPosts } from "@/src/lib/cache/invalidate";
 import { requirePermission } from "@/src/lib/dal";
 import { db } from "@/src/lib/db";
 import { getPrismaErrorCode } from "@/src/lib/db/errors";
@@ -166,6 +167,7 @@ export async function updateTagAction(
   });
 
   revalidatePath(TAXONOMY_PATH);
+  invalidatePublicPosts();
   return { status: "success", message: "برچسب ویرایش شد." };
 }
 
@@ -221,6 +223,7 @@ export async function deleteTagAction(
   });
 
   revalidatePath(TAXONOMY_PATH);
+  invalidatePublicPosts();
   return { status: "success", message: "برچسب حذف شد." };
 }
 
@@ -303,5 +306,6 @@ export async function mergeTagsAction(
   });
 
   revalidatePath(TAXONOMY_PATH);
+  invalidatePublicPosts();
   return { status: "success", message: "برچسب‌ها ادغام شدند." };
 }
