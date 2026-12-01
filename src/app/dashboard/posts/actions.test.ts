@@ -42,6 +42,7 @@ const {
   getSiteSettingsMock,
   generatePostSlugMock,
   revalidatePathMock,
+  invalidatePostCachesMock,
 } = vi.hoisted(() => ({
   requirePermissionMock: vi.fn<() => Promise<{ user: { id: string } }>>(),
   hasPermissionMock: vi.fn<(permissions: unknown) => Promise<boolean>>(),
@@ -59,9 +60,14 @@ const {
     vi.fn<() => Promise<{ requirePostApproval: boolean }>>(),
   generatePostSlugMock: vi.fn<() => string>(),
   revalidatePathMock: vi.fn<(path: string) => void>(),
+  invalidatePostCachesMock: vi.fn<() => void>(),
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: revalidatePathMock }));
+
+vi.mock("@/src/lib/cache/invalidate", () => ({
+  invalidatePostCaches: invalidatePostCachesMock,
+}));
 
 vi.mock("@/src/lib/dal", () => ({
   requirePermission: requirePermissionMock,
@@ -957,5 +963,124 @@ describe("deletePostAction", () => {
       message: POST_MESSAGES.deleteGenericError,
     });
     expect(consoleError).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("public cache invalidation", () => {
+  it("invalidates after a post is stored", async () => {
+    await createPostAction({ status: "idle" }, postForm());
+
+    expect(invalidatePostCachesMock).toHaveBeenCalledTimes(1);
+    expect(
+      postCreateMock.mock.invocationCallOrder[0] ?? 0,
+    ).toBeLessThan(invalidatePostCachesMock.mock.invocationCallOrder[0] ?? 0);
+  });
+
+  it("does not invalidate a create that fails validation", async () => {
+    await createPostAction({ status: "idle" }, postForm({ title: "ab" }));
+
+    expect(invalidatePostCachesMock).not.toHaveBeenCalled();
+  });
+
+  it("does not invalidate a refused create", async () => {
+    requirePermissionMock.mockRejectedValue(new Error("NEXT_REDIRECT"));
+
+    await expect(
+      createPostAction({ status: "idle" }, postForm()),
+    ).rejects.toThrow("NEXT_REDIRECT");
+
+    expect(invalidatePostCachesMock).not.toHaveBeenCalled();
+  });
+
+  it("does not invalidate a create that collides on the slug", async () => {
+    postCreateMock.mockRejectedValue(prismaError("P2002"));
+
+    await createPostAction({ status: "idle" }, postForm({ slug: "taken" }));
+
+    expect(invalidatePostCachesMock).not.toHaveBeenCalled();
+  });
+
+  it("does not invalidate a create that fails in the database", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    postCreateMock.mockRejectedValue(new Error("database is down"));
+
+    await createPostAction({ status: "idle" }, postForm());
+
+    expect(consoleError).toHaveBeenCalledTimes(1);
+    expect(invalidatePostCachesMock).not.toHaveBeenCalled();
+  });
+
+  it("invalidates after a post is updated", async () => {
+    await updatePostAction({ status: "idle" }, updateForm());
+
+    expect(invalidatePostCachesMock).toHaveBeenCalledTimes(1);
+    expect(
+      postUpdateMock.mock.invocationCallOrder[0] ?? 0,
+    ).toBeLessThan(invalidatePostCachesMock.mock.invocationCallOrder[0] ?? 0);
+  });
+
+  it("does not invalidate an update that finds no post", async () => {
+    getOwnPostForEditMock.mockResolvedValue(null);
+
+    await updatePostAction({ status: "idle" }, updateForm());
+
+    expect(invalidatePostCachesMock).not.toHaveBeenCalled();
+  });
+
+  it("does not invalidate a refused update", async () => {
+    requirePermissionMock.mockRejectedValue(new Error("NEXT_REDIRECT"));
+
+    await expect(
+      updatePostAction({ status: "idle" }, updateForm()),
+    ).rejects.toThrow("NEXT_REDIRECT");
+
+    expect(invalidatePostCachesMock).not.toHaveBeenCalled();
+  });
+
+  it("does not invalidate an update that fails in the database", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    postUpdateMock.mockRejectedValue(new Error("database is down"));
+
+    await updatePostAction({ status: "idle" }, updateForm());
+
+    expect(consoleError).toHaveBeenCalledTimes(1);
+    expect(invalidatePostCachesMock).not.toHaveBeenCalled();
+  });
+
+  it("invalidates after a post is deleted", async () => {
+    await deletePostAction({ status: "idle" }, buildFormData({ id: "12" }));
+
+    expect(invalidatePostCachesMock).toHaveBeenCalledTimes(1);
+    expect(
+      postDeleteManyMock.mock.invocationCallOrder[0] ?? 0,
+    ).toBeLessThan(invalidatePostCachesMock.mock.invocationCallOrder[0] ?? 0);
+  });
+
+  it("does not invalidate a delete that removes nothing", async () => {
+    postDeleteManyMock.mockResolvedValue({ count: 0 });
+
+    await deletePostAction({ status: "idle" }, buildFormData({ id: "12" }));
+
+    expect(invalidatePostCachesMock).not.toHaveBeenCalled();
+  });
+
+  it("does not invalidate a refused delete", async () => {
+    requirePermissionMock.mockRejectedValue(new Error("NEXT_REDIRECT"));
+
+    await expect(
+      deletePostAction({ status: "idle" }, buildFormData({ id: "12" })),
+    ).rejects.toThrow("NEXT_REDIRECT");
+
+    expect(invalidatePostCachesMock).not.toHaveBeenCalled();
+  });
+
+  it("does not invalidate a delete that fails in the database", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    postDeleteManyMock.mockRejectedValue(new Error("database is down"));
+
+    await deletePostAction({ status: "idle" }, buildFormData({ id: "12" }));
+
+    expect(consoleError).toHaveBeenCalledTimes(1);
+    expect(invalidatePostCachesMock).not.toHaveBeenCalled();
   });
 });

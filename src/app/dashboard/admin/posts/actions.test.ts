@@ -38,6 +38,7 @@ const {
   postFindUniqueMock,
   postUpdateManyMock,
   revalidatePathMock,
+  invalidatePostCachesMock,
 } = vi.hoisted(() => ({
   requirePermissionMock: vi.fn<() => Promise<{ user: { id: string } }>>(),
   logAuditMock: vi.fn<(input: unknown) => Promise<void>>(),
@@ -46,9 +47,14 @@ const {
   postUpdateManyMock:
     vi.fn<(args: UpdateManyArgs) => Promise<{ count: number }>>(),
   revalidatePathMock: vi.fn<(path: string) => void>(),
+  invalidatePostCachesMock: vi.fn<() => void>(),
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: revalidatePathMock }));
+
+vi.mock("@/src/lib/cache/invalidate", () => ({
+  invalidatePostCaches: invalidatePostCachesMock,
+}));
 vi.mock("@/src/lib/dal", () => ({ requirePermission: requirePermissionMock }));
 vi.mock("@/src/lib/audit", () => ({ logAudit: logAuditMock }));
 vi.mock("@/src/lib/db", () => ({
@@ -484,5 +490,94 @@ describe("takedownPostAction", () => {
       message: POST_MESSAGES.notFoundOrChanged,
     });
     expect(logAuditMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("public cache invalidation", () => {
+  it("invalidates after an approval", async () => {
+    await approvePostAction(INITIAL, approveForm());
+
+    expect(invalidatePostCachesMock).toHaveBeenCalledTimes(1);
+    expect(
+      postUpdateManyMock.mock.invocationCallOrder[0] ?? 0,
+    ).toBeLessThan(invalidatePostCachesMock.mock.invocationCallOrder[0] ?? 0);
+  });
+
+  it("invalidates after a rejection", async () => {
+    await rejectPostAction(INITIAL, reasonForm(POST_ID, REASON));
+
+    expect(invalidatePostCachesMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("invalidates after a take-down", async () => {
+    postFindUniqueMock.mockResolvedValue(
+      currentPost({ status: PostStatus.PUBLISHED, publishedAt: PUBLISHED_AT }),
+    );
+
+    await takedownPostAction(INITIAL, reasonForm(POST_ID, REASON));
+
+    expect(invalidatePostCachesMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not invalidate a refused review", async () => {
+    requirePermissionMock.mockRejectedValue(new Error("NEXT_REDIRECT"));
+
+    await expect(approvePostAction(INITIAL, approveForm())).rejects.toThrow(
+      "NEXT_REDIRECT",
+    );
+
+    expect(invalidatePostCachesMock).not.toHaveBeenCalled();
+  });
+
+  it("does not invalidate an invalid reason", async () => {
+    await rejectPostAction(INITIAL, reasonForm(POST_ID, "بد"));
+
+    expect(invalidatePostCachesMock).not.toHaveBeenCalled();
+  });
+
+  it("does not invalidate a missing post", async () => {
+    postFindUniqueMock.mockResolvedValue(null);
+
+    await approvePostAction(INITIAL, approveForm());
+
+    expect(invalidatePostCachesMock).not.toHaveBeenCalled();
+  });
+
+  it("does not invalidate the reviewer's own post", async () => {
+    postFindUniqueMock.mockResolvedValue(
+      currentPost({ authorId: REVIEWER_ID }),
+    );
+
+    await approvePostAction(INITIAL, approveForm());
+
+    expect(invalidatePostCachesMock).not.toHaveBeenCalled();
+  });
+
+  it("does not invalidate a post in the wrong status", async () => {
+    postFindUniqueMock.mockResolvedValue(
+      currentPost({ status: PostStatus.DRAFT }),
+    );
+
+    await approvePostAction(INITIAL, approveForm());
+
+    expect(invalidatePostCachesMock).not.toHaveBeenCalled();
+  });
+
+  it("does not invalidate a write that changes nothing", async () => {
+    postUpdateManyMock.mockResolvedValue({ count: 0 });
+
+    await approvePostAction(INITIAL, approveForm());
+
+    expect(invalidatePostCachesMock).not.toHaveBeenCalled();
+  });
+
+  it("does not invalidate a database failure", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    postUpdateManyMock.mockRejectedValue(new Error("database is down"));
+
+    await approvePostAction(INITIAL, approveForm());
+
+    expect(consoleError).toHaveBeenCalledTimes(1);
+    expect(invalidatePostCachesMock).not.toHaveBeenCalled();
   });
 });

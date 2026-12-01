@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { PostStatus } from "@/src/generated/prisma/enums";
 import { logAudit } from "@/src/lib/audit";
+import { invalidatePostCaches } from "@/src/lib/cache/invalidate";
 import { POST_MESSAGES } from "@/src/lib/constants/post-messages.constants";
 import { SLUG_GENERATION_ATTEMPTS } from "@/src/lib/constants/post.constants";
 import { RATE_LIMITS } from "@/src/lib/constants/rate-limit.constants";
@@ -193,6 +194,7 @@ export async function createPostAction(
         });
 
         revalidatePath(POSTS_PATH);
+        invalidatePostCaches();
         return {
           status: "success",
           message: successMessage(target),
@@ -305,6 +307,7 @@ export async function updatePostAction(
     });
 
     revalidatePath(POSTS_PATH);
+    invalidatePostCaches();
     return {
       status: "success",
       message: successMessage(target),
@@ -370,6 +373,7 @@ export async function deletePostAction(
     });
 
     revalidatePath(POSTS_PATH);
+    invalidatePostCaches();
     return { status: "success", message: POST_MESSAGES.deleted };
   } catch (error) {
     console.error("[posts] delete failed", error);

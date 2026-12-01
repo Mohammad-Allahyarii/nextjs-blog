@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { logAudit } from "@/src/lib/audit";
+import { invalidatePostCaches } from "@/src/lib/cache/invalidate";
 import { POST_MESSAGES } from "@/src/lib/constants/post-messages.constants";
 import { POST_REVIEW_MESSAGES } from "@/src/lib/constants/post-review-messages.constants";
 import { POSTS_PATH } from "@/src/lib/constants/post-routes.constants";
@@ -128,6 +129,7 @@ async function runReview(
     revalidatePath(STAFF_POSTS_PATH);
     revalidatePath(getStaffPostPath(id));
     revalidatePath(POSTS_PATH);
+    invalidatePostCaches();
 
     return { status: "success", message: SUCCESS_MESSAGES[decision] };
   } catch (error) {
