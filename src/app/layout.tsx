@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Vazirmatn } from "next/font/google";
+import { Suspense } from "react";
 import "./globals.css";
 import { ThemeProvider } from "next-themes";
 import DevNavbar from "@/src/components/dev/dev-navbar";
@@ -26,7 +27,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           {children}
-          <DevNavbar />
+          {/* usePathname() in DevNavbar suspends on dynamic routes during prerendering. */}
+          <Suspense fallback={null}>
+            <DevNavbar />
+          </Suspense>
         </ThemeProvider>
       </body>
     </html>
