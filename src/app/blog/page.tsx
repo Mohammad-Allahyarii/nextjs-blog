@@ -7,7 +7,7 @@ import EmptyState from "@/src/components/ui/empty-state";
 import PageHeader from "@/src/components/ui/page-header";
 import Pagination from "@/src/components/ui/pagination";
 import { BLOG_PATH } from "@/src/lib/constants/blog-routes.constants";
-import { listPublishedPosts } from "@/src/lib/db/public-posts";
+import { getPublishedPostsPage } from "@/src/lib/cache/public-posts.cache";
 import { publicPostListParamsSchema } from "@/src/lib/validations/public-post.schema";
 
 export const metadata: Metadata = {
@@ -38,7 +38,7 @@ export default function BlogPage({ searchParams }: BlogPageProps) {
 async function BlogListContent({ searchParams }: BlogPageProps) {
   // Every value falls back to a safe default, so a hand-written URL cannot throw.
   const params = publicPostListParamsSchema.parse(await searchParams);
-  const result = await listPublishedPosts({ page: params.page });
+  const result = await getPublishedPostsPage(params.page);
 
   if (result.total === 0) {
     return (

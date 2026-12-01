@@ -8,7 +8,7 @@ import PostMeta from "@/src/components/blog/post-meta";
 import { ButtonLink } from "@/src/components/common/Button";
 import PostContent from "@/src/components/common/post-content";
 import { BLOG_PATH } from "@/src/lib/constants/blog-routes.constants";
-import { getPublishedPostBySlug } from "@/src/lib/db/public-posts";
+import { getCachedPublishedPost } from "@/src/lib/cache/public-posts.cache";
 import {
   buildCoverImageUrl,
   getCloudinaryCloudName,
@@ -36,7 +36,7 @@ async function BlogPostContent({ params }: BlogPostPageProps) {
   const parsedSlug = publicPostSlugSchema.safeParse(slug);
   if (!parsedSlug.success) notFound();
 
-  const post = await getPublishedPostBySlug(parsedSlug.data);
+  const post = await getCachedPublishedPost(parsedSlug.data);
   if (!post) notFound();
 
   const cloudName = getCloudinaryCloudName();
@@ -96,7 +96,7 @@ export async function generateMetadata({
   const parsedSlug = publicPostSlugSchema.safeParse(slug);
   if (!parsedSlug.success) return {};
 
-  const post = await getPublishedPostBySlug(parsedSlug.data);
+  const post = await getCachedPublishedPost(parsedSlug.data);
   if (!post) return {};
 
   const cloudName = getCloudinaryCloudName();
