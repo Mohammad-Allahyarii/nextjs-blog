@@ -1,0 +1,101 @@
+import { Suspense } from "react";
+
+import StaffPostsList from "@/src/components/dashboard/posts/review/staff-posts-list";
+import StaffPostsToolbar from "@/src/components/dashboard/posts/review/staff-posts-toolbar";
+import EmptyState from "@/src/components/ui/empty-state";
+import PageHeader from "@/src/components/ui/page-header";
+import Pagination from "@/src/components/ui/pagination";
+import TableSkeleton from "@/src/components/ui/table-skeleton";
+import { requirePermission } from "@/src/lib/dal";
+import { listStaffPosts } from "@/src/lib/db/staff-posts";
+import {
+  postListParamsSchema,
+  type PostListParams,
+} from "@/src/lib/validations/post.schema";
+
+type StaffPostsPageProps = {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+};
+
+// Pagination must carry the filters; `page` only appears when it matters.
+function buildHref(params: PostListParams) {
+  return (page: number) => {
+    const search = new URLSearchParams();
+
+    if (params.q) search.set("q", params.q);
+    if (params.status) search.set("status", params.status);
+    if (page > 1) search.set("page", String(page));
+
+    const query = search.toString();
+    return query ? `?${query}` : "?";
+  };
+}
+
+const StaffPostsPage = ({ searchParams }: StaffPostsPageProps) => {
+  return (
+    <div className="flex flex-col gap-section-dashboard px-gutter py-section-dashboard">
+      <PageHeader
+        title="همه‌ی مقاله‌ها"
+        description="مقاله‌های همه‌ی نویسنده‌ها را بررسی و مدیریت کنید."
+      />
+      <Suspense fallback={<TableSkeleton rows={6} columns={5} />}>
+        <StaffPostsContent searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+};
+
+async function StaffPostsContent({ searchParams }: StaffPostsPageProps) {
+  // Layouts are not re-run on client navigation, so the page checks its own
+  // permission before reading anything from the browser.
+  await requirePermission({ post: ["review"] });
+
+  // Every field falls back to a safe default, so this cannot throw on a
+  // hand-written URL.
+  const params = postListParamsSchema.parse(await searchParams);
+
+  const result = await listStaffPosts({
+    q: params.q,
+    status: params.status,
+    page: params.page,
+  });
+
+  const hasFilter = params.q !== undefined || params.status !== undefined;
+
+  return (
+    <>
+      {hasFilter || result.total > 0 ? (
+        <StaffPostsToolbar
+          defaultQuery={params.q}
+          defaultStatus={params.status}
+        />
+      ) : null}
+
+      {result.total === 0 ? (
+        hasFilter ? (
+          <EmptyState
+            title="مقاله‌ای پیدا نشد"
+            description="فیلترها را تغییر دهید یا عبارت جستجو را ساده‌تر کنید."
+          />
+        ) : (
+          <EmptyState
+            title="هنوز مقاله‌ای ثبت نشده است"
+            description="وقتی نویسنده‌ها مقاله بنویسند اینجا نمایش داده می‌شود."
+          />
+        )
+      ) : (
+        <StaffPostsList items={result.items} />
+      )}
+
+      {result.total > 0 ? (
+        <Pagination
+          page={result.page}
+          pageCount={result.pageCount}
+          getHref={buildHref(params)}
+        />
+      ) : null}
+    </>
+  );
+}
+
+export default StaffPostsPage;
