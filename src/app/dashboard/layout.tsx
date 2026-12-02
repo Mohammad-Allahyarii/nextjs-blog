@@ -20,7 +20,9 @@ import SidebarNavSkeleton from "@/src/components/dashboard/layout/sidebar-nav-sk
 import UserCardSkeleton from "@/src/components/dashboard/layout/user-card-skeleton";
 import BottomNavSkeleton from "@/src/components/dashboard/layout/bottom-nav-skeleton";
 import SkipLink from "@/src/components/dashboard/layout/skip-link";
+import NotificationBell from "@/src/components/dashboard/notifications/notification-bell";
 import MotionProvider from "@/src/components/ui/motion-provider";
+import Skeleton from "@/src/components/ui/skeleton";
 import { ToastProvider } from "@/src/components/ui/toast";
 
 // The session read below cannot be part of a static shell, so this segment
@@ -135,6 +137,14 @@ async function UserCardWithUser() {
 const Dashboard = async ({ children }: LayoutProps<"/dashboard">) => {
   const user = await requireUser();
 
+  // The bell reads the current time and the viewer's own rows, so it streams
+  // inside its own boundary instead of holding up the rest of the shell.
+  const notifications = (
+    <Suspense fallback={<Skeleton className="size-9" />}>
+      <NotificationBell userId={user.id} />
+    </Suspense>
+  );
+
   return (
     <ToastProvider>
       <MotionProvider>
@@ -157,6 +167,7 @@ const Dashboard = async ({ children }: LayoutProps<"/dashboard">) => {
             <MobileShell
               userName={user.name}
               userImage={user.image ?? null}
+              notifications={notifications}
               nav={
                 <Suspense fallback={<SidebarNavSkeleton />}>
                   <DrawerNavWithPermissions />
@@ -169,7 +180,11 @@ const Dashboard = async ({ children }: LayoutProps<"/dashboard">) => {
               }
             />
 
-            <Topbar userName={user.name} userImage={user.image ?? null} />
+            <Topbar
+              userName={user.name}
+              userImage={user.image ?? null}
+              notifications={notifications}
+            />
 
             {/* Pages already own their own `px-gutter py-section-dashboard`, so the
                 shell only reserves the space the bottom bar needs. */}

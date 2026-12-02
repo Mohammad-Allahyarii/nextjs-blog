@@ -11,6 +11,7 @@ type MobileShellProps = {
   userImage: string | null;
   nav: ReactNode;
   userCard: ReactNode;
+  notifications: ReactNode;
 };
 
 export default function MobileShell({
@@ -18,6 +19,7 @@ export default function MobileShell({
   userImage,
   nav,
   userCard,
+  notifications,
 }: MobileShellProps) {
   const [open, setOpen] = useState(false);
 
@@ -43,7 +45,10 @@ export default function MobileShell({
         <p className="truncate text-headline-sm font-bold text-foreground">
           {BLOG_NAME}
         </p>
-        <Avatar name={userName} src={userImage} size="sm" />
+        <div className="flex items-center gap-1">
+          {notifications}
+          <Avatar name={userName} src={userImage} size="sm" />
+        </div>
       </header>
 
       <Drawer open={open} onClose={() => setOpen(false)} title="منوی داشبورد">
