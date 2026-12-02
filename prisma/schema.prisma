@@ -31,6 +31,12 @@ enum CommentStatus {
   SPAM
 }
 
+enum NotificationType {
+  POST_APPROVED
+  POST_REJECTED
+  POST_TAKEN_DOWN
+}
+
 // ============================================================================
 // Blog domain models
 // ============================================================================
@@ -79,6 +85,7 @@ model Post {
   category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   tags       Tag[]
   comments   Comment[]
+  notifications Notification[]
 
   // Admin review queue and public listing both filter by status first.
   @@index([status, publishedAt])
@@ -131,6 +138,26 @@ model AuditLog {
   @@index([targetType, targetId])
 }
 
+// One row per notification for one recipient. The wording is built in the UI
+// from `type`, so only data is stored here. `postTitle` is a snapshot, which
+// keeps the text readable after the post is renamed or deleted.
+model Notification {
+  id        Int              @id @default(autoincrement())
+  userId    String
+  type      NotificationType
+  postId    Int?
+  postTitle String
+  reason    String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post? @relation(fields: [postId], references: [id], onDelete: SetNull)
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+}
+
 // Single-row table: always read and written with id = 1.
 // Create the row lazily (upsert) the first time it is needed.
 model SiteSetting {
@@ -171,6 +198,7 @@ model User {
   comments          Comment[]  @relation("CommentAuthor")
   moderatedComments Comment[]  @relation("CommentModerator")
   auditLogs         AuditLog[] @relation("AuditActor")
+  notifications Notification[]
 
   @@unique([email])
   @@map("user")
