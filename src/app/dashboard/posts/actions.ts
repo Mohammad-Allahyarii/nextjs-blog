@@ -193,6 +193,14 @@ export async function createPostAction(
           select: { id: true },
         });
 
+        await logAudit({
+          actorId: userId,
+          action: "post:create",
+          targetType: "post",
+          targetId: String(created.id),
+          meta: { slug, status: target },
+        });
+
         revalidatePath(POSTS_PATH);
         invalidatePostCaches();
         return {
@@ -303,6 +311,18 @@ export async function updatePostAction(
         tags: { set: input.tagIds.map((id) => ({ id })) },
         ...(slugChanged ? { slug: input.slug } : {}),
         ...statusFields,
+      },
+    });
+
+    await logAudit({
+      actorId: userId,
+      action: "post:update",
+      targetType: "post",
+      targetId: String(input.id),
+      meta: {
+        slug: slugChanged && input.slug !== undefined ? input.slug : current.slug,
+        fromStatus: current.status,
+        toStatus: target,
       },
     });
 
