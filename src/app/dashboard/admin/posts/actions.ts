@@ -14,6 +14,7 @@ import {
 } from "@/src/lib/constants/staff-post-routes.constants";
 import { requirePermission } from "@/src/lib/dal";
 import { db } from "@/src/lib/db";
+import { buildReviewNotificationData } from "@/src/lib/notification";
 import {
   REVIEW_AUDIT_ACTIONS,
   REVIEW_REQUIRED_STATUS,
@@ -100,15 +101,32 @@ async function runReview(
       now: new Date(),
     });
 
-    const result = await db.post.updateMany({
-      where: {
-        id,
-        status: requiredStatus,
-        NOT: { authorId: reviewerId },
-      },
-      data: fields,
+    // The status change and the notification are one unit: the author is told
+    // exactly when the decision is applied and never without it.
+    const outcome = await db.$transaction(async (tx) => {
+      const result = await tx.post.updateMany({
+        where: {
+          id,
+          status: requiredStatus,
+          NOT: { authorId: reviewerId },
+        },
+        data: fields,
+      });
+      if (result.count === 0) return { updated: false as const };
+
+      await tx.notification.create({
+        data: buildReviewNotificationData({
+          action: decision,
+          userId: post.authorId,
+          postId: id,
+          postTitle: post.title,
+          reason,
+        }),
+      });
+
+      return { updated: true as const };
     });
-    if (result.count === 0) {
+    if (!outcome.updated) {
       return failure(POST_MESSAGES.notFoundOrChanged);
     }
 

@@ -39,6 +39,8 @@ const {
   postUpdateManyMock,
   revalidatePathMock,
   invalidatePostCachesMock,
+  transactionMock,
+  notificationCreateMock,
 } = vi.hoisted(() => ({
   requirePermissionMock: vi.fn<() => Promise<{ user: { id: string } }>>(),
   logAuditMock: vi.fn<(input: unknown) => Promise<void>>(),
@@ -48,6 +50,9 @@ const {
     vi.fn<(args: UpdateManyArgs) => Promise<{ count: number }>>(),
   revalidatePathMock: vi.fn<(path: string) => void>(),
   invalidatePostCachesMock: vi.fn<() => void>(),
+  transactionMock:
+    vi.fn<(run: (tx: unknown) => Promise<unknown>) => Promise<unknown>>(),
+  notificationCreateMock: vi.fn<(args: unknown) => Promise<unknown>>(),
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: revalidatePathMock }));
@@ -63,6 +68,7 @@ vi.mock("@/src/lib/db", () => ({
       findUnique: postFindUniqueMock,
       updateMany: postUpdateManyMock,
     },
+    $transaction: transactionMock,
   },
 }));
 
@@ -135,6 +141,15 @@ beforeEach(() => {
   logAuditMock.mockResolvedValue(undefined);
   postFindUniqueMock.mockResolvedValue(currentPost());
   postUpdateManyMock.mockResolvedValue({ count: 1 });
+  // The review action writes the status change and the author's notification
+  // in one transaction, so the mock hands both models to its callback.
+  transactionMock.mockImplementation((run) =>
+    run({
+      post: { updateMany: postUpdateManyMock },
+      notification: { create: notificationCreateMock },
+    }),
+  );
+  notificationCreateMock.mockResolvedValue({});
 });
 
 afterEach(() => {
@@ -248,6 +263,7 @@ describe("approvePostAction", () => {
       message: POST_MESSAGES.notFoundOrChanged,
     });
     expect(logAuditMock).not.toHaveBeenCalled();
+    expect(notificationCreateMock).not.toHaveBeenCalled();
   });
 
   it("audits the approval after the write and revalidates the three pages", async () => {
@@ -490,6 +506,7 @@ describe("takedownPostAction", () => {
       message: POST_MESSAGES.notFoundOrChanged,
     });
     expect(logAuditMock).not.toHaveBeenCalled();
+    expect(notificationCreateMock).not.toHaveBeenCalled();
   });
 });
 
