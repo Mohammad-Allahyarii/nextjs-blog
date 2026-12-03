@@ -1,3 +1,5 @@
+import { connection } from "next/server";
+
 import { ButtonLink } from "@/src/components/common/Button";
 import Skeleton from "@/src/components/ui/skeleton";
 import { getSession } from "@/src/lib/dal";
@@ -28,6 +30,11 @@ export function CommentSectionSkeleton() {
  * around it stays static and only this boundary waits for the database.
  */
 export default async function CommentSection({ postId }: CommentSectionProps) {
+  // The session read builds a `new Date()` inside Better Auth, and synchronous
+  // clock reads cannot be deferred by a Suspense boundary alone: without this
+  // call the prerender throws instead of leaving a dynamic hole.
+  await connection();
+
   const session = await getSession();
   const viewerId = session?.user.id ?? null;
 
