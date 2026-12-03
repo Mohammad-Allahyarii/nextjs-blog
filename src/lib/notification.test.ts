@@ -17,6 +17,8 @@ const NOW = Date.UTC(2026, 2, 4, 5, 6, 7);
 const USER_ID = "user_author";
 const POST_ID = 12;
 const POST_TITLE = "عنوان مقاله";
+const POST_SLUG = "onvan-maghale";
+const COMMENT_ID = 24;
 const REASON = "دلیل رد مقاله";
 
 describe("notification constants", () => {
@@ -82,12 +84,48 @@ describe("getNotificationMessage", () => {
 });
 
 describe("getNotificationHref", () => {
-  it("links to the editor page of the post", () => {
-    expect(getNotificationHref(POST_ID)).toBe("/dashboard/posts/12/edit");
+  it("links a post notification to the editor page", () => {
+    expect(
+      getNotificationHref({
+        type: NotificationType.POST_APPROVED,
+        postId: POST_ID,
+        postSlug: POST_SLUG,
+        commentId: null,
+      }),
+    ).toBe("/dashboard/posts/12/edit");
+  });
+
+  it("links a comment notification to its anchor on the public post", () => {
+    expect(
+      getNotificationHref({
+        type: NotificationType.COMMENT_REPLY,
+        postId: POST_ID,
+        postSlug: POST_SLUG,
+        commentId: COMMENT_ID,
+      }),
+    ).toBe(`/blog/${POST_SLUG}#comment-${COMMENT_ID}`);
   });
 
   it("has no link when the post was deleted", () => {
-    expect(getNotificationHref(null)).toBeNull();
+    expect(
+      getNotificationHref({
+        type: NotificationType.POST_APPROVED,
+        postId: null,
+        postSlug: null,
+        commentId: null,
+      }),
+    ).toBeNull();
+  });
+
+  it("has no link when a comment target is missing", () => {
+    expect(
+      getNotificationHref({
+        type: NotificationType.COMMENT_REJECTED,
+        postId: POST_ID,
+        postSlug: null,
+        commentId: COMMENT_ID,
+      }),
+    ).toBeNull();
   });
 });
 

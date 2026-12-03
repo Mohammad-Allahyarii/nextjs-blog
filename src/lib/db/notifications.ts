@@ -14,9 +14,11 @@ const notificationListSelect = {
   type: true,
   postId: true,
   postTitle: true,
+  commentId: true,
   reason: true,
   readAt: true,
   createdAt: true,
+  post: { select: { slug: true } },
 } satisfies Prisma.NotificationSelect;
 
 export type NotificationListRow = Prisma.NotificationGetPayload<{

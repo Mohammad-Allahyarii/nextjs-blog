@@ -34,7 +34,12 @@ export default async function NotificationBell({
     id: row.id,
     message: getNotificationMessage(row.type, row.postTitle),
     reason: row.reason,
-    href: getNotificationHref(row.postId),
+    href: getNotificationHref({
+      type: row.type,
+      postId: row.postId,
+      postSlug: row.post?.slug ?? null,
+      commentId: row.commentId,
+    }),
     isRead: row.readAt !== null,
     timeLabel: TIME_FORMAT.format(row.createdAt),
   }));

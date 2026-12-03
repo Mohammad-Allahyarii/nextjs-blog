@@ -54,8 +54,16 @@ type CommentItemProps = {
 function CommentItem({ comment, postId, canReply }: CommentItemProps) {
   const [replying, setReplying] = useState(false);
 
+  // The id and the scroll margin make a notification link land on the
+  // comment itself, not under the sticky header.
   return (
-    <li className={cn("flex flex-col gap-3", INDENT_CLASSES[comment.depth])}>
+    <li
+      id={`comment-${comment.id}`}
+      className={cn(
+        "flex scroll-mt-24 flex-col gap-3",
+        INDENT_CLASSES[comment.depth],
+      )}
+    >
       {comment.placeholder ? (
         <p className="text-body-sm text-subtle-foreground">
           {DELETED_PLACEHOLDER}

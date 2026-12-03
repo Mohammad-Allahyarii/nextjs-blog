@@ -51,9 +51,39 @@ export function getNotificationMessage(
   return MESSAGE_BY_TYPE[type](postTitle);
 }
 
-// Link to the author's editor page, or null when the post no longer exists.
-export function getNotificationHref(postId: number | null): string | null {
-  return postId === null ? null : `/dashboard/posts/${postId}/edit`;
+/** Comment types that link to the comment instead of the editor page. */
+const COMMENT_NOTIFICATION_TYPES = new Set<NotificationType>([
+  NotificationType.COMMENT_REJECTED,
+  NotificationType.COMMENT_REPLY,
+  NotificationType.POST_NEW_COMMENT,
+]);
+
+export type NotificationHrefTarget = {
+  type: NotificationType;
+  postId: number | null;
+  /** Slug of the post, read through the post relation. */
+  postSlug: string | null;
+  commentId: number | null;
+};
+
+/**
+ * A comment notification jumps to the comment; a post notification opens the
+ * editor page. A post that no longer exists has no target, so the row is not a
+ * link at all.
+ */
+export function getNotificationHref(
+  target: NotificationHrefTarget,
+): string | null {
+  if (target.postId === null) return null;
+
+  if (!COMMENT_NOTIFICATION_TYPES.has(target.type)) {
+    return `/dashboard/posts/${target.postId}/edit`;
+  }
+
+  // Without the slug and the comment there is no anchor to jump to.
+  if (target.postSlug === null || target.commentId === null) return null;
+
+  return `/blog/${target.postSlug}#comment-${target.commentId}`;
 }
 
 const TYPE_BY_DECISION: Record<ReviewDecision, NotificationType> = {
