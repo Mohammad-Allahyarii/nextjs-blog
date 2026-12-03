@@ -141,7 +141,16 @@ export default function CommentList({
   const { toast } = useToast();
   const [comments, setComments] = useState(initialComments);
   const [nextCursor, setNextCursor] = useState(initialNextCursor);
+  // The server page this state was built from. router.refresh() re-renders the
+  // section but keeps the state below, so a new page must replace it on render.
+  const [serverPage, setServerPage] = useState(initialComments);
   const [pending, startTransition] = useTransition();
+
+  if (serverPage !== initialComments) {
+    setServerPage(initialComments);
+    setComments(initialComments);
+    setNextCursor(initialNextCursor);
+  }
 
   function handleLoadMore() {
     if (pending || nextCursor === null) return;
