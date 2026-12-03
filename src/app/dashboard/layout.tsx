@@ -23,7 +23,6 @@ import SkipLink from "@/src/components/dashboard/layout/skip-link";
 import NotificationBell from "@/src/components/dashboard/notifications/notification-bell";
 import MotionProvider from "@/src/components/ui/motion-provider";
 import Skeleton from "@/src/components/ui/skeleton";
-import { ToastProvider } from "@/src/components/ui/toast";
 
 // The session read below cannot be part of a static shell, so this segment
 // keeps blocking on the server instead of opting into instant navigation.
@@ -146,64 +145,62 @@ const Dashboard = async ({ children }: LayoutProps<"/dashboard">) => {
   );
 
   return (
-    <ToastProvider>
-      <MotionProvider>
-        <SkipLink />
-        <div className="min-h-dvh bg-background">
-          <Sidebar
+    <MotionProvider>
+      <SkipLink />
+      <div className="min-h-dvh bg-background">
+        <Sidebar
+          nav={
+            <Suspense fallback={<SidebarNavSkeleton />}>
+              <NavListWithPermissions />
+            </Suspense>
+          }
+          user={
+            <Suspense fallback={<UserCardSkeleton />}>
+              <UserCardWithUser />
+            </Suspense>
+          }
+        />
+
+        <div className="flex min-h-dvh min-w-0 flex-col lg:ps-sidebar">
+          <MobileShell
+            userName={user.name}
+            userImage={user.image ?? null}
+            notifications={notifications}
             nav={
               <Suspense fallback={<SidebarNavSkeleton />}>
-                <NavListWithPermissions />
+                <DrawerNavWithPermissions />
               </Suspense>
             }
-            user={
+            userCard={
               <Suspense fallback={<UserCardSkeleton />}>
                 <UserCardWithUser />
               </Suspense>
             }
           />
 
-          <div className="flex min-h-dvh min-w-0 flex-col lg:ps-sidebar">
-            <MobileShell
-              userName={user.name}
-              userImage={user.image ?? null}
-              notifications={notifications}
-              nav={
-                <Suspense fallback={<SidebarNavSkeleton />}>
-                  <DrawerNavWithPermissions />
-                </Suspense>
-              }
-              userCard={
-                <Suspense fallback={<UserCardSkeleton />}>
-                  <UserCardWithUser />
-                </Suspense>
-              }
-            />
+          <Topbar
+            userName={user.name}
+            userImage={user.image ?? null}
+            notifications={notifications}
+          />
 
-            <Topbar
-              userName={user.name}
-              userImage={user.image ?? null}
-              notifications={notifications}
-            />
-
-            {/* Pages already own their own `px-gutter py-section-dashboard`, so the
-                shell only reserves the space the bottom bar needs. */}
-            <main
-              id="main-content"
-              className="flex min-w-0 flex-1 flex-col pb-[calc(env(safe-area-inset-bottom)+6rem)] lg:pb-0"
-            >
-              <div className="mx-auto flex w-full min-w-0 max-w-canvas flex-1 flex-col">
-                {children}
-              </div>
-            </main>
-          </div>
-
-          <Suspense fallback={<BottomNavSkeleton />}>
-            <BottomNavWithPermissions />
-          </Suspense>
+          {/* Pages already own their own `px-gutter py-section-dashboard`, so the
+              shell only reserves the space the bottom bar needs. */}
+          <main
+            id="main-content"
+            className="flex min-w-0 flex-1 flex-col pb-[calc(env(safe-area-inset-bottom)+6rem)] lg:pb-0"
+          >
+            <div className="mx-auto flex w-full min-w-0 max-w-canvas flex-1 flex-col">
+              {children}
+            </div>
+          </main>
         </div>
-      </MotionProvider>
-    </ToastProvider>
+
+        <Suspense fallback={<BottomNavSkeleton />}>
+          <BottomNavWithPermissions />
+        </Suspense>
+      </div>
+    </MotionProvider>
   );
 };
 

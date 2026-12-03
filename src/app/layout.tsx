@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import "./globals.css";
 import { ThemeProvider } from "next-themes";
 import DevNavbar from "@/src/components/dev/dev-navbar";
+import { AppToaster } from "@/src/components/ui/app-toaster";
 
 const vazirmatn = Vazirmatn({
   subsets: ["arabic"],
@@ -31,6 +32,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Suspense fallback={null}>
             <DevNavbar />
           </Suspense>
+          {/* Mounted once here, as a page sibling, so every route can show a toast. */}
+          <AppToaster />
         </ThemeProvider>
       </body>
     </html>
