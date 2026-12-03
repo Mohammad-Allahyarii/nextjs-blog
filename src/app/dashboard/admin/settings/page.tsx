@@ -18,12 +18,16 @@ async function SettingsContent() {
   // permission as well.
   await requirePermission({ settings: ["manage"] });
 
-  const { requirePostApproval } = await getSiteSettings();
+  const { requirePostApproval, requireCommentApproval } =
+    await getSiteSettings();
 
   return (
     <div className="flex flex-col gap-section-dashboard px-gutter py-section-dashboard">
       <PageHeader title="تنظیمات" description="تنظیمات کلی بلاگ" />
-      <SettingsForm initialRequirePostApproval={requirePostApproval} />
+      <SettingsForm
+        initialRequirePostApproval={requirePostApproval}
+        initialRequireCommentApproval={requireCommentApproval}
+      />
     </div>
   );
 }

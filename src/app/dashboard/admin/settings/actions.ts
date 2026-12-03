@@ -25,20 +25,29 @@ export async function updateSiteSettingsAction(
   try {
     const parsed = updateSiteSettingsSchema.safeParse({
       requirePostApproval: formData.get("requirePostApproval") ?? undefined,
+      requireCommentApproval:
+        formData.get("requireCommentApproval") ?? undefined,
     });
     if (!parsed.success) return { status: "error", message: GENERIC_ERROR };
 
-    const { requirePostApproval } = parsed.data;
+    const { requirePostApproval, requireCommentApproval } = parsed.data;
 
     const current = await getSiteSettings();
-    if (current.requirePostApproval === requirePostApproval) {
+    if (
+      current.requirePostApproval === requirePostApproval &&
+      current.requireCommentApproval === requireCommentApproval
+    ) {
       return { status: "unchanged", message: UNCHANGED_MESSAGE };
     }
 
     await db.siteSetting.upsert({
       where: { id: SITE_SETTINGS_ID },
-      update: { requirePostApproval },
-      create: { id: SITE_SETTINGS_ID, requirePostApproval },
+      update: { requirePostApproval, requireCommentApproval },
+      create: {
+        id: SITE_SETTINGS_ID,
+        requirePostApproval,
+        requireCommentApproval,
+      },
     });
 
     // Audited only after the mutation succeeded.
@@ -51,6 +60,10 @@ export async function updateSiteSettingsAction(
         requirePostApproval: {
           from: current.requirePostApproval,
           to: requirePostApproval,
+        },
+        requireCommentApproval: {
+          from: current.requireCommentApproval,
+          to: requireCommentApproval,
         },
       },
     });

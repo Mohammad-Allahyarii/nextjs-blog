@@ -11,10 +11,12 @@ const INITIAL_STATE: SettingsActionState = { status: "idle" };
 
 type SettingsFormProps = {
   initialRequirePostApproval: boolean;
+  initialRequireCommentApproval: boolean;
 };
 
 export default function SettingsForm({
   initialRequirePostApproval,
+  initialRequireCommentApproval,
 }: SettingsFormProps) {
   const { toast } = useToast();
 
@@ -46,6 +48,13 @@ export default function SettingsForm({
         defaultChecked={initialRequirePostApproval}
         label="تأیید مقاله‌ها پیش از انتشار"
         description="اگر روشن باشد، مقاله‌ی کاربران عادی پیش از نمایش عمومی باید تأیید شود. مقاله‌ی ادمین و ویراستار بدون تأیید منتشر می‌شود."
+      />
+
+      <Switch
+        name="requireCommentApproval"
+        defaultChecked={initialRequireCommentApproval}
+        label="تأیید دیدگاه‌ها پیش از نمایش"
+        description="اگر روشن باشد، دیدگاه کاربران عادی پیش از نمایش عمومی باید تأیید شود. دیدگاه اعضای تیم بلافاصله نمایش داده می‌شود."
       />
 
       <div>
