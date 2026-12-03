@@ -35,6 +35,10 @@ enum NotificationType {
   POST_APPROVED
   POST_REJECTED
   POST_TAKEN_DOWN
+  COMMENT_REJECTED
+  COMMENT_REPLY
+  // A new comment needs moderation; marking one as spam sends nothing.
+  POST_NEW_COMMENT
 }
 
 // ============================================================================
@@ -80,11 +84,11 @@ model Post {
 
   // Restrict: a user who still owns posts cannot be hard-deleted.
   // Ban the user or reassign the posts instead.
-  author     User      @relation("PostAuthor", fields: [authorId], references: [id], onDelete: Restrict)
-  reviewedBy User?     @relation("PostReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
-  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  tags       Tag[]
-  comments   Comment[]
+  author        User           @relation("PostAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  reviewedBy    User?          @relation("PostReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  category      Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  tags          Tag[]
+  comments      Comment[]
   notifications Notification[]
 
   // Admin review queue and public listing both filter by status first.
@@ -96,28 +100,42 @@ model Post {
 model Comment {
   id            Int           @id @default(autoincrement())
   body          String
+  // Safe fallback only: the server action sets the status explicitly.
   status        CommentStatus @default(PENDING)
   postId        Int
   authorId      String
-  // Top-level comments have parentId = null. Keep replies to one level.
+  // Replies can be nested: parentId points at the direct parent comment.
   parentId      Int?
+  // Top-level comment of this thread; null for top-level comments.
+  rootId        Int?
+  // 0 = top-level. The max depth is enforced in the server action.
+  depth         Int           @default(0)
   moderatedById String?
   moderatedAt   DateTime?
+  // Soft delete: the row stays for the thread, the UI hides the body.
+  deletedAt     DateTime?
   createdAt     DateTime      @default(now())
 
-  post        Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
-  author      User      @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
-  moderatedBy User?     @relation("CommentModerator", fields: [moderatedById], references: [id], onDelete: SetNull)
-  parent      Comment?  @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
-  replies     Comment[] @relation("Replies")
+  post          Post           @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author        User           @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  moderatedBy   User?          @relation("CommentModerator", fields: [moderatedById], references: [id], onDelete: SetNull)
+  parent        Comment?       @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies       Comment[]      @relation("Replies")
+  root          Comment?       @relation("Thread", fields: [rootId], references: [id], onDelete: Cascade)
+  threadItems   Comment[]      @relation("Thread")
+  notifications Notification[]
 
   // Moderation queue: pending comments ordered by age.
   @@index([status, createdAt])
   // Public listing of a post's approved comments.
   @@index([postId, status])
-  // "All comments of this user" on the admin user-detail page.
-  @@index([authorId])
+  // Rate limit count and "all comments of this user" on the admin user page.
+  @@index([authorId, createdAt])
   @@index([parentId])
+  // Cursor pagination of a post's top-level comments.
+  @@index([postId, parentId, status, createdAt])
+  // Every reply in one thread.
+  @@index([rootId])
 }
 
 model AuditLog {
@@ -147,26 +165,32 @@ model Notification {
   type      NotificationType
   postId    Int?
   postTitle String
+  // Set for comment notifications so the reader can jump to the comment.
+  commentId Int?
   reason    String?
   readAt    DateTime?
   createdAt DateTime         @default(now())
 
-  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  post Post? @relation(fields: [postId], references: [id], onDelete: SetNull)
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post    Post?    @relation(fields: [postId], references: [id], onDelete: SetNull)
+  comment Comment? @relation(fields: [commentId], references: [id], onDelete: SetNull)
 
   @@index([userId, readAt])
   @@index([userId, createdAt])
+  @@index([commentId])
 }
 
 // Single-row table: always read and written with id = 1.
 // Create the row lazily (upsert) the first time it is needed.
 model SiteSetting {
-  id                  Int      @id @default(1)
+  id                     Int      @id @default(1)
   // false: anyone can publish immediately.
   // true: posts from users without the `post:publish` permission go to
   // PENDING and wait for review.
-  requirePostApproval Boolean  @default(false)
-  updatedAt           DateTime @updatedAt
+  requirePostApproval    Boolean  @default(false)
+  // true: new comments wait for moderation before they are visible.
+  requireCommentApproval Boolean  @default(true)
+  updatedAt              DateTime @updatedAt
 }
 
 // ============================================================================
@@ -193,12 +217,12 @@ model User {
   lastName  String?
 
   // Back-relations for the blog domain (not real columns on "user").
-  posts             Post[]     @relation("PostAuthor")
-  reviewedPosts     Post[]     @relation("PostReviewer")
-  comments          Comment[]  @relation("CommentAuthor")
-  moderatedComments Comment[]  @relation("CommentModerator")
-  auditLogs         AuditLog[] @relation("AuditActor")
-  notifications Notification[]
+  posts             Post[]         @relation("PostAuthor")
+  reviewedPosts     Post[]         @relation("PostReviewer")
+  comments          Comment[]      @relation("CommentAuthor")
+  moderatedComments Comment[]      @relation("CommentModerator")
+  auditLogs         AuditLog[]     @relation("AuditActor")
+  notifications     Notification[]
 
   @@unique([email])
   @@map("user")

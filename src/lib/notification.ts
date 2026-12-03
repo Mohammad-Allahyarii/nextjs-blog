@@ -35,6 +35,12 @@ const MESSAGE_BY_TYPE: Record<NotificationType, (postTitle: string) => string> =
       `مقاله‌ی «${postTitle}» رد شد.`,
     [NotificationType.POST_TAKEN_DOWN]: (postTitle) =>
       `مقاله‌ی «${postTitle}» از انتشار خارج شد.`,
+    [NotificationType.COMMENT_REJECTED]: (postTitle) =>
+      `دیدگاه شما برای مقاله‌ی «${postTitle}» رد شد.`,
+    [NotificationType.COMMENT_REPLY]: (postTitle) =>
+      `به دیدگاه شما برای مقاله‌ی «${postTitle}» پاسخ داده شد.`,
+    [NotificationType.POST_NEW_COMMENT]: (postTitle) =>
+      `دیدگاه جدیدی برای مقاله‌ی «${postTitle}» ثبت شد.`,
   };
 
 // Persian message per type. title is the post title snapshot.
