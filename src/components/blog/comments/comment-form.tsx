@@ -1,0 +1,89 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, useTransition, type FormEvent } from "react";
+
+import { createComment } from "@/src/app/blog/actions";
+import { Button } from "@/src/components/common/Button";
+import Textarea from "@/src/components/ui/textarea";
+import { useToast } from "@/src/components/ui/toast";
+import { COMMENT_BODY } from "@/src/lib/constants/comments.constants";
+import type { CommentErrorCode } from "@/src/lib/types/comment.types";
+
+const ERROR_MESSAGES: Record<CommentErrorCode, string> = {
+  unauthenticated: "برای نوشتن دیدگاه وارد حساب کاربری شوید.",
+  banned: "حساب شما بن است و نمی‌توانید دیدگاه بنویسید.",
+  validation: "متن دیدگاه معتبر نیست. تعداد نویسه‌ها را بررسی کنید.",
+  not_found: "مقاله پیدا نشد.",
+  invalid_parent: "پاسخ به این دیدگاه ممکن نیست. صفحه را دوباره باز کنید.",
+  rate_limited:
+    "تعداد دیدگاه‌های شما زیاد است. چند دقیقه بعد دوباره تلاش کنید.",
+  generic: "ثبت دیدگاه انجام نشد. لطفاً دوباره تلاش کنید.",
+};
+
+const PENDING_MESSAGE = "دیدگاه شما ثبت شد و پس از تأیید نمایش داده می‌شود.";
+const APPROVED_MESSAGE = "دیدگاه شما ثبت شد.";
+
+type CommentFormProps = {
+  postId: number;
+  parentId?: number;
+  onSuccess?: () => void;
+};
+
+export default function CommentForm({
+  postId,
+  parentId,
+  onSuccess,
+}: CommentFormProps) {
+  const router = useRouter();
+  const { toast } = useToast();
+  const [body, setBody] = useState("");
+  const [pending, startTransition] = useTransition();
+  const isReply = parentId !== undefined;
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    // The action is dispatched by hand so a failed submit keeps the typed text.
+    event.preventDefault();
+    if (pending) return;
+
+    startTransition(async () => {
+      const result = await createComment({ postId, parentId, body });
+
+      if (!result.ok) {
+        toast({ title: ERROR_MESSAGES[result.error], variant: "danger" });
+        return;
+      }
+
+      toast({
+        title: result.status === "PENDING" ? PENDING_MESSAGE : APPROVED_MESSAGE,
+        variant: "success",
+      });
+      setBody("");
+      onSuccess?.();
+
+      // The article is cached, but the comments section is not: refresh loads
+      // the new comment without touching the public post caches.
+      router.refresh();
+    });
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+      <Textarea
+        name="body"
+        rows={isReply ? 3 : 4}
+        label={isReply ? "پاسخ شما" : "دیدگاه شما"}
+        value={body}
+        maxLength={COMMENT_BODY.max}
+        onChange={(event) => setBody(event.target.value)}
+        hint="دست‌کم ۲ نویسه و حداکثر ۲۰۰۰ نویسه."
+      />
+
+      <div>
+        <Button type="submit" size="sm" loading={pending}>
+          {isReply ? "ثبت پاسخ" : "ثبت دیدگاه"}
+        </Button>
+      </div>
+    </form>
+  );
+}
