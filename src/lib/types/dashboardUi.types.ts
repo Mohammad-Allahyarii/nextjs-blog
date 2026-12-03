@@ -8,7 +8,7 @@ export type NavItem = {
   /** Missing means every signed-in user may see the item. */
   permission?: PermissionInput;
   /** Optional counter rendered beside the label; the key selects its value. */
-  badge?: "pendingPosts";
+  badge?: "pendingPosts" | "pendingComments";
 }
 
 /** Loaded counts for the badges the visible navigation currently shows. */

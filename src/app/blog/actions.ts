@@ -1,6 +1,7 @@
 "use server";
 
 import { CommentStatus } from "@/src/generated/prisma/enums";
+import { invalidatePendingComments } from "@/src/lib/cache/invalidate";
 import { checkCommentRateLimit } from "@/src/lib/comment-rate-limit";
 import { getSession, hasPermission, requirePermission } from "@/src/lib/dal";
 import {
@@ -78,6 +79,9 @@ export async function createComment(
       parent,
       status,
     });
+
+    // Only a comment that waits for approval grows the moderation queue.
+    if (status === CommentStatus.PENDING) invalidatePendingComments();
 
     return { ok: true, status };
   } catch (error) {

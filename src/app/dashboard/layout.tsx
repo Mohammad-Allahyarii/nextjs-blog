@@ -1,4 +1,5 @@
 import { Suspense, cache } from "react";
+import { getCachedPendingCommentsCount } from "@/src/lib/cache/pending-comments.cache";
 import { getCachedPendingPostsCount } from "@/src/lib/cache/pending-posts.cache";
 import {
   navGroups,
@@ -78,13 +79,21 @@ const getVisibleNavGroups = cache(async (): Promise<NavGroup[]> => {
 // visible groups are already cached above, so this adds no extra permission check.
 const getNavBadgeCounts = cache(async (): Promise<NavBadgeCounts> => {
   const groups = await getVisibleNavGroups();
-  const showsPendingBadge = groups.some((group) =>
-    group.items.some((item) => item.badge === "pendingPosts"),
-  );
+  const showsBadge = (badge: keyof NavBadgeCounts) =>
+    groups.some((group) =>
+      group.items.some((item) => item.badge === badge),
+    );
 
-  if (!showsPendingBadge) return {};
+  const counts: NavBadgeCounts = {};
 
-  return { pendingPosts: await getCachedPendingPostsCount() };
+  if (showsBadge("pendingPosts")) {
+    counts.pendingPosts = await getCachedPendingPostsCount();
+  }
+  if (showsBadge("pendingComments")) {
+    counts.pendingComments = await getCachedPendingCommentsCount();
+  }
+
+  return counts;
 });
 
 // Item order of the mobile bottom bar, mapped by meaning from the design.

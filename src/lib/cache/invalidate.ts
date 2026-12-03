@@ -3,6 +3,7 @@ import "server-only";
 import { updateTag } from "next/cache";
 
 import {
+  PENDING_COMMENTS_CACHE_TAG,
   PENDING_POSTS_CACHE_TAG,
   PUBLIC_POSTS_CACHE_TAG,
 } from "@/src/lib/constants/cache-tags.constants";
@@ -15,6 +16,10 @@ export function invalidatePublicPosts(): void {
 
 export function invalidatePendingPosts(): void {
   updateTag(PENDING_POSTS_CACHE_TAG);
+}
+
+export function invalidatePendingComments(): void {
+  updateTag(PENDING_COMMENTS_CACHE_TAG);
 }
 
 export function invalidatePostCaches(): void {
