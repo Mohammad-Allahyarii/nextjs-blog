@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { BlogPostSkeleton } from "@/src/components/blog/blog-skeletons";
+import CommentSection, {
+  CommentSectionSkeleton,
+} from "@/src/components/blog/comments/comment-section";
 import PostHeroImage from "@/src/components/blog/post-hero-image";
 import PostMeta from "@/src/components/blog/post-meta";
 import { ButtonLink } from "@/src/components/common/Button";
@@ -84,6 +87,12 @@ async function BlogPostContent({ params }: BlogPostPageProps) {
 
         <PostContent source={post.content} cloudName={cloudName} />
       </article>
+
+      {/* Its own boundary: the comments read the viewer and the clock, while
+          the article above stays in the public cache. */}
+      <Suspense fallback={<CommentSectionSkeleton />}>
+        <CommentSection postId={post.id} />
+      </Suspense>
     </div>
   );
 }
