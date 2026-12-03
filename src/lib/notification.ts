@@ -1,5 +1,8 @@
 import type { Prisma } from "@/src/generated/prisma/client";
-import { NotificationType } from "@/src/generated/prisma/enums";
+import {
+  CommentStatus,
+  NotificationType,
+} from "@/src/generated/prisma/enums";
 import type { ReviewDecision } from "@/src/lib/post-review";
 
 /** How long a read notification stays visible after it was read. */
@@ -110,6 +113,92 @@ export function buildReviewNotificationData(input: {
     // An approval carries no reason; reject and takedown keep what was typed.
     reason: type === NotificationType.POST_APPROVED ? null : input.reason,
   };
+}
+
+/** A comment read after the change, with the status it had before it. */
+export type CommentNotificationInput = {
+  id: number;
+  postId: number;
+  postTitle: string;
+  postAuthorId: string;
+  authorId: string;
+  parentId: number | null;
+  parentAuthorId: string | null;
+  /** null when the comment was just created, so it was never notified. */
+  previousStatus: CommentStatus | null;
+};
+
+/** One row per recipient and comment; the reason is only set on a rejection. */
+export function buildApprovedCommentNotifications(
+  comments: readonly CommentNotificationInput[],
+): Prisma.NotificationUncheckedCreateInput[] {
+  const rows: Prisma.NotificationUncheckedCreateInput[] = [];
+  const seen = new Set<string>();
+
+  const add = (
+    userId: string,
+    type: NotificationType,
+    comment: CommentNotificationInput,
+  ) => {
+    // One notification per person per comment, even inside this same batch.
+    const key = `${userId}|${type}|${comment.id}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+
+    rows.push({
+      userId,
+      type,
+      postId: comment.postId,
+      postTitle: comment.postTitle,
+      commentId: comment.id,
+    });
+  };
+
+  for (const comment of comments) {
+    // Only a comment that just became APPROVED tells anyone about it.
+    if (comment.previousStatus === CommentStatus.APPROVED) continue;
+
+    const replyTo = comment.parentId === null ? null : comment.parentAuthorId;
+
+    // The reply recipient is notified, unless they wrote the reply themselves.
+    if (replyTo !== null && replyTo !== comment.authorId) {
+      add(replyTo, NotificationType.COMMENT_REPLY, comment);
+    }
+
+    // One notification per person per comment: the reply recipient never also
+    // gets a "new comment" row for the same comment.
+    if (
+      comment.postAuthorId !== comment.authorId &&
+      comment.postAuthorId !== replyTo
+    ) {
+      add(comment.postAuthorId, NotificationType.POST_NEW_COMMENT, comment);
+    }
+  }
+
+  return rows;
+}
+
+/** A rejection notifies the author, never the moderator who made the decision. */
+export function buildRejectedCommentNotifications(
+  comments: readonly CommentNotificationInput[],
+  reason: string | undefined,
+  moderatorId: string,
+): Prisma.NotificationUncheckedCreateInput[] {
+  return comments
+    .filter(
+      (comment) =>
+        // An already rejected comment does not notify a second time.
+        comment.previousStatus !== CommentStatus.REJECTED &&
+        comment.authorId !== moderatorId,
+    )
+    .map((comment) => ({
+      userId: comment.authorId,
+      type: NotificationType.COMMENT_REJECTED,
+      postId: comment.postId,
+      postTitle: comment.postTitle,
+      commentId: comment.id,
+      reason: reason ?? null,
+    }));
 }
 
 // "99+" when the count is above the cap, else the number as a string.
