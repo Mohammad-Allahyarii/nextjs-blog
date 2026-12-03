@@ -10,6 +10,11 @@ import {
 } from "@/src/lib/constants/comment-moderation.constants";
 import { requirePermission } from "@/src/lib/dal";
 import { db } from "@/src/lib/db";
+import {
+  notifyCommentApproved,
+  notifyCommentRejected,
+  type CommentNotificationChange,
+} from "@/src/lib/db/notifications";
 import type { ModerateCommentsResult } from "@/src/lib/types/comment-moderation.types";
 import {
   moderateCommentsInputSchema,
@@ -51,7 +56,13 @@ export async function moderateComments(
   try {
     const rows = await db.comment.findMany({
       where: { id: { in: ids } },
-      select: { id: true, postId: true, status: true, deletedAt: true },
+      select: {
+        id: true,
+        postId: true,
+        authorId: true,
+        status: true,
+        deletedAt: true,
+      },
     });
 
     // Unknown ids and already deleted comments are skipped, not an error.
@@ -103,9 +114,30 @@ export async function moderateComments(
       return result.count;
     });
 
-    // Phase 9c creates the notifications here, after the transaction:
-    // approve -> reply / new-comment notifications, reject -> COMMENT_REJECTED
-    // with the reason, spam -> none.
+    // Notifications are written after the moderation, and a failure here must
+    // never undo it: approve -> reply / new-comment, reject -> COMMENT_REJECTED
+    // with the reason, spam and delete -> none.
+    if (action === "approve" || action === "reject") {
+      const changes: CommentNotificationChange[] = moderatable.map((row) => ({
+        id: row.id,
+        previousStatus: row.status,
+      }));
+
+      try {
+        if (action === "approve") {
+          // Only a comment that was not already approved notifies anyone.
+          await notifyCommentApproved(
+            changes.filter(
+              (change) => change.previousStatus !== CommentStatus.APPROVED,
+            ),
+          );
+        } else {
+          await notifyCommentRejected(changes, reason, actorId);
+        }
+      } catch (error) {
+        console.error("[comment-moderation] notifications failed", error);
+      }
+    }
 
     invalidatePendingComments();
     revalidatePath(COMMENT_MODERATION_PATH);

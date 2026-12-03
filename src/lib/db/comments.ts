@@ -7,6 +7,7 @@ import {
   COMMENTS_PAGE_SIZE,
 } from "@/src/lib/constants/comments.constants";
 import { db } from "@/src/lib/db";
+import { notifyCommentApproved } from "@/src/lib/db/notifications";
 import { publishedPostWhere } from "@/src/lib/db/public-posts";
 import type {
   CommentAuthorDto,
@@ -255,7 +256,15 @@ export async function createCommentRow(
     select: { id: true },
   });
 
-  // Phase 9c adds the notifications for a comment created as APPROVED here.
+  // A comment that is visible right away notifies its parent author and the
+  // post author. This runs after the insert and must never fail it.
+  if (input.status === CommentStatus.APPROVED) {
+    try {
+      await notifyCommentApproved([{ id: created.id, previousStatus: null }]);
+    } catch (error) {
+      console.error("[comments] notification failed", error);
+    }
+  }
 
   return created.id;
 }
