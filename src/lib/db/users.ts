@@ -39,6 +39,17 @@ const hasEffectiveBan = (
   user.banned === true &&
   (user.banExpires === null || user.banExpires.getTime() > now.getTime());
 
+// The ban rules live here, so callers that only need a yes/no answer (a
+// comment write, for example) do not repeat them.
+export async function isUserEffectivelyBanned(userId: string): Promise<boolean> {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { banned: true, banExpires: true },
+  });
+
+  return user !== null && hasEffectiveBan(user, new Date());
+}
+
 const toListItem = (user: SelectedUser, now: Date): UserListItem => {
   const banned = hasEffectiveBan(user, now);
 
