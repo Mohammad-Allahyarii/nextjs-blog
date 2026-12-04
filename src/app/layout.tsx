@@ -29,9 +29,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           {children}
           {/* usePathname() in DevNavbar suspends on dynamic routes during prerendering. */}
-          <Suspense fallback={null}>
-            <DevNavbar />
-          </Suspense>
+          {process.env.NODE_ENV === "development" ? (
+            <Suspense fallback={null}>
+              <DevNavbar />
+            </Suspense>
+          ) : null}
           {/* Mounted once here, as a page sibling, so every route can show a toast. */}
           <AppToaster />
         </ThemeProvider>
