@@ -6,6 +6,12 @@ import type { PermissionInput } from "@/src/lib/permissions";
 import { filterNavGroups } from "@/src/lib/utils/nav-visibility";
 
 const AUDIT_LOG_LABEL = "گزارش فعالیت‌ها";
+const OVERVIEW_LABEL = "نمای کلی";
+const REMOVED_HREFS = [
+  "/dashboard/comments",
+  "/dashboard/analytics",
+  "/dashboard/admin/curation",
+];
 
 function visibleItems(canSee: (permission?: PermissionInput) => boolean) {
   return filterNavGroups(navGroups, canSee).flatMap((group) => group.items);
@@ -39,5 +45,37 @@ describe("filterNavGroups", () => {
     const groups = filterNavGroups(navGroups, () => false);
 
     expect(groups).toEqual([]);
+  });
+
+  it("puts the overview first in the admin group", () => {
+    const adminGroup = navGroups.find(
+      (group) => group.label === "مدیریت کلان",
+    );
+
+    expect(adminGroup?.items[0]).toEqual({
+      label: OVERVIEW_LABEL,
+      href: "/dashboard/admin",
+      icon: "dashboard",
+    });
+  });
+
+  it("hides the overview from a user without adminPanel:access", () => {
+    const labels = filterNavGroups(navGroups, (permission) =>
+      permission?.adminPanel === undefined,
+    ).flatMap((group) => group.items.map((item) => item.label));
+
+    expect(labels).not.toContain(OVERVIEW_LABEL);
+  });
+
+  it("keeps no dead dashboard href in the array", () => {
+    const hrefs = navGroups.flatMap((group) =>
+      group.items.map((item) => item.href),
+    );
+
+    for (const href of REMOVED_HREFS) {
+      expect(hrefs).not.toContain(href);
+    }
+
+    expect(hrefs).toContain("/dashboard/admin");
   });
 });

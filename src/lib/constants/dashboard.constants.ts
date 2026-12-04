@@ -15,17 +15,15 @@ export const navGroups: NavGroup[] = [
     items: [
       { label: 'پست‌های من', href: '/dashboard/posts', icon: 'article' },
       { label: 'نوشته‌ی جدید', href: '/dashboard/posts/new', icon: 'edit_square' },
-      { label: 'نظرات', href: '/dashboard/comments', icon: 'chat_bubble' },
-      { label: 'آمار و بازدید', href: '/dashboard/analytics', icon: 'insights' },
     ],
   },
   {
     label: 'مدیریت کلان',
     permission: { adminPanel: ['access'] },
     items: [
+      { label: 'نمای کلی', href: '/dashboard/admin', icon: 'dashboard' },
       { label: 'همه‌ی پست‌ها', href: '/dashboard/admin/posts', icon: 'library_books', permission: { post: ['review'] }, badge: 'pendingPosts' },
       { label: 'مدیریت نظرات', href: '/dashboard/admin/comments', icon: 'rule', permission: { comment: ['moderate'] }, badge: 'pendingComments' },
-      { label: 'کیوریتوریال', href: '/dashboard/admin/curation', icon: 'auto_stories' },
       { label: 'لیست کاربران', href: '/dashboard/admin/users', icon: 'group', permission: { user: ['list'] } },
       { label: 'دسته‌بندی‌ها', href: '/dashboard/admin/categories', icon: 'edit_document', permission: { category: ['manage'] } },
       { label: 'برچسب‌ها', href: '/dashboard/admin/tags', icon: 'bookmark', permission: { tag: ['manage'] } },
