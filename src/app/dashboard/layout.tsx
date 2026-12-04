@@ -12,6 +12,7 @@ import type {
   NavItem,
 } from "@/src/lib/types/dashboardUi.types";
 import NavList from "@/src/components/dashboard/layout/nav-list";
+import { filterNavGroups } from "@/src/lib/utils/nav-visibility";
 import UserCard from "@/src/components/dashboard/layout/user-card";
 import Sidebar from "@/src/components/dashboard/layout/sidebar";
 import Topbar from "@/src/components/dashboard/layout/topbar";
@@ -66,13 +67,7 @@ const getVisibleNavGroups = cache(async (): Promise<NavGroup[]> => {
   const canSee = (permission?: PermissionInput) =>
     !permission || allowed.has(permissionKey(permission));
 
-  return navGroups
-    .filter((group) => canSee(group.permission))
-    .map((group) => ({
-      ...group,
-      items: group.items.filter((item) => canSee(item.permission)),
-    }))
-    .filter((group) => group.items.length > 0);
+  return filterNavGroups(navGroups, canSee);
 });
 
 // A count is read only for a badge the current user can actually see, and the
