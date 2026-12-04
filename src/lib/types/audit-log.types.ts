@@ -1,0 +1,25 @@
+import type { Prisma } from "@/src/generated/prisma/client";
+
+/** Null when the actor row was deleted: the log entry survives it. */
+export type AuditLogActor = {
+  id: string;
+  name: string;
+  email: string;
+};
+
+export type AuditLogListItem = {
+  id: number;
+  action: string;
+  targetType: string;
+  targetId: string;
+  meta: Prisma.JsonValue;
+  createdAt: string;
+  actor: AuditLogActor | null;
+};
+
+export type AuditLogListResult = {
+  items: AuditLogListItem[];
+  total: number;
+  page: number;
+  pageCount: number;
+};
