@@ -1,4 +1,5 @@
 import type { PostStatus } from "@/src/generated/prisma/enums";
+import type { AuditAction } from "@/src/lib/constants/audit.constants";
 
 export type ReviewDecision = "approve" | "reject" | "takedown";
 
@@ -10,11 +11,11 @@ export const REVIEW_REQUIRED_STATUS: Record<ReviewDecision, PostStatus> = {
 };
 
 /** Audit action recorded for each decision. */
-export const REVIEW_AUDIT_ACTIONS: Record<ReviewDecision, string> = {
+export const REVIEW_AUDIT_ACTIONS = {
   approve: "post:approve",
   reject: "post:reject",
   takedown: "post:takedown",
-};
+} as const satisfies Record<ReviewDecision, AuditAction>;
 
 export type BuildReviewFieldsInput = {
   decision: ReviewDecision;

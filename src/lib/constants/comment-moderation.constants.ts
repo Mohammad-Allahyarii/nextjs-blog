@@ -1,3 +1,6 @@
+import type { AuditAction } from "@/src/lib/constants/audit.constants";
+import type { CommentModerationAction } from "@/src/lib/validations/comment-moderation.schema";
+
 export const COMMENT_MODERATION_PATH = "/dashboard/admin/comments";
 
 export const COMMENT_MODERATION_REASON_MAX = 500;
@@ -17,4 +20,4 @@ export const COMMENT_MODERATION_AUDIT_ACTIONS = {
   reject: "comment:reject",
   spam: "comment:spam",
   delete: "comment:delete",
-} as const;
+} as const satisfies Record<CommentModerationAction, AuditAction>;
