@@ -3,7 +3,12 @@
 import { CommentStatus } from "@/src/generated/prisma/enums";
 import { invalidatePendingComments } from "@/src/lib/cache/invalidate";
 import { checkCommentRateLimit } from "@/src/lib/comment-rate-limit";
-import { getSession, hasPermission, requirePermission } from "@/src/lib/dal";
+import {
+  getSession,
+  hasPermission,
+  requireActiveUser,
+  requirePermission,
+} from "@/src/lib/dal";
 import {
   createCommentRow,
   getApprovedReplyParent,
@@ -11,7 +16,6 @@ import {
   getPublishedPostForComment,
 } from "@/src/lib/db/comments";
 import { getSiteSettings } from "@/src/lib/db/settings";
-import { isUserEffectivelyBanned } from "@/src/lib/db/users";
 import type {
   CommentErrorCode,
   CreateCommentResult,
@@ -36,7 +40,7 @@ export async function createComment(
   const userId = session.user.id;
 
   try {
-    if (await isUserEffectivelyBanned(userId)) return notOk("banned");
+    if (!(await requireActiveUser(userId)).ok) return notOk("banned");
 
     const parsed = createCommentInputSchema.safeParse(input);
     if (!parsed.success) return notOk("validation");

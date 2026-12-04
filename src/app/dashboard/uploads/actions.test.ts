@@ -3,19 +3,31 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createImageUploadSignatureAction } from "@/src/app/dashboard/uploads/actions";
 import type { CloudinaryConfig } from "@/src/lib/cloudinary";
+import { BANNED_USER_MESSAGE } from "@/src/lib/constants/ban.constants";
 
 type RateLimitResult =
   | { allowed: true }
   | { allowed: false; retryAfterSeconds: number };
 
-const { requirePermissionMock, checkRateLimitMock, getCloudinaryConfigMock } =
-  vi.hoisted(() => ({
+const {
+  requirePermissionMock,
+  requireActiveUserMock,
+  checkRateLimitMock,
+  getCloudinaryConfigMock,
+} = vi.hoisted(() => ({
     requirePermissionMock: vi.fn<() => Promise<{ user: { id: string } }>>(),
+    requireActiveUserMock:
+      vi.fn<
+        (userId: string) => Promise<{ ok: true } | { ok: false; error: "banned" }>
+      >(),
     checkRateLimitMock: vi.fn<(input: unknown) => Promise<RateLimitResult>>(),
     getCloudinaryConfigMock: vi.fn<() => CloudinaryConfig | null>(),
   }));
 
-vi.mock("@/src/lib/dal", () => ({ requirePermission: requirePermissionMock }));
+vi.mock("@/src/lib/dal", () => ({
+  requirePermission: requirePermissionMock,
+  requireActiveUser: requireActiveUserMock,
+}));
 
 vi.mock("@/src/lib/rate-limit", () => ({
   checkRateLimit: checkRateLimitMock,
@@ -52,6 +64,7 @@ beforeEach(() => {
   vi.clearAllMocks();
 
   requirePermissionMock.mockResolvedValue({ user: { id: USER_ID } });
+  requireActiveUserMock.mockResolvedValue({ ok: true });
   getCloudinaryConfigMock.mockReturnValue(CONFIG);
   checkRateLimitMock.mockResolvedValue({ allowed: true });
 });
@@ -70,6 +83,18 @@ describe("createImageUploadSignatureAction", () => {
     expect(requirePermissionMock).toHaveBeenCalledWith({ post: ["create"] });
     expect(getCloudinaryConfigMock).not.toHaveBeenCalled();
     expect(checkRateLimitMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a banned user before signing or limiting anything", async () => {
+    requireActiveUserMock.mockResolvedValue({ ok: false, error: "banned" });
+
+    await expect(createImageUploadSignatureAction()).resolves.toEqual({
+      status: "error",
+      message: BANNED_USER_MESSAGE,
+    });
+    expect(requireActiveUserMock).toHaveBeenCalledWith(USER_ID);
+    expect(checkRateLimitMock).not.toHaveBeenCalled();
+    expect(getCloudinaryConfigMock).not.toHaveBeenCalled();
   });
 
   it("returns the generic error when Cloudinary is not configured", async () => {

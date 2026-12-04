@@ -4,11 +4,16 @@ import { revalidatePath } from "next/cache";
 
 import { PostStatus } from "@/src/generated/prisma/enums";
 import { logAudit } from "@/src/lib/audit";
+import { BANNED_USER_MESSAGE } from "@/src/lib/constants/ban.constants";
 import { invalidatePostCaches } from "@/src/lib/cache/invalidate";
 import { POST_MESSAGES } from "@/src/lib/constants/post-messages.constants";
 import { SLUG_GENERATION_ATTEMPTS } from "@/src/lib/constants/post.constants";
 import { RATE_LIMITS } from "@/src/lib/constants/rate-limit.constants";
-import { hasPermission, requirePermission } from "@/src/lib/dal";
+import {
+  hasPermission,
+  requireActiveUser,
+  requirePermission,
+} from "@/src/lib/dal";
 import { db } from "@/src/lib/db";
 import { getPrismaErrorCode } from "@/src/lib/db/errors";
 import {
@@ -131,6 +136,9 @@ export async function createPostAction(
   const session = await requirePermission({ post: ["create"] });
   const userId = session.user.id;
 
+  const activeUser = await requireActiveUser(userId);
+  if (!activeUser.ok) return errorState(BANNED_USER_MESSAGE);
+
   const rateLimit = await checkRateLimit({
     action: RATE_LIMIT_ACTION,
     subject: userId,
@@ -234,6 +242,9 @@ export async function updatePostAction(
 ): Promise<PostActionState> {
   const session = await requirePermission({ post: ["update-own"] });
   const userId = session.user.id;
+
+  const activeUser = await requireActiveUser(userId);
+  if (!activeUser.ok) return errorState(BANNED_USER_MESSAGE);
 
   const rateLimit = await checkRateLimit({
     action: RATE_LIMIT_ACTION,
@@ -354,6 +365,11 @@ export async function deletePostAction(
 ): Promise<PostDeleteState> {
   const session = await requirePermission({ post: ["delete-own"] });
   const userId = session.user.id;
+
+  const activeUser = await requireActiveUser(userId);
+  if (!activeUser.ok) {
+    return { status: "error", message: BANNED_USER_MESSAGE };
+  }
 
   const rateLimit = await checkRateLimit({
     action: RATE_LIMIT_ACTION,

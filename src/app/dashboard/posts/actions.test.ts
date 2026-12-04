@@ -7,6 +7,7 @@ import {
 } from "@/src/app/dashboard/posts/actions";
 import { Prisma } from "@/src/generated/prisma/client";
 import { PostStatus } from "@/src/generated/prisma/enums";
+import { BANNED_USER_MESSAGE } from "@/src/lib/constants/ban.constants";
 import { POST_MESSAGES } from "@/src/lib/constants/post-messages.constants";
 import { SLUG_GENERATION_ATTEMPTS } from "@/src/lib/constants/post.constants";
 import { RATE_LIMITS } from "@/src/lib/constants/rate-limit.constants";
@@ -30,6 +31,7 @@ type DeleteManyArgs = { where: Record<string, unknown> };
 
 const {
   requirePermissionMock,
+  requireActiveUserMock,
   hasPermissionMock,
   checkRateLimitMock,
   logAuditMock,
@@ -45,6 +47,10 @@ const {
   invalidatePostCachesMock,
 } = vi.hoisted(() => ({
   requirePermissionMock: vi.fn<() => Promise<{ user: { id: string } }>>(),
+  requireActiveUserMock:
+    vi.fn<
+      (userId: string) => Promise<{ ok: true } | { ok: false; error: "banned" }>
+    >(),
   hasPermissionMock: vi.fn<(permissions: unknown) => Promise<boolean>>(),
   checkRateLimitMock: vi.fn<(input: unknown) => Promise<RateLimitResult>>(),
   logAuditMock: vi.fn<(input: unknown) => Promise<void>>(),
@@ -71,6 +77,7 @@ vi.mock("@/src/lib/cache/invalidate", () => ({
 
 vi.mock("@/src/lib/dal", () => ({
   requirePermission: requirePermissionMock,
+  requireActiveUser: requireActiveUserMock,
   hasPermission: hasPermissionMock,
 }));
 
@@ -199,6 +206,7 @@ beforeEach(() => {
   vi.clearAllMocks();
 
   requirePermissionMock.mockResolvedValue({ user: { id: USER_ID } });
+  requireActiveUserMock.mockResolvedValue({ ok: true });
   hasPermissionMock.mockResolvedValue(false);
   checkRateLimitMock.mockResolvedValue({ allowed: true });
   logAuditMock.mockResolvedValue(undefined);
@@ -219,6 +227,20 @@ afterEach(() => {
 });
 
 describe("createPostAction", () => {
+  it("rejects a banned author before the rate limit or any write", async () => {
+    requireActiveUserMock.mockResolvedValue({ ok: false, error: "banned" });
+
+    const result = await createPostAction({ status: "idle" }, postForm());
+
+    expect(result).toEqual({
+      status: "error",
+      message: BANNED_USER_MESSAGE,
+    });
+    expect(requireActiveUserMock).toHaveBeenCalledWith(USER_ID);
+    expect(checkRateLimitMock).not.toHaveBeenCalled();
+    expect(postCreateMock).not.toHaveBeenCalled();
+  });
+
   it("stops at a denied permission before any other call", async () => {
     requirePermissionMock.mockRejectedValue(new Error("NEXT_REDIRECT"));
 
@@ -561,6 +583,20 @@ describe("createPostAction", () => {
 });
 
 describe("updatePostAction", () => {
+  it("rejects a banned author before the rate limit or any write", async () => {
+    requireActiveUserMock.mockResolvedValue({ ok: false, error: "banned" });
+
+    const result = await updatePostAction({ status: "idle" }, updateForm());
+
+    expect(result).toEqual({
+      status: "error",
+      message: BANNED_USER_MESSAGE,
+    });
+    expect(checkRateLimitMock).not.toHaveBeenCalled();
+    expect(getOwnPostForEditMock).not.toHaveBeenCalled();
+    expect(postUpdateMock).not.toHaveBeenCalled();
+  });
+
   it("stops at a denied permission before reading the post", async () => {
     requirePermissionMock.mockRejectedValue(new Error("NEXT_REDIRECT"));
 
@@ -844,6 +880,23 @@ describe("updatePostAction", () => {
 });
 
 describe("deletePostAction", () => {
+  it("rejects a banned author before the rate limit or any write", async () => {
+    requireActiveUserMock.mockResolvedValue({ ok: false, error: "banned" });
+
+    const result = await deletePostAction(
+      { status: "idle" },
+      buildFormData({ id: "12" }),
+    );
+
+    expect(result).toEqual({
+      status: "error",
+      message: BANNED_USER_MESSAGE,
+    });
+    expect(checkRateLimitMock).not.toHaveBeenCalled();
+    expect(getOwnPostForEditMock).not.toHaveBeenCalled();
+    expect(postDeleteManyMock).not.toHaveBeenCalled();
+  });
+
   it("stops at a denied permission before any other call", async () => {
     requirePermissionMock.mockRejectedValue(new Error("NEXT_REDIRECT"));
 

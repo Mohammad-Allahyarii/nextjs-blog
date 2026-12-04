@@ -7,7 +7,8 @@ import {
   IMAGE_UPLOAD_FOLDER_ROOT,
 } from "@/src/lib/constants/image-upload.constants";
 import { RATE_LIMITS } from "@/src/lib/constants/rate-limit.constants";
-import { requirePermission } from "@/src/lib/dal";
+import { BANNED_USER_MESSAGE } from "@/src/lib/constants/ban.constants";
+import { requireActiveUser, requirePermission } from "@/src/lib/dal";
 import { checkRateLimit } from "@/src/lib/rate-limit";
 import type { ImageUploadSignatureResult } from "@/src/lib/types/image-upload.types";
 
@@ -22,6 +23,11 @@ const USER_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
 export async function createImageUploadSignatureAction(): Promise<ImageUploadSignatureResult> {
   const session = await requirePermission({ post: ["create"] });
   const userId = session.user.id;
+
+  const activeUser = await requireActiveUser(userId);
+  if (!activeUser.ok) {
+    return { status: "error", message: BANNED_USER_MESSAGE };
+  }
 
   if (!USER_ID_PATTERN.test(userId)) {
     return { status: "error", message: GENERIC_ERROR };

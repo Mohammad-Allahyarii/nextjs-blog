@@ -3,6 +3,7 @@ import { cache } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "./auth";
+import { isUserEffectivelyBanned } from "./db/users";
 import { ROLES, type PermissionInput, type Role } from "./permissions";
 
 export type CurrentUser = {
@@ -67,6 +68,21 @@ export async function requirePermission(permissions: PermissionInput) {
   if (!(await hasPermission(permissions))) redirect("/403");
 
   return session;
+}
+
+export type ActiveUserCheck =
+  | { ok: true }
+  | { ok: false; error: "banned" };
+
+// Every server action calls this after its permission check and before it reads
+// any input, so a banned account cannot write through a cached page or a direct
+// action call. The ban rules themselves stay in db/users.ts.
+export async function requireActiveUser(
+  userId: string,
+): Promise<ActiveUserCheck> {
+  if (await isUserEffectivelyBanned(userId)) return { ok: false, error: "banned" };
+
+  return { ok: true };
 }
 
 export async function requireUser() {
