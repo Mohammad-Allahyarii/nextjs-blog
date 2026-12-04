@@ -154,6 +154,9 @@ model AuditLog {
 
   @@index([actorId, createdAt])
   @@index([targetType, targetId])
+  // The log is read newest-first, with or without an action filter.
+  @@index([createdAt])
+  @@index([action, createdAt])
 }
 
 // One row per notification for one recipient. The wording is built in the UI

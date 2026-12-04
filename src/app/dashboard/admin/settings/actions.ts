@@ -54,7 +54,7 @@ export async function updateSiteSettingsAction(
     await logAudit({
       actorId: session.user.id,
       action: "settings:update",
-      targetType: "SiteSetting",
+      targetType: "settings",
       targetId: String(SITE_SETTINGS_ID),
       meta: {
         requirePostApproval: {
