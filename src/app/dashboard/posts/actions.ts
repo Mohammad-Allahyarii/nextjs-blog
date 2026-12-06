@@ -44,6 +44,7 @@ import {
   isAllowedImageUrl,
 } from "@/src/lib/utils/cloudinary.utils";
 import { buildExcerpt } from "@/src/lib/utils/post-content.utils";
+import { checkPostImages } from "@/src/lib/utils/post-images.utils";
 import {
   formDataToPostInput,
   mapPostFieldErrors,
@@ -165,6 +166,21 @@ export async function createPostAction(
   };
   if (Object.keys(fieldErrors).length > 0) {
     return errorState(POST_MESSAGES.invalidInput, fieldErrors);
+  }
+
+  const imageCheck = await checkPostImages({
+    coverImage: input.coverImage,
+    content: input.content,
+    previousCoverImage: null,
+    previousContent: "",
+  });
+  if (!imageCheck.ok) {
+    return errorState(
+      imageCheck.message,
+      imageCheck.field === "coverImage"
+        ? { coverImage: imageCheck.message }
+        : undefined,
+    );
   }
 
   try {
@@ -291,6 +307,22 @@ export async function updatePostAction(
     };
     if (Object.keys(fieldErrors).length > 0) {
       return errorState(POST_MESSAGES.invalidInput, fieldErrors);
+    }
+
+    // Only images this save adds are checked; what was already saved is trusted.
+    const imageCheck = await checkPostImages({
+      coverImage: input.coverImage,
+      content: input.content,
+      previousCoverImage: current.coverImage,
+      previousContent: current.content,
+    });
+    if (!imageCheck.ok) {
+      return errorState(
+        imageCheck.message,
+        imageCheck.field === "coverImage"
+          ? { coverImage: imageCheck.message }
+          : undefined,
+      );
     }
 
     const { canPublish, requireApproval } = await getPublishContext(

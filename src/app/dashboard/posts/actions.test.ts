@@ -43,6 +43,7 @@ const {
   generatePostSlugMock,
   revalidatePathMock,
   invalidatePostCachesMock,
+  checkPostImagesMock,
 } = vi.hoisted(() => ({
   requirePermissionMock: vi.fn<() => Promise<{ user: { id: string } }>>(),
   requireActiveUserMock:
@@ -65,6 +66,7 @@ const {
   generatePostSlugMock: vi.fn<() => string>(),
   revalidatePathMock: vi.fn<(path: string) => void>(),
   invalidatePostCachesMock: vi.fn<() => void>(),
+  checkPostImagesMock: vi.fn<(input: unknown) => Promise<unknown>>(),
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: revalidatePathMock }));
@@ -82,6 +84,10 @@ vi.mock("@/src/lib/dal", () => ({
 vi.mock("@/src/lib/rate-limit", () => ({
   checkRateLimit: checkRateLimitMock,
   userRateLimitKey: (action: string, userId: string) => `${action}:${userId}`,
+}));
+
+vi.mock("@/src/lib/utils/post-images.utils", () => ({
+  checkPostImages: checkPostImagesMock,
 }));
 
 vi.mock("@/src/lib/audit", () => ({ logAudit: logAuditMock }));
@@ -208,6 +214,7 @@ beforeEach(() => {
   requireActiveUserMock.mockResolvedValue({ ok: true });
   hasPermissionMock.mockResolvedValue(false);
   checkRateLimitMock.mockResolvedValue({ ok: true, retryAfterMs: 0 });
+  checkPostImagesMock.mockResolvedValue({ ok: true });
   logAuditMock.mockResolvedValue(undefined);
   postCreateMock.mockResolvedValue({ id: 42 });
   postUpdateMock.mockResolvedValue(undefined);
@@ -1125,3 +1132,96 @@ describe("public cache invalidation", () => {
   });
 });
 
+describe("image check on save", () => {
+  it("checks the images a create adds and writes a valid one", async () => {
+    const content = `متن مقاله ![نمودار](${COVER_URL})`;
+
+    await createPostAction({ status: "idle" }, postForm({ content }));
+
+    expect(checkPostImagesMock).toHaveBeenCalledWith({
+      coverImage: undefined,
+      content,
+      previousCoverImage: null,
+      previousContent: "",
+    });
+    expect(postCreateMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects a create whose new body image fails the check", async () => {
+    checkPostImagesMock.mockResolvedValue({
+      ok: false,
+      field: "images",
+      message: POST_MESSAGES.imageInvalid,
+    });
+
+    const result = await createPostAction(
+      { status: "idle" },
+      postForm({ content: `متن ![x](${COVER_URL})` }),
+    );
+
+    expect(result).toMatchObject({
+      status: "error",
+      message: POST_MESSAGES.imageInvalid,
+    });
+    expect(postCreateMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a create when Cloudinary cannot be reached", async () => {
+    checkPostImagesMock.mockResolvedValue({
+      ok: false,
+      field: "coverImage",
+      message: POST_MESSAGES.imageCheckUnavailable,
+    });
+
+    const result = await createPostAction(
+      { status: "idle" },
+      postForm({ coverImage: COVER_URL }),
+    );
+
+    expect(fieldErrorsOf(result).coverImage).toBe(
+      POST_MESSAGES.imageCheckUnavailable,
+    );
+    expect(postCreateMock).not.toHaveBeenCalled();
+  });
+
+  it("checks a new cover against the saved version on update", async () => {
+    getOwnPostForEditMock.mockResolvedValue(
+      currentPost({ coverImage: null, content: "متن قبلی" }),
+    );
+
+    await updatePostAction(
+      { status: "idle" },
+      updateForm({ coverImage: COVER_URL }),
+    );
+
+    expect(checkPostImagesMock).toHaveBeenCalledWith({
+      coverImage: COVER_URL,
+      content: POST_FIELDS.content,
+      previousCoverImage: null,
+      previousContent: "متن قبلی",
+    });
+    expect(postUpdateMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects an update whose added image fails the check", async () => {
+    checkPostImagesMock.mockResolvedValue({
+      ok: false,
+      field: "images",
+      message: POST_MESSAGES.tooManyImages,
+    });
+
+    const result = await updatePostAction({ status: "idle" }, updateForm());
+
+    expect(result).toMatchObject({
+      status: "error",
+      message: POST_MESSAGES.tooManyImages,
+    });
+    expect(postUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it("does not check images for a delete", async () => {
+    await deletePostAction({ status: "idle" }, buildFormData({ id: "12" }));
+
+    expect(checkPostImagesMock).not.toHaveBeenCalled();
+  });
+});
