@@ -1,11 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import {
+  RATE_LIMIT_ACTIONS,
+  RATE_LIMITED_MESSAGE,
+  RATE_LIMITS,
+} from "@/src/lib/constants/rate-limit.constants";
 import { SITE_SETTINGS_ID } from "@/src/lib/constants/settings.constants";
 import { logAudit } from "@/src/lib/audit";
 import { requirePermission } from "@/src/lib/dal";
 import { db } from "@/src/lib/db";
 import { getSiteSettings } from "@/src/lib/db/settings";
+import { checkRateLimit, userRateLimitKey } from "@/src/lib/rate-limit";
 import type { SettingsActionState } from "@/src/lib/types/settings.types";
 import { updateSiteSettingsSchema } from "@/src/lib/validations/settings.schema";
 
@@ -20,6 +26,12 @@ export async function updateSiteSettingsAction(
 ): Promise<SettingsActionState> {
   // Permission is checked before anything coming from the browser is read.
   const session = await requirePermission({ settings: ["manage"] });
+
+  const rateLimit = await checkRateLimit(
+    userRateLimitKey(RATE_LIMIT_ACTIONS.privileged, session.user.id),
+    RATE_LIMITS.privileged,
+  );
+  if (!rateLimit.ok) return { status: "error", message: RATE_LIMITED_MESSAGE };
 
   // Internal errors stay on the server: the browser only sees a generic message.
   try {

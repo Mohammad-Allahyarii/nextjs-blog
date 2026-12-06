@@ -4,10 +4,16 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { logAudit } from "@/src/lib/audit";
 import { invalidatePublicPosts } from "@/src/lib/cache/invalidate";
+import {
+  RATE_LIMIT_ACTIONS,
+  RATE_LIMITED_MESSAGE,
+  RATE_LIMITS,
+} from "@/src/lib/constants/rate-limit.constants";
 import { requirePermission } from "@/src/lib/dal";
 import { db } from "@/src/lib/db";
 import { getPrismaErrorCode } from "@/src/lib/db/errors";
 import { findCategoryConflicts, getCategoryById } from "@/src/lib/db/taxonomy";
+import { checkRateLimit, userRateLimitKey } from "@/src/lib/rate-limit";
 import type { TaxonomyActionState } from "@/src/lib/types/taxonomy.types";
 import {
   deleteTaxonomySchema,
@@ -61,6 +67,12 @@ export async function createCategoryAction(
 ): Promise<TaxonomyActionState> {
   const session = await requirePermission({ category: ["manage"] });
 
+  const rateLimit = await checkRateLimit(
+    userRateLimitKey(RATE_LIMIT_ACTIONS.privileged, session.user.id),
+    RATE_LIMITS.privileged,
+  );
+  if (!rateLimit.ok) return { status: "error", message: RATE_LIMITED_MESSAGE };
+
   const parsed = taxonomyInputSchema.safeParse({
     name: formData.get("name"),
     slug: formData.get("slug"),
@@ -112,6 +124,12 @@ export async function updateCategoryAction(
   formData: FormData,
 ): Promise<TaxonomyActionState> {
   const session = await requirePermission({ category: ["manage"] });
+
+  const rateLimit = await checkRateLimit(
+    userRateLimitKey(RATE_LIMIT_ACTIONS.privileged, session.user.id),
+    RATE_LIMITS.privileged,
+  );
+  if (!rateLimit.ok) return { status: "error", message: RATE_LIMITED_MESSAGE };
 
   const parsed = updateTaxonomySchema.safeParse({
     id: formData.get("id"),
@@ -170,6 +188,12 @@ export async function deleteCategoryAction(
   formData: FormData,
 ): Promise<TaxonomyActionState> {
   const session = await requirePermission({ category: ["manage"] });
+
+  const rateLimit = await checkRateLimit(
+    userRateLimitKey(RATE_LIMIT_ACTIONS.privileged, session.user.id),
+    RATE_LIMITS.privileged,
+  );
+  if (!rateLimit.ok) return { status: "error", message: RATE_LIMITED_MESSAGE };
 
   const parsed = deleteTaxonomySchema.safeParse({ id: formData.get("id") });
   if (!parsed.success) return invalidInput({});

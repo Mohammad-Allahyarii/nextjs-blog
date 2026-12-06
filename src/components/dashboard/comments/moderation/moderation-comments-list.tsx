@@ -33,6 +33,7 @@ const SUCCESS_MESSAGES: Record<CommentModerationAction, string> = {
 
 const ERROR_MESSAGES = {
   invalid_input: COMMENT_MODERATION_MESSAGES.invalidInput,
+  rate_limited: COMMENT_MODERATION_MESSAGES.rateLimited,
   generic: COMMENT_MODERATION_MESSAGES.genericError,
 } as const;
 

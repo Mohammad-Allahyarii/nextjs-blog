@@ -33,7 +33,7 @@ export type ModerationCommentListResult = {
 
 export type ModerateCommentsResult =
   | { ok: true; updated: number; skipped: number }
-  | { ok: false; error: "invalid_input" | "generic" };
+  | { ok: false; error: "invalid_input" | "rate_limited" | "generic" };
 
 export const initialModerateCommentsResult: ModerateCommentsResult = {
   ok: true,

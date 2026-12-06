@@ -8,8 +8,13 @@ import {
   COMMENT_MODERATION_AUDIT_ACTIONS,
   COMMENT_MODERATION_PATH,
 } from "@/src/lib/constants/comment-moderation.constants";
+import {
+  RATE_LIMIT_ACTIONS,
+  RATE_LIMITS,
+} from "@/src/lib/constants/rate-limit.constants";
 import { requirePermission } from "@/src/lib/dal";
 import { db } from "@/src/lib/db";
+import { checkRateLimit, userRateLimitKey } from "@/src/lib/rate-limit";
 import {
   notifyCommentApproved,
   notifyCommentRejected,
@@ -31,7 +36,9 @@ const ACTION_STATUS: Record<
   spam: CommentStatus.SPAM,
 };
 
-const failure = (error: "invalid_input" | "generic"): ModerateCommentsResult => ({
+const failure = (
+  error: "invalid_input" | "rate_limited" | "generic",
+): ModerateCommentsResult => ({
   ok: false,
   error,
 });
@@ -45,6 +52,13 @@ export async function moderateComments(
 ): Promise<ModerateCommentsResult> {
   // Guests and users without comment:moderate are stopped before any input read.
   const session = await requirePermission({ comment: ["moderate"] });
+
+  // One bulk call counts as one request, whatever the number of ids.
+  const rateLimit = await checkRateLimit(
+    userRateLimitKey(RATE_LIMIT_ACTIONS.privileged, session.user.id),
+    RATE_LIMITS.privileged,
+  );
+  if (!rateLimit.ok) return failure("rate_limited");
 
   const parsed = moderateCommentsInputSchema.safeParse(input);
   if (!parsed.success) return failure("invalid_input");
