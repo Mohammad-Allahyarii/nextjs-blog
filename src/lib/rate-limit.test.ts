@@ -2,35 +2,39 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { RateLimitInput } from "@/src/lib/rate-limit";
-import { checkRateLimit } from "@/src/lib/rate-limit";
+import type { RateLimitPolicy } from "@/src/lib/rate-limit";
+import {
+  checkRateLimit,
+  ipRateLimitKey,
+  userRateLimitKey,
+} from "@/src/lib/rate-limit";
 
-const { queryRawMock } = vi.hoisted(() => ({
+const { queryRawMock, executeRawMock } = vi.hoisted(() => ({
   queryRawMock:
+    vi.fn<
+      (query: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>
+    >(),
+  executeRawMock:
     vi.fn<
       (query: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>
     >(),
 }));
 
-vi.mock("@/src/lib/db", () => ({ db: { $queryRaw: queryRawMock } }));
+vi.mock("@/src/lib/db", () => ({
+  db: { $queryRaw: queryRawMock, $executeRaw: executeRawMock },
+}));
 
 // The marker package throws outside the react-server condition, which the test
 // environment does not use.
 vi.mock("server-only", () => ({}));
 
 const NOW_MS = 1_000_000_000_000;
+const WINDOW_MS = 10 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const POLICY: RateLimitPolicy = { limit: 5, windowMs: WINDOW_MS };
+const KEY = "post:create:user_1";
 
-const VALID_INPUT: RateLimitInput = {
-  action: "create-post",
-  subject: "user_1",
-  limit: 5,
-  windowSeconds: 600,
-};
-
-function resolveRow(row: {
-  count: number;
-  lastRequest: number | bigint;
-}): void {
+function resolveRow(row: { count: number | bigint; resetAt: Date | string }) {
   queryRawMock.mockResolvedValue([row]);
 }
 
@@ -47,7 +51,13 @@ function lastQueryValues(): unknown[] {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW_MS);
+
   queryRawMock.mockReset();
+  executeRawMock.mockReset();
+  executeRawMock.mockResolvedValue([]);
+
+  // Cleanup runs on a small share of calls; keep it off unless a test wants it.
+  vi.spyOn(Math, "random").mockReturnValue(0.5);
 });
 
 afterEach(() => {
@@ -56,114 +66,159 @@ afterEach(() => {
 });
 
 describe("checkRateLimit", () => {
-  it("allows a request while the count is below the limit", async () => {
-    resolveRow({ count: 1, lastRequest: BigInt(NOW_MS) });
+  it("allows a request under the limit", async () => {
+    resolveRow({ count: 1, resetAt: new Date(NOW_MS + WINDOW_MS) });
 
-    await expect(checkRateLimit(VALID_INPUT)).resolves.toEqual({
-      allowed: true,
+    await expect(checkRateLimit(KEY, POLICY)).resolves.toEqual({
+      ok: true,
+      retryAfterMs: 0,
     });
   });
 
-  it("allows exactly the limit and denies the next request", async () => {
-    resolveRow({ count: VALID_INPUT.limit, lastRequest: NOW_MS });
+  it("allows exactly the limit and denies the request after it", async () => {
+    resolveRow({ count: POLICY.limit, resetAt: new Date(NOW_MS + WINDOW_MS) });
 
-    await expect(checkRateLimit(VALID_INPUT)).resolves.toEqual({
-      allowed: true,
+    await expect(checkRateLimit(KEY, POLICY)).resolves.toEqual({
+      ok: true,
+      retryAfterMs: 0,
     });
 
-    resolveRow({ count: VALID_INPUT.limit + 1, lastRequest: NOW_MS });
+    resolveRow({
+      count: POLICY.limit + 1,
+      resetAt: new Date(NOW_MS + WINDOW_MS),
+    });
 
-    const denied = await checkRateLimit(VALID_INPUT);
-
-    expect(denied.allowed).toBe(false);
-  });
-
-  it("reports the seconds left in the window when denied", async () => {
-    resolveRow({ count: 6, lastRequest: BigInt(NOW_MS - 100_000) });
-
-    await expect(checkRateLimit(VALID_INPUT)).resolves.toEqual({
-      allowed: false,
-      retryAfterSeconds: 500,
+    await expect(checkRateLimit(KEY, POLICY)).resolves.toEqual({
+      ok: false,
+      retryAfterMs: WINDOW_MS,
     });
   });
 
-  it("never reports a retry window below one second", async () => {
-    resolveRow({ count: 6, lastRequest: BigInt(NOW_MS - 700_000) });
+  it("reads a bigint count and a string reset date", async () => {
+    resolveRow({
+      count: BigInt(POLICY.limit + 1),
+      resetAt: new Date(NOW_MS + 1_000).toISOString(),
+    });
 
-    await expect(checkRateLimit(VALID_INPUT)).resolves.toEqual({
-      allowed: false,
-      retryAfterSeconds: 1,
+    await expect(checkRateLimit(KEY, POLICY)).resolves.toEqual({
+      ok: false,
+      retryAfterMs: 1_000,
     });
   });
 
-  it("builds the key from the app prefix, the action and the subject", async () => {
-    resolveRow({ count: 1, lastRequest: NOW_MS });
+  it("never reports a negative retry window", async () => {
+    resolveRow({ count: 6, resetAt: new Date(NOW_MS - 5_000) });
 
-    await checkRateLimit({
-      action: "create-comment",
-      subject: "user_42",
-      limit: 30,
-      windowSeconds: 60,
+    await expect(checkRateLimit(KEY, POLICY)).resolves.toEqual({
+      ok: false,
+      retryAfterMs: 0,
     });
-
-    const [key] = lastQueryValues();
-
-    expect(key).toBe("app:create-comment:user_42");
   });
 
-  it("passes the window bounds to the query as bigints", async () => {
-    resolveRow({ count: 1, lastRequest: NOW_MS });
+  it("passes the key and the window bounds to one statement", async () => {
+    resolveRow({ count: 1, resetAt: new Date(NOW_MS + WINDOW_MS) });
 
-    await checkRateLimit({ ...VALID_INPUT, windowSeconds: 60 });
+    await checkRateLimit(KEY, POLICY);
 
-    const timeValues = lastQueryValues().slice(1);
+    const values = lastQueryValues();
 
-    expect(timeValues.length).toBeGreaterThan(0);
-    expect(timeValues.every((value) => typeof value === "bigint")).toBe(true);
-    expect(timeValues).toContain(BigInt(NOW_MS));
-    expect(timeValues).toContain(BigInt(NOW_MS - 60_000));
+    expect(values[0]).toBe(KEY);
+    expect(values).toContainEqual(new Date(NOW_MS));
+    expect(values).toContainEqual(new Date(NOW_MS + WINDOW_MS));
   });
 
-  it("denies the request and logs once when the query fails", async () => {
+  it("fails open and logs once when the query fails", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     queryRawMock.mockRejectedValue(new Error("connection lost"));
 
-    await expect(checkRateLimit(VALID_INPUT)).resolves.toEqual({
-      allowed: false,
-      retryAfterSeconds: 60,
+    await expect(checkRateLimit(KEY, POLICY)).resolves.toEqual({
+      ok: true,
+      retryAfterMs: 0,
     });
     expect(errorSpy).toHaveBeenCalledTimes(1);
   });
 
-  it("denies the request and logs once when no row comes back", async () => {
+  it("fails open and logs once when no row comes back", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     queryRawMock.mockResolvedValue([]);
 
-    await expect(checkRateLimit(VALID_INPUT)).resolves.toEqual({
-      allowed: false,
-      retryAfterSeconds: 60,
+    await expect(checkRateLimit(KEY, POLICY)).resolves.toEqual({
+      ok: true,
+      retryAfterMs: 0,
     });
     expect(errorSpy).toHaveBeenCalledTimes(1);
   });
+});
 
-  it("throws on invalid arguments without querying the database", async () => {
-    const invalidInputs: RateLimitInput[] = [
-      { ...VALID_INPUT, action: "Create-Post" },
-      { ...VALID_INPUT, action: "create:post" },
-      { ...VALID_INPUT, subject: "" },
-      { ...VALID_INPUT, subject: "user:1" },
-      { ...VALID_INPUT, limit: 0 },
-      { ...VALID_INPUT, limit: 1.5 },
-      { ...VALID_INPUT, windowSeconds: -1 },
-    ];
+describe("row cleanup", () => {
+  it("deletes the rows older than a day on a small share of calls", async () => {
+    vi.mocked(Math.random).mockReturnValue(0);
+    resolveRow({ count: 1, resetAt: new Date(NOW_MS + WINDOW_MS) });
 
-    for (const input of invalidInputs) {
-      await expect(checkRateLimit(input)).rejects.toThrow();
+    await checkRateLimit(KEY, POLICY);
+
+    expect(executeRawMock).toHaveBeenCalledTimes(1);
+
+    const [, cutoff] = executeRawMock.mock.calls[0] ?? [];
+
+    expect(cutoff).toEqual(new Date(NOW_MS - DAY_MS));
+  });
+
+  it("deletes nothing on a normal call", async () => {
+    resolveRow({ count: 1, resetAt: new Date(NOW_MS + WINDOW_MS) });
+
+    await checkRateLimit(KEY, POLICY);
+
+    expect(executeRawMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("rate limit keys", () => {
+  it("builds a key per user", () => {
+    expect(userRateLimitKey("post:create", "user_42")).toBe(
+      "post:create:user_42",
+    );
+    expect(userRateLimitKey("comment:create", "user_42")).toBe(
+      "comment:create:user_42",
+    );
+  });
+
+  it("builds an address key under the ip subject", () => {
+    expect(ipRateLimitKey("comments:page", "203.0.113.7")).toBe(
+      "comments:page:ip:203.0.113.7",
+    );
+  });
+});
+
+describe("invalid arguments", () => {
+  const invalidInputs: [string, RateLimitPolicy][] = [
+    ["", POLICY],
+    ["post-create", POLICY],
+    ["Post:create:user_1", POLICY],
+    ["post:create:user 1", POLICY],
+    [KEY, { ...POLICY, limit: 0 }],
+    [KEY, { ...POLICY, limit: 1.5 }],
+    [KEY, { ...POLICY, windowMs: 0 }],
+    [KEY, { ...POLICY, windowMs: -1 }],
+  ];
+
+  it.each(invalidInputs)(
+    "throws for %s without querying the database",
+    async (key, policy) => {
+      await expect(checkRateLimit(key, policy)).rejects.toThrow();
+    },
+  );
+
+  it("never queries the database for an invalid call", async () => {
+    for (const [key, policy] of invalidInputs) {
+      await expect(checkRateLimit(key, policy)).rejects.toThrow();
     }
 
     expect(queryRawMock).not.toHaveBeenCalled();
   });
+});
 
+describe("source safety", () => {
   it("never builds SQL with raw or unsafe helpers", () => {
     const sourcePath = fileURLToPath(
       new URL("./rate-limit.ts", import.meta.url),

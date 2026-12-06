@@ -1,6 +1,30 @@
 import type { RateLimitPolicy } from "@/src/lib/rate-limit";
 
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
+
+/** One Persian message for every rejected request, whatever the action. */
+export const RATE_LIMITED_MESSAGE =
+  "تعداد درخواست‌ها زیاد است. کمی بعد دوباره تلاش کنید.";
+
+/** Keys are action names; the limiter adds the user id or the address. */
+export const RATE_LIMIT_ACTIONS = {
+  postCreate: "post:create",
+  postUpdate: "post:update",
+  uploadSign: "upload:sign",
+  commentCreate: "comment:create",
+  privileged: "admin",
+  commentsPage: "comments:page",
+} as const;
+
 export const RATE_LIMITS = {
-  imageUploadSignature: { limit: 20, windowSeconds: 600 },
-  postWrite: { limit: 30, windowSeconds: 600 },
+  postCreate: { limit: 10, windowMs: HOUR_MS },
+  postUpdate: { limit: 60, windowMs: HOUR_MS },
+  uploadSign: { limit: 30, windowMs: HOUR_MS },
+  // The comment limit that was already enforced: 5 comments per 10 minutes.
+  commentCreate: { limit: 5, windowMs: 10 * MINUTE_MS },
+  // Ban, role, session, review, comment moderation, taxonomy and settings.
+  // One bulk call counts as one request.
+  privileged: { limit: 60, windowMs: MINUTE_MS },
+  commentsPage: { limit: 60, windowMs: MINUTE_MS },
 } as const satisfies Record<string, RateLimitPolicy>;

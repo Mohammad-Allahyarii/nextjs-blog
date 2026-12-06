@@ -8,7 +8,10 @@ import { BANNED_USER_MESSAGE } from "@/src/lib/constants/ban.constants";
 import { invalidatePostCaches } from "@/src/lib/cache/invalidate";
 import { POST_MESSAGES } from "@/src/lib/constants/post-messages.constants";
 import { SLUG_GENERATION_ATTEMPTS } from "@/src/lib/constants/post.constants";
-import { RATE_LIMITS } from "@/src/lib/constants/rate-limit.constants";
+import {
+  RATE_LIMIT_ACTIONS,
+  RATE_LIMITS,
+} from "@/src/lib/constants/rate-limit.constants";
 import {
   hasPermission,
   requireActiveUser,
@@ -30,7 +33,7 @@ import {
   type AuthorTargetStatus,
   type PostSaveIntent,
 } from "@/src/lib/post-status";
-import { checkRateLimit } from "@/src/lib/rate-limit";
+import { checkRateLimit, userRateLimitKey } from "@/src/lib/rate-limit";
 import type {
   PostActionState,
   PostDeleteState,
@@ -53,7 +56,6 @@ import {
 } from "@/src/lib/validations/post.schema";
 
 const POSTS_PATH = "/dashboard/posts";
-const RATE_LIMIT_ACTION = "post-write";
 
 type PublishContext = { canPublish: boolean; requireApproval: boolean };
 
@@ -139,12 +141,11 @@ export async function createPostAction(
   const activeUser = await requireActiveUser(userId);
   if (!activeUser.ok) return errorState(BANNED_USER_MESSAGE);
 
-  const rateLimit = await checkRateLimit({
-    action: RATE_LIMIT_ACTION,
-    subject: userId,
-    ...RATE_LIMITS.postWrite,
-  });
-  if (!rateLimit.allowed) {
+  const rateLimit = await checkRateLimit(
+    userRateLimitKey(RATE_LIMIT_ACTIONS.postCreate, userId),
+    RATE_LIMITS.postCreate,
+  );
+  if (!rateLimit.ok) {
     return errorState(POST_MESSAGES.rateLimited);
   }
 
@@ -246,12 +247,11 @@ export async function updatePostAction(
   const activeUser = await requireActiveUser(userId);
   if (!activeUser.ok) return errorState(BANNED_USER_MESSAGE);
 
-  const rateLimit = await checkRateLimit({
-    action: RATE_LIMIT_ACTION,
-    subject: userId,
-    ...RATE_LIMITS.postWrite,
-  });
-  if (!rateLimit.allowed) {
+  const rateLimit = await checkRateLimit(
+    userRateLimitKey(RATE_LIMIT_ACTIONS.postUpdate, userId),
+    RATE_LIMITS.postUpdate,
+  );
+  if (!rateLimit.ok) {
     return errorState(POST_MESSAGES.rateLimited);
   }
 
@@ -371,12 +371,11 @@ export async function deletePostAction(
     return { status: "error", message: BANNED_USER_MESSAGE };
   }
 
-  const rateLimit = await checkRateLimit({
-    action: RATE_LIMIT_ACTION,
-    subject: userId,
-    ...RATE_LIMITS.postWrite,
-  });
-  if (!rateLimit.allowed) {
+  const rateLimit = await checkRateLimit(
+    userRateLimitKey(RATE_LIMIT_ACTIONS.postUpdate, userId),
+    RATE_LIMITS.postUpdate,
+  );
+  if (!rateLimit.ok) {
     return { status: "error", message: POST_MESSAGES.rateLimited };
   }
 

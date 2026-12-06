@@ -2,7 +2,10 @@
 
 import { CommentStatus } from "@/src/generated/prisma/enums";
 import { invalidatePendingComments } from "@/src/lib/cache/invalidate";
-import { checkCommentRateLimit } from "@/src/lib/comment-rate-limit";
+import {
+  RATE_LIMIT_ACTIONS,
+  RATE_LIMITS,
+} from "@/src/lib/constants/rate-limit.constants";
 import {
   getSession,
   hasPermission,
@@ -16,6 +19,7 @@ import {
   getPublishedPostForComment,
 } from "@/src/lib/db/comments";
 import { getSiteSettings } from "@/src/lib/db/settings";
+import { checkRateLimit, userRateLimitKey } from "@/src/lib/rate-limit";
 import type {
   CommentErrorCode,
   CreateCommentResult,
@@ -60,7 +64,12 @@ export async function createComment(
       return notOk("invalid_parent");
     }
 
-    if (!(await checkCommentRateLimit(userId)).ok) {
+    // The same limit as before: 5 comments per 10 minutes per user.
+    const rateLimit = await checkRateLimit(
+      userRateLimitKey(RATE_LIMIT_ACTIONS.commentCreate, userId),
+      RATE_LIMITS.commentCreate,
+    );
+    if (!rateLimit.ok) {
       return notOk("rate_limited");
     }
 

@@ -1,8 +1,10 @@
+import { RATE_LIMITED_MESSAGE } from "@/src/lib/constants/rate-limit.constants";
+
 export const POST_MESSAGES = {
   invalidInput: "اطلاعات واردشده معتبر نیست. لطفاً فرم را بررسی کنید.",
   genericError: "ذخیره‌ی مقاله انجام نشد. لطفاً دوباره تلاش کنید.",
   deleteGenericError: "حذف مقاله انجام نشد. لطفاً دوباره تلاش کنید.",
-  rateLimited: "تعداد درخواست‌ها زیاد است. لطفاً چند دقیقه بعد دوباره تلاش کنید.",
+  rateLimited: RATE_LIMITED_MESSAGE,
   slugTaken: "این آدرس قبلاً استفاده شده است.",
   slugLocked: "پس از انتشار، آدرس مقاله قابل تغییر نیست.",
   categoryInvalid: "دسته‌بندی انتخاب‌شده معتبر نیست.",

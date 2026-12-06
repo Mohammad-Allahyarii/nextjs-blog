@@ -18,9 +18,7 @@ import type {
   PostFieldErrors,
 } from "@/src/lib/types/post.types";
 
-type RateLimitResult =
-  | { allowed: true }
-  | { allowed: false; retryAfterSeconds: number };
+type RateLimitResult = { ok: boolean; retryAfterMs: number };
 
 type CreateArgs = { data: Record<string, unknown>; select?: unknown };
 type UpdateArgs = {
@@ -83,6 +81,7 @@ vi.mock("@/src/lib/dal", () => ({
 
 vi.mock("@/src/lib/rate-limit", () => ({
   checkRateLimit: checkRateLimitMock,
+  userRateLimitKey: (action: string, userId: string) => `${action}:${userId}`,
 }));
 
 vi.mock("@/src/lib/audit", () => ({ logAudit: logAuditMock }));
@@ -208,7 +207,7 @@ beforeEach(() => {
   requirePermissionMock.mockResolvedValue({ user: { id: USER_ID } });
   requireActiveUserMock.mockResolvedValue({ ok: true });
   hasPermissionMock.mockResolvedValue(false);
-  checkRateLimitMock.mockResolvedValue({ allowed: true });
+  checkRateLimitMock.mockResolvedValue({ ok: true, retryAfterMs: 0 });
   logAuditMock.mockResolvedValue(undefined);
   postCreateMock.mockResolvedValue({ id: 42 });
   postUpdateMock.mockResolvedValue(undefined);
@@ -255,10 +254,7 @@ describe("createPostAction", () => {
   });
 
   it("returns the rate-limit message without writing", async () => {
-    checkRateLimitMock.mockResolvedValue({
-      allowed: false,
-      retryAfterSeconds: 60,
-    });
+    checkRateLimitMock.mockResolvedValue({ ok: false, retryAfterMs: 60_000 });
 
     const result = await createPostAction({ status: "idle" }, postForm());
 
@@ -266,11 +262,10 @@ describe("createPostAction", () => {
       status: "error",
       message: POST_MESSAGES.rateLimited,
     });
-    expect(checkRateLimitMock).toHaveBeenCalledWith({
-      action: "post-write",
-      subject: USER_ID,
-      ...RATE_LIMITS.postWrite,
-    });
+    expect(checkRateLimitMock).toHaveBeenCalledWith(
+      `post:create:${USER_ID}`,
+      RATE_LIMITS.postCreate,
+    );
     expect(postCreateMock).not.toHaveBeenCalled();
   });
 
@@ -613,10 +608,7 @@ describe("updatePostAction", () => {
   });
 
   it("returns the rate-limit message without reading the post", async () => {
-    checkRateLimitMock.mockResolvedValue({
-      allowed: false,
-      retryAfterSeconds: 60,
-    });
+    checkRateLimitMock.mockResolvedValue({ ok: false, retryAfterMs: 60_000 });
 
     const result = await updatePostAction({ status: "idle" }, updateForm());
 
@@ -624,11 +616,10 @@ describe("updatePostAction", () => {
       status: "error",
       message: POST_MESSAGES.rateLimited,
     });
-    expect(checkRateLimitMock).toHaveBeenCalledWith({
-      action: "post-write",
-      subject: USER_ID,
-      ...RATE_LIMITS.postWrite,
-    });
+    expect(checkRateLimitMock).toHaveBeenCalledWith(
+      `post:update:${USER_ID}`,
+      RATE_LIMITS.postUpdate,
+    );
     expect(getOwnPostForEditMock).not.toHaveBeenCalled();
     expect(postUpdateMock).not.toHaveBeenCalled();
   });
@@ -913,10 +904,7 @@ describe("deletePostAction", () => {
   });
 
   it("returns the rate-limit message without reading the post", async () => {
-    checkRateLimitMock.mockResolvedValue({
-      allowed: false,
-      retryAfterSeconds: 60,
-    });
+    checkRateLimitMock.mockResolvedValue({ ok: false, retryAfterMs: 60_000 });
 
     const result = await deletePostAction(
       { status: "idle" },
@@ -927,11 +915,10 @@ describe("deletePostAction", () => {
       status: "error",
       message: POST_MESSAGES.rateLimited,
     });
-    expect(checkRateLimitMock).toHaveBeenCalledWith({
-      action: "post-write",
-      subject: USER_ID,
-      ...RATE_LIMITS.postWrite,
-    });
+    expect(checkRateLimitMock).toHaveBeenCalledWith(
+      `post:update:${USER_ID}`,
+      RATE_LIMITS.postUpdate,
+    );
     expect(getOwnPostForEditMock).not.toHaveBeenCalled();
   });
 
@@ -1137,3 +1124,4 @@ describe("public cache invalidation", () => {
     expect(invalidatePostCachesMock).not.toHaveBeenCalled();
   });
 });
+
