@@ -40,6 +40,10 @@ import type {
   PostFieldErrors,
 } from "@/src/lib/types/post.types";
 import {
+  deletePostImages,
+  deleteReplacedPostImages,
+} from "@/src/lib/utils/cloudinary-cleanup.utils";
+import {
   getCloudinaryCloudName,
   isAllowedImageUrl,
 } from "@/src/lib/utils/cloudinary.utils";
@@ -357,6 +361,12 @@ export async function updatePostAction(
       },
     });
 
+    // Only after the row is saved, so an asset the save kept is never deleted.
+    await deleteReplacedPostImages(
+      { coverImage: current.coverImage, content: current.content },
+      { coverImage: input.coverImage ?? null, content: input.content },
+    );
+
     await logAudit({
       actorId: userId,
       action: "post:update",
@@ -430,6 +440,12 @@ export async function deletePostAction(
     if (result.count === 0) {
       return { status: "error", message: POST_MESSAGES.notFoundOrChanged };
     }
+
+    // Only after the row is gone, and never inside the delete itself.
+    await deletePostImages({
+      coverImage: current.coverImage,
+      content: current.content,
+    });
 
     await logAudit({
       actorId: userId,

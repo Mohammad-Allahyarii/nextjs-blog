@@ -71,6 +71,12 @@ const {
 
 vi.mock("next/cache", () => ({ revalidatePath: revalidatePathMock }));
 
+// Asset cleanup is Cloudinary housekeeping, covered by its own unit test.
+vi.mock("@/src/lib/utils/cloudinary-cleanup.utils", () => ({
+  deletePostImages: vi.fn(),
+  deleteReplacedPostImages: vi.fn(),
+}));
+
 vi.mock("@/src/lib/cache/invalidate", () => ({
   invalidatePostCaches: invalidatePostCachesMock,
 }));
