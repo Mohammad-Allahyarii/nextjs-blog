@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense, cache } from "react";
 import { getCachedPendingCommentsCount } from "@/src/lib/cache/pending-comments.cache";
 import { getCachedPendingPostsCount } from "@/src/lib/cache/pending-posts.cache";
@@ -25,6 +26,12 @@ import SkipLink from "@/src/components/dashboard/layout/skip-link";
 import NotificationBell from "@/src/components/dashboard/notifications/notification-bell";
 import MotionProvider from "@/src/components/ui/motion-provider";
 import Skeleton from "@/src/components/ui/skeleton";
+
+// The signed-in area covers /dashboard and /dashboard/admin, and none of it
+// should ever appear in a search result.
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 // The session read below cannot be part of a static shell, so this segment
 // keeps blocking on the server instead of opting into instant navigation.

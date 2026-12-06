@@ -6,6 +6,7 @@ import { getAuthErrorMessage } from "@/src/lib/constants/auth-error.constants";
 export const metadata: Metadata = {
   title: "ورود به حساب کاربری",
   description: "ورود به حساب کاربری برای نوشتن و ثبت دیدگاه",
+  robots: { index: false, follow: false },
 };
 
 type AuthPageProps = {
