@@ -16,9 +16,15 @@ import { authClient } from "@/src/lib/auth-client";
 type AuthFlowProps = {
   onGoogleSignIn?: () => void;
   onResend?: () => void;
+  /** Whichever error the URL carried, already mapped to a safe message. */
+  errorMessage?: string | null;
 };
 
-export default function AuthFlow({ onGoogleSignIn, onResend }: AuthFlowProps) {
+export default function AuthFlow({
+  onGoogleSignIn,
+  onResend,
+  errorMessage,
+}: AuthFlowProps) {
   const [emailState, submitEmail, isEmailPending] = useActionState(
     requestOtpAction,
     initialAuthFormState,
@@ -46,7 +52,7 @@ export default function AuthFlow({ onGoogleSignIn, onResend }: AuthFlowProps) {
     emailState.status === "success" && emailState !== dismissedEmailState
       ? "otp"
       : "email";
-  const message = step === "otp" ? otpState.message : emailState.message;
+  const message = (step === "otp" ? otpState.message : emailState.message) ?? errorMessage;
 
   function handleBack() {
     setCode("");
@@ -65,6 +71,8 @@ export default function AuthFlow({ onGoogleSignIn, onResend }: AuthFlowProps) {
       provider: "google",
       callbackURL: "/dashboard",
       newUserCallbackURL: "/dashboard",
+      // A failed callback (a banned account, for example) comes back here.
+      errorCallbackURL: "/auth",
     });
     if (error) {
       console.error("google Error", error);
