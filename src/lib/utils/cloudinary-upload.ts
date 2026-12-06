@@ -62,6 +62,7 @@ export async function uploadImageToCloudinary(
     body.set("signature", signature.signature);
     body.set("folder", signature.folder);
     body.set("allowed_formats", signature.allowedFormats);
+    body.set("transformation", signature.transformation);
 
     const response = await fetch(signature.uploadUrl, { method: "POST", body });
     if (!response.ok) {

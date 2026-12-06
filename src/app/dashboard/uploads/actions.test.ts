@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createImageUploadSignatureAction } from "@/src/app/dashboard/uploads/actions";
 import type { CloudinaryConfig } from "@/src/lib/cloudinary";
 import { BANNED_USER_MESSAGE } from "@/src/lib/constants/ban.constants";
+import { IMAGE_INCOMING_TRANSFORMATION } from "@/src/lib/constants/image-upload.constants";
 import { RATE_LIMITED_MESSAGE } from "@/src/lib/constants/rate-limit.constants";
 
 type RateLimitResult = { ok: boolean; retryAfterMs: number };
@@ -136,7 +137,7 @@ describe("createImageUploadSignatureAction", () => {
       throw new Error("expected a signature result");
     }
 
-    const canonical = `allowed_formats=jpg,jpeg,png,webp,gif,avif&folder=blog/${USER_ID}&timestamp=${TIMESTAMP}`;
+    const canonical = `allowed_formats=jpg,jpeg,png,webp,gif,avif&folder=blog/${USER_ID}&timestamp=${TIMESTAMP}&transformation=${IMAGE_INCOMING_TRANSFORMATION}`;
     const expectedSignature = createHash("sha1")
       .update(`${canonical}${API_SECRET}`)
       .digest("hex");
@@ -149,6 +150,7 @@ describe("createImageUploadSignatureAction", () => {
       signature: expectedSignature,
       folder: `blog/${USER_ID}`,
       allowedFormats: "jpg,jpeg,png,webp,gif,avif",
+      transformation: IMAGE_INCOMING_TRANSFORMATION,
     });
     expect(JSON.stringify(result)).not.toContain(API_SECRET);
   });

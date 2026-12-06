@@ -4,6 +4,7 @@ import { getCloudinaryConfig, signCloudinaryParams } from "@/src/lib/cloudinary"
 import {
   CLOUDINARY_UPLOAD_HOST,
   IMAGE_ALLOWED_FORMATS,
+  IMAGE_INCOMING_TRANSFORMATION,
   IMAGE_UPLOAD_FOLDER_ROOT,
 } from "@/src/lib/constants/image-upload.constants";
 import {
@@ -53,8 +54,15 @@ export async function createImageUploadSignatureAction(): Promise<ImageUploadSig
     const allowedFormats = IMAGE_ALLOWED_FORMATS.join(",");
     const timestamp = Math.floor(Date.now() / 1000);
 
+    // folder, allowed_formats and the incoming transformation are signed, so
+    // the browser cannot upload somewhere else, with another format or bigger.
     const signature = signCloudinaryParams(
-      { allowed_formats: allowedFormats, folder, timestamp },
+      {
+        allowed_formats: allowedFormats,
+        folder,
+        timestamp,
+        transformation: IMAGE_INCOMING_TRANSFORMATION,
+      },
       config.apiSecret,
     );
 
@@ -68,6 +76,7 @@ export async function createImageUploadSignatureAction(): Promise<ImageUploadSig
         signature,
         folder,
         allowedFormats,
+        transformation: IMAGE_INCOMING_TRANSFORMATION,
       },
     };
   } catch {

@@ -9,6 +9,10 @@ export const IMAGE_ALLOWED_MIME_TYPES = [
 export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const IMAGE_UPLOAD_FOLDER_ROOT = "blog";
 
+// Incoming transformation signed with every upload, so the browser can neither
+// drop it nor send a bigger image. Only downscales and keeps the aspect ratio.
+export const IMAGE_INCOMING_TRANSFORMATION = "c_limit,w_2400,h_2400";
+
 export const CLOUDINARY_DELIVERY_HOST = "res.cloudinary.com";
 export const CLOUDINARY_UPLOAD_HOST = "api.cloudinary.com";
 

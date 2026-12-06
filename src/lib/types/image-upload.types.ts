@@ -6,6 +6,8 @@ export type ImageUploadSignature = {
   signature: string;
   folder: string;
   allowedFormats: string;
+  // Incoming transformation; signed server-side, so the browser cannot change it.
+  transformation: string;
 };
 
 export type ImageUploadSignatureResult =

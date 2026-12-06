@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CLOUDINARY_UPLOAD_HOST,
   IMAGE_ALLOWED_MIME_TYPES,
+  IMAGE_INCOMING_TRANSFORMATION,
   IMAGE_MAX_BYTES,
 } from "@/src/lib/constants/image-upload.constants";
 import type { ImageUploadSignature } from "@/src/lib/types/image-upload.types";
@@ -27,6 +28,7 @@ const SIGNATURE: ImageUploadSignature = {
   signature: "a".repeat(40),
   folder: "blog/user1",
   allowedFormats: "jpg,jpeg,png,webp,gif,avif",
+  transformation: IMAGE_INCOMING_TRANSFORMATION,
 };
 
 const INVALID_FILE = { ok: false, message: IMAGE_FILE_INVALID_MESSAGE };
@@ -151,7 +153,7 @@ describe("uploadImageToCloudinary", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("sends exactly the six signed fields and never the secret", async () => {
+  it("sends exactly the seven signed fields and never the secret", async () => {
     fetchMock.mockResolvedValue(jsonResponse({ secure_url: SECURE_URL }));
 
     await uploadImageToCloudinary(imageFile("image/png"), SIGNATURE);
@@ -169,10 +171,12 @@ describe("uploadImageToCloudinary", () => {
       "folder",
       "signature",
       "timestamp",
+      "transformation",
     ]);
     expect(body.get("timestamp")).toBe(String(SIGNATURE.timestamp));
     expect(body.get("folder")).toBe(SIGNATURE.folder);
     expect(body.get("allowed_formats")).toBe(SIGNATURE.allowedFormats);
+    expect(body.get("transformation")).toBe(SIGNATURE.transformation);
 
     for (const [name, value] of body.entries()) {
       expect(name.includes(SECRET_FRAGMENT), name).toBe(false);
