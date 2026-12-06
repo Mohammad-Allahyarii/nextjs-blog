@@ -98,11 +98,11 @@ describe("getContentSecurityPolicyHeaderName", () => {
 describe("buildSecurityHeaders", () => {
   const production = buildSecurityHeaders({
     isProduction: true,
-    reportOnly: true,
+    reportOnly: CSP_REPORT_ONLY,
   });
   const development = buildSecurityHeaders({
     isProduction: false,
-    reportOnly: true,
+    reportOnly: CSP_REPORT_ONLY,
   });
 
   it("sends the static headers in both environments", () => {

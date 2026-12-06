@@ -3,7 +3,7 @@
 // free of runtime dependencies and of anything that reads the request.
 
 /** Flip to false only once the policy has been tested in a browser. */
-export const CSP_REPORT_ONLY = true;
+export const CSP_REPORT_ONLY = false;
 
 export const CSP_REPORT_ONLY_HEADER = "Content-Security-Policy-Report-Only";
 export const CSP_ENFORCED_HEADER = "Content-Security-Policy";
