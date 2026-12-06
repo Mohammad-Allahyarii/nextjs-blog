@@ -103,7 +103,6 @@ const BOTTOM_NAV_HREFS = [
   "/dashboard/posts",
   "/dashboard/posts/new",
   "/dashboard/comments",
-  "/dashboard/admin/curation",
 ];
 
 function pickBottomNavItems(groups: NavGroup[]): NavItem[] {
