@@ -112,6 +112,27 @@ export async function listPublishedPosts(input: {
   return { items, total, page, pageCount };
 }
 
+// The sitemap needs every published slug, which the paginated list never returns.
+const publicPostSitemapSelect = {
+  slug: true,
+  updatedAt: true,
+} satisfies Prisma.PostSelect;
+
+export type PublicPostSitemapItem = {
+  slug: string;
+  updatedAt: Date;
+};
+
+export async function listPublishedPostSlugs(): Promise<
+  PublicPostSitemapItem[]
+> {
+  return db.post.findMany({
+    where: publishedPostWhere,
+    orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+    select: publicPostSitemapSelect,
+  });
+}
+
 export async function getPublishedPostBySlug(
   slug: string,
 ): Promise<PublicPostDetail | null> {
