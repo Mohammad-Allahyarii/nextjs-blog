@@ -53,4 +53,4 @@ export type CreateCommentResult =
 
 export type LoadCommentsResult =
   | { ok: true; comments: CommentNodeDto[]; nextCursor: number | null }
-  | { ok: false; error: "validation" | "not_found" | "generic" };
+  | { ok: false; error: "validation" | "not_found" | "rate_limited" | "generic" };

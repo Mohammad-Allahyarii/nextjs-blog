@@ -13,6 +13,7 @@ const {
   getPostCommentsMock,
   createCommentRowMock,
   checkRateLimitMock,
+  getClientIpMock,
   getSiteSettingsMock,
   invalidatePendingCommentsMock,
 } = vi.hoisted(() => ({
@@ -31,6 +32,7 @@ const {
   createCommentRowMock: vi.fn<(input: unknown) => Promise<void>>(),
   checkRateLimitMock:
     vi.fn<(key: string, policy: unknown) => Promise<RateLimitResult>>(),
+  getClientIpMock: vi.fn<() => Promise<string | null>>(),
   getSiteSettingsMock:
     vi.fn<() => Promise<{ requireCommentApproval: boolean }>>(),
   invalidatePendingCommentsMock: vi.fn<() => void>(),
@@ -62,15 +64,20 @@ vi.mock("@/src/lib/rate-limit", () => ({
   ipRateLimitKey: (action: string, ip: string) => `${action}:ip:${ip}`,
 }));
 
+vi.mock("@/src/lib/utils/request-ip", () => ({
+  getClientIp: getClientIpMock,
+}));
+
 vi.mock("@/src/lib/cache/invalidate", () => ({
   invalidatePendingComments: invalidatePendingCommentsMock,
 }));
 
-import { createComment } from "@/src/app/blog/actions";
+import { createComment, loadMoreComments } from "@/src/app/blog/actions";
 
 const USER_ID = "user_1";
 const POST_ID = 12;
 const BODY = "متن نظر";
+const IP = "203.0.113.7";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -82,6 +89,7 @@ beforeEach(() => {
   getPostCommentsMock.mockResolvedValue({ comments: [], nextCursor: null });
   createCommentRowMock.mockResolvedValue(undefined);
   checkRateLimitMock.mockResolvedValue({ ok: true, retryAfterMs: 0 });
+  getClientIpMock.mockResolvedValue(IP);
   getSiteSettingsMock.mockResolvedValue({ requireCommentApproval: false });
 });
 
@@ -140,3 +148,37 @@ describe("createComment", () => {
   });
 });
 
+describe("loadMoreComments", () => {
+  it("limits the public read by address and returns rate_limited", async () => {
+    checkRateLimitMock.mockResolvedValue({ ok: false, retryAfterMs: 60_000 });
+
+    const result = await loadMoreComments({ postId: POST_ID });
+
+    expect(result).toEqual({ ok: false, error: "rate_limited" });
+    expect(checkRateLimitMock).toHaveBeenCalledWith(
+      `comments:page:ip:${IP}`,
+      RATE_LIMITS.commentsPage,
+    );
+    expect(getPostCommentsMock).not.toHaveBeenCalled();
+  });
+
+  it("reads the page when the address is under the limit", async () => {
+    const result = await loadMoreComments({ postId: POST_ID });
+
+    expect(result).toEqual({ ok: true, comments: [], nextCursor: null });
+    expect(getPostCommentsMock).toHaveBeenCalledWith({
+      postId: POST_ID,
+      cursor: null,
+      viewerId: null,
+    });
+  });
+
+  it("does not limit a request that carries no address", async () => {
+    getClientIpMock.mockResolvedValue(null);
+
+    const result = await loadMoreComments({ postId: POST_ID });
+
+    expect(result).toEqual({ ok: true, comments: [], nextCursor: null });
+    expect(checkRateLimitMock).not.toHaveBeenCalled();
+  });
+});

@@ -19,7 +19,8 @@ import {
   getPublishedPostForComment,
 } from "@/src/lib/db/comments";
 import { getSiteSettings } from "@/src/lib/db/settings";
-import { checkRateLimit, userRateLimitKey } from "@/src/lib/rate-limit";
+import { checkRateLimit, ipRateLimitKey, userRateLimitKey } from "@/src/lib/rate-limit";
+import { getClientIp } from "@/src/lib/utils/request-ip";
 import type {
   CommentErrorCode,
   CreateCommentResult,
@@ -111,6 +112,17 @@ export async function loadMoreComments(
   if (!parsed.success) return { ok: false, error: "validation" };
 
   const { postId, cursor } = parsed.data;
+
+  // Keyed by address: this read has no session. Without a forwarded address
+  // there is nothing to count against, so the read is not limited.
+  const ip = await getClientIp();
+  if (ip) {
+    const rateLimit = await checkRateLimit(
+      ipRateLimitKey(RATE_LIMIT_ACTIONS.commentsPage, ip),
+      RATE_LIMITS.commentsPage,
+    );
+    if (!rateLimit.ok) return { ok: false, error: "rate_limited" };
+  }
 
   try {
     if ((await getPublishedPostForComment(postId)) === null) {
