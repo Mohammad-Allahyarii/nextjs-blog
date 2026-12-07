@@ -40,6 +40,7 @@ export default function Avatar({
       )}
     >
       {src ? (
+        /* eslint-disable-next-line @next/next/no-img-element -- avatars render arbitrary remote URLs (Google/Cloudinary), so next/image would need remotePatterns for no benefit. */
         <img
           src={src}
           alt={name}
