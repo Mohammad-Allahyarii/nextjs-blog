@@ -2,8 +2,16 @@
 
 import { CommentStatus } from "@/src/generated/prisma/enums";
 import { invalidatePendingComments } from "@/src/lib/cache/invalidate";
-import { checkCommentRateLimit } from "@/src/lib/comment-rate-limit";
-import { getSession, hasPermission, requirePermission } from "@/src/lib/dal";
+import {
+  RATE_LIMIT_ACTIONS,
+  RATE_LIMITS,
+} from "@/src/lib/constants/rate-limit.constants";
+import {
+  getSession,
+  hasPermission,
+  requireActiveUser,
+  requirePermission,
+} from "@/src/lib/dal";
 import {
   createCommentRow,
   getApprovedReplyParent,
@@ -11,7 +19,8 @@ import {
   getPublishedPostForComment,
 } from "@/src/lib/db/comments";
 import { getSiteSettings } from "@/src/lib/db/settings";
-import { isUserEffectivelyBanned } from "@/src/lib/db/users";
+import { checkRateLimit, ipRateLimitKey, userRateLimitKey } from "@/src/lib/rate-limit";
+import { getClientIp } from "@/src/lib/utils/request-ip";
 import type {
   CommentErrorCode,
   CreateCommentResult,
@@ -36,7 +45,7 @@ export async function createComment(
   const userId = session.user.id;
 
   try {
-    if (await isUserEffectivelyBanned(userId)) return notOk("banned");
+    if (!(await requireActiveUser(userId)).ok) return notOk("banned");
 
     const parsed = createCommentInputSchema.safeParse(input);
     if (!parsed.success) return notOk("validation");
@@ -56,7 +65,12 @@ export async function createComment(
       return notOk("invalid_parent");
     }
 
-    if (!(await checkCommentRateLimit(userId)).ok) {
+    // The same limit as before: 5 comments per 10 minutes per user.
+    const rateLimit = await checkRateLimit(
+      userRateLimitKey(RATE_LIMIT_ACTIONS.commentCreate, userId),
+      RATE_LIMITS.commentCreate,
+    );
+    if (!rateLimit.ok) {
       return notOk("rate_limited");
     }
 
@@ -98,6 +112,17 @@ export async function loadMoreComments(
   if (!parsed.success) return { ok: false, error: "validation" };
 
   const { postId, cursor } = parsed.data;
+
+  // Keyed by address: this read has no session. Without a forwarded address
+  // there is nothing to count against, so the read is not limited.
+  const ip = await getClientIp();
+  if (ip) {
+    const rateLimit = await checkRateLimit(
+      ipRateLimitKey(RATE_LIMIT_ACTIONS.commentsPage, ip),
+      RATE_LIMITS.commentsPage,
+    );
+    if (!rateLimit.ok) return { ok: false, error: "rate_limited" };
+  }
 
   try {
     if ((await getPublishedPostForComment(postId)) === null) {

@@ -10,12 +10,21 @@ import PostHeroImage from "@/src/components/blog/post-hero-image";
 import PostMeta from "@/src/components/blog/post-meta";
 import { ButtonLink } from "@/src/components/common/Button";
 import PostContent from "@/src/components/common/post-content";
-import { BLOG_PATH } from "@/src/lib/constants/blog-routes.constants";
+import {
+  BLOG_PATH,
+  getBlogPostPath,
+} from "@/src/lib/constants/blog-routes.constants";
+import { SITE_NAME } from "@/src/lib/constants/site.constants";
 import { getCachedPublishedPost } from "@/src/lib/cache/public-posts.cache";
 import {
   buildCoverImageUrl,
   getCloudinaryCloudName,
 } from "@/src/lib/utils/cloudinary.utils";
+import { serializeJsonLd } from "@/src/lib/utils/json-ld.utils";
+import {
+  buildArticleJsonLd,
+  buildMetaDescription,
+} from "@/src/lib/utils/seo.utils";
 import { publicPostSlugSchema } from "@/src/lib/validations/public-post.schema";
 
 type BlogPostPageProps = {
@@ -43,9 +52,29 @@ async function BlogPostContent({ params }: BlogPostPageProps) {
   if (!post) notFound();
 
   const cloudName = getCloudinaryCloudName();
+  const description = buildMetaDescription(post.excerpt, post.title);
+  const heroImage =
+    post.coverImage !== null && cloudName !== undefined
+      ? buildCoverImageUrl(post.coverImage, cloudName, "hero")
+      : null;
+  const jsonLd = buildArticleJsonLd({
+    title: post.title,
+    description,
+    slug: post.slug,
+    authorName: post.authorName,
+    publishedAt: post.publishedAt,
+    updatedAt: post.updatedAt,
+    imageUrl: heroImage,
+  });
 
   return (
     <div className="flex flex-col gap-grid">
+      {/* The one raw block allowed: JSON-LD is data for a crawler, and
+          serializeJsonLd escapes every "<" so the text cannot close it. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+      />
       <ButtonLink
         href={BLOG_PATH}
         variant="ghost"
@@ -114,14 +143,29 @@ export async function generateMetadata({
       ? buildCoverImageUrl(post.coverImage, cloudName, "hero")
       : null;
 
+  const description = buildMetaDescription(post.excerpt, post.title);
+
   return {
     title: post.title,
-    description: post.excerpt ?? undefined,
+    description,
+    alternates: { canonical: getBlogPostPath(post.slug) },
     openGraph: {
-      title: post.title,
-      description: post.excerpt ?? undefined,
       type: "article",
+      locale: "fa_IR",
+      siteName: SITE_NAME,
+      title: post.title,
+      description,
+      url: getBlogPostPath(post.slug),
       publishedTime: post.publishedAt.toISOString(),
+      modifiedTime: post.updatedAt.toISOString(),
+      authors: post.authorName !== null ? [post.authorName] : undefined,
+      tags: post.tags.length > 0 ? post.tags.map((tag) => tag.name) : undefined,
+      ...(heroImage !== null ? { images: [heroImage] } : {}),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: post.title,
+      description,
       ...(heroImage !== null ? { images: [heroImage] } : {}),
     },
   };

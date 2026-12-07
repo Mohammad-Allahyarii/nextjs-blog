@@ -8,7 +8,6 @@ import { filterNavGroups } from "@/src/lib/utils/nav-visibility";
 const AUDIT_LOG_LABEL = "گزارش فعالیت‌ها";
 const OVERVIEW_LABEL = "نمای کلی";
 const REMOVED_HREFS = [
-  "/dashboard/comments",
   "/dashboard/analytics",
   "/dashboard/admin/curation",
 ];

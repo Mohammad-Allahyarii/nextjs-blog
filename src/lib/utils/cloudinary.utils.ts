@@ -8,7 +8,7 @@ import {
 
 const CLOUD_NAME_PATTERN = /^[A-Za-z0-9_-]+$/;
 
-type CloudinaryImageParts = {
+export type CloudinaryImageParts = {
   version: string;
   publicPath: string;
   extension: string;
@@ -26,9 +26,10 @@ export function getCloudinaryCloudName(): string | undefined {
   return cloudName;
 }
 
-// One parser behind both the boolean check and the URL builder, so the two can
-// never disagree about which URLs are ours. Every rejected shape returns null.
-function parseCloudinaryImageUrl(
+// One parser behind the boolean check, the URL builders and the server-side
+// image check on save, so they can never disagree about which URLs are ours.
+// Every rejected shape returns null.
+export function parseCloudinaryImageUrl(
   src: string,
   cloudName: string,
 ): CloudinaryImageParts | null {

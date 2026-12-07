@@ -13,6 +13,9 @@ import { publicPostListParamsSchema } from "@/src/lib/validations/public-post.sc
 export const metadata: Metadata = {
   title: "مقاله‌ها",
   description: "آخرین نوشته‌های منتشرشده.",
+  // The page number is a view of one list, so every page points at the clean
+  // URL and the crawler indexes the canonical list only once.
+  alternates: { canonical: BLOG_PATH },
 };
 
 type BlogPageProps = {

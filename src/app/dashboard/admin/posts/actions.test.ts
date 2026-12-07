@@ -9,6 +9,11 @@ import { PostStatus } from "@/src/generated/prisma/enums";
 import { POST_MESSAGES } from "@/src/lib/constants/post-messages.constants";
 import { POST_REVIEW_MESSAGES } from "@/src/lib/constants/post-review-messages.constants";
 import {
+  RATE_LIMIT_ACTIONS,
+  RATE_LIMITED_MESSAGE,
+  RATE_LIMITS,
+} from "@/src/lib/constants/rate-limit.constants";
+import {
   STAFF_POSTS_PATH,
   getStaffPostPath,
 } from "@/src/lib/constants/staff-post-routes.constants";
@@ -41,6 +46,7 @@ const {
   invalidatePostCachesMock,
   transactionMock,
   notificationCreateMock,
+  checkRateLimitMock,
 } = vi.hoisted(() => ({
   requirePermissionMock: vi.fn<() => Promise<{ user: { id: string } }>>(),
   logAuditMock: vi.fn<(input: unknown) => Promise<void>>(),
@@ -53,6 +59,10 @@ const {
   transactionMock:
     vi.fn<(run: (tx: unknown) => Promise<unknown>) => Promise<unknown>>(),
   notificationCreateMock: vi.fn<(args: unknown) => Promise<unknown>>(),
+  checkRateLimitMock:
+    vi.fn<
+      (key: string, policy: unknown) => Promise<{ ok: boolean; retryAfterMs: number }>
+    >(),
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: revalidatePathMock }));
@@ -61,6 +71,11 @@ vi.mock("@/src/lib/cache/invalidate", () => ({
   invalidatePostCaches: invalidatePostCachesMock,
 }));
 vi.mock("@/src/lib/dal", () => ({ requirePermission: requirePermissionMock }));
+
+vi.mock("@/src/lib/rate-limit", () => ({
+  checkRateLimit: checkRateLimitMock,
+  userRateLimitKey: (action: string, userId: string) => `${action}:${userId}`,
+}));
 vi.mock("@/src/lib/audit", () => ({ logAudit: logAuditMock }));
 vi.mock("@/src/lib/db", () => ({
   db: {
@@ -150,6 +165,7 @@ beforeEach(() => {
     }),
   );
   notificationCreateMock.mockResolvedValue({});
+  checkRateLimitMock.mockResolvedValue({ ok: true, retryAfterMs: 0 });
 });
 
 afterEach(() => {
@@ -596,5 +612,39 @@ describe("public cache invalidation", () => {
 
     expect(consoleError).toHaveBeenCalledTimes(1);
     expect(invalidatePostCachesMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("privileged rate limit", () => {
+  it("returns the shared message without reading the post", async () => {
+    checkRateLimitMock.mockResolvedValue({ ok: false, retryAfterMs: 60_000 });
+
+    const result = await approvePostAction(INITIAL, approveForm());
+
+    expect(result).toEqual({
+      status: "error",
+      message: RATE_LIMITED_MESSAGE,
+    });
+    expect(checkRateLimitMock).toHaveBeenCalledWith(
+      `${RATE_LIMIT_ACTIONS.privileged}:${REVIEWER_ID}`,
+      RATE_LIMITS.privileged,
+    );
+    expect(postFindUniqueMock).not.toHaveBeenCalled();
+    expect(postUpdateManyMock).not.toHaveBeenCalled();
+  });
+
+  it("also stops a take-down on the same limit", async () => {
+    checkRateLimitMock.mockResolvedValue({ ok: false, retryAfterMs: 60_000 });
+
+    const result = await takedownPostAction(
+      INITIAL,
+      reasonForm(POST_ID, REASON),
+    );
+
+    expect(result).toEqual({
+      status: "error",
+      message: RATE_LIMITED_MESSAGE,
+    });
+    expect(postFindUniqueMock).not.toHaveBeenCalled();
   });
 });

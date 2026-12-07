@@ -7,6 +7,11 @@ import { logAudit } from "@/src/lib/audit";
 import { invalidatePostCaches } from "@/src/lib/cache/invalidate";
 import { POST_MESSAGES } from "@/src/lib/constants/post-messages.constants";
 import { POST_REVIEW_MESSAGES } from "@/src/lib/constants/post-review-messages.constants";
+import {
+  RATE_LIMIT_ACTIONS,
+  RATE_LIMITED_MESSAGE,
+  RATE_LIMITS,
+} from "@/src/lib/constants/rate-limit.constants";
 import { POSTS_PATH } from "@/src/lib/constants/post-routes.constants";
 import {
   STAFF_POSTS_PATH,
@@ -15,6 +20,7 @@ import {
 import { requirePermission } from "@/src/lib/dal";
 import { db } from "@/src/lib/db";
 import { buildReviewNotificationData } from "@/src/lib/notification";
+import { checkRateLimit, userRateLimitKey } from "@/src/lib/rate-limit";
 import {
   REVIEW_AUDIT_ACTIONS,
   REVIEW_REQUIRED_STATUS,
@@ -46,6 +52,12 @@ async function runReview(
 ): Promise<PostReviewState> {
   const session = await requirePermission({ post: ["review"] });
   const reviewerId = session.user.id;
+
+  const rateLimit = await checkRateLimit(
+    userRateLimitKey(RATE_LIMIT_ACTIONS.privileged, reviewerId),
+    RATE_LIMITS.privileged,
+  );
+  if (!rateLimit.ok) return failure(RATE_LIMITED_MESSAGE);
 
   let id: number;
   let reason: string | null = null;

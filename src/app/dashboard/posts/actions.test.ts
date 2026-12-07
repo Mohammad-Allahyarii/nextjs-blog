@@ -7,6 +7,7 @@ import {
 } from "@/src/app/dashboard/posts/actions";
 import { Prisma } from "@/src/generated/prisma/client";
 import { PostStatus } from "@/src/generated/prisma/enums";
+import { BANNED_USER_MESSAGE } from "@/src/lib/constants/ban.constants";
 import { POST_MESSAGES } from "@/src/lib/constants/post-messages.constants";
 import { SLUG_GENERATION_ATTEMPTS } from "@/src/lib/constants/post.constants";
 import { RATE_LIMITS } from "@/src/lib/constants/rate-limit.constants";
@@ -17,9 +18,7 @@ import type {
   PostFieldErrors,
 } from "@/src/lib/types/post.types";
 
-type RateLimitResult =
-  | { allowed: true }
-  | { allowed: false; retryAfterSeconds: number };
+type RateLimitResult = { ok: boolean; retryAfterMs: number };
 
 type CreateArgs = { data: Record<string, unknown>; select?: unknown };
 type UpdateArgs = {
@@ -30,6 +29,7 @@ type DeleteManyArgs = { where: Record<string, unknown> };
 
 const {
   requirePermissionMock,
+  requireActiveUserMock,
   hasPermissionMock,
   checkRateLimitMock,
   logAuditMock,
@@ -43,8 +43,13 @@ const {
   generatePostSlugMock,
   revalidatePathMock,
   invalidatePostCachesMock,
+  checkPostImagesMock,
 } = vi.hoisted(() => ({
   requirePermissionMock: vi.fn<() => Promise<{ user: { id: string } }>>(),
+  requireActiveUserMock:
+    vi.fn<
+      (userId: string) => Promise<{ ok: true } | { ok: false; error: "banned" }>
+    >(),
   hasPermissionMock: vi.fn<(permissions: unknown) => Promise<boolean>>(),
   checkRateLimitMock: vi.fn<(input: unknown) => Promise<RateLimitResult>>(),
   logAuditMock: vi.fn<(input: unknown) => Promise<void>>(),
@@ -61,9 +66,16 @@ const {
   generatePostSlugMock: vi.fn<() => string>(),
   revalidatePathMock: vi.fn<(path: string) => void>(),
   invalidatePostCachesMock: vi.fn<() => void>(),
+  checkPostImagesMock: vi.fn<(input: unknown) => Promise<unknown>>(),
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: revalidatePathMock }));
+
+// Asset cleanup is Cloudinary housekeeping, covered by its own unit test.
+vi.mock("@/src/lib/utils/cloudinary-cleanup.utils", () => ({
+  deletePostImages: vi.fn(),
+  deleteReplacedPostImages: vi.fn(),
+}));
 
 vi.mock("@/src/lib/cache/invalidate", () => ({
   invalidatePostCaches: invalidatePostCachesMock,
@@ -71,11 +83,17 @@ vi.mock("@/src/lib/cache/invalidate", () => ({
 
 vi.mock("@/src/lib/dal", () => ({
   requirePermission: requirePermissionMock,
+  requireActiveUser: requireActiveUserMock,
   hasPermission: hasPermissionMock,
 }));
 
 vi.mock("@/src/lib/rate-limit", () => ({
   checkRateLimit: checkRateLimitMock,
+  userRateLimitKey: (action: string, userId: string) => `${action}:${userId}`,
+}));
+
+vi.mock("@/src/lib/utils/post-images.utils", () => ({
+  checkPostImages: checkPostImagesMock,
 }));
 
 vi.mock("@/src/lib/audit", () => ({ logAudit: logAuditMock }));
@@ -199,8 +217,10 @@ beforeEach(() => {
   vi.clearAllMocks();
 
   requirePermissionMock.mockResolvedValue({ user: { id: USER_ID } });
+  requireActiveUserMock.mockResolvedValue({ ok: true });
   hasPermissionMock.mockResolvedValue(false);
-  checkRateLimitMock.mockResolvedValue({ allowed: true });
+  checkRateLimitMock.mockResolvedValue({ ok: true, retryAfterMs: 0 });
+  checkPostImagesMock.mockResolvedValue({ ok: true });
   logAuditMock.mockResolvedValue(undefined);
   postCreateMock.mockResolvedValue({ id: 42 });
   postUpdateMock.mockResolvedValue(undefined);
@@ -219,6 +239,20 @@ afterEach(() => {
 });
 
 describe("createPostAction", () => {
+  it("rejects a banned author before the rate limit or any write", async () => {
+    requireActiveUserMock.mockResolvedValue({ ok: false, error: "banned" });
+
+    const result = await createPostAction({ status: "idle" }, postForm());
+
+    expect(result).toEqual({
+      status: "error",
+      message: BANNED_USER_MESSAGE,
+    });
+    expect(requireActiveUserMock).toHaveBeenCalledWith(USER_ID);
+    expect(checkRateLimitMock).not.toHaveBeenCalled();
+    expect(postCreateMock).not.toHaveBeenCalled();
+  });
+
   it("stops at a denied permission before any other call", async () => {
     requirePermissionMock.mockRejectedValue(new Error("NEXT_REDIRECT"));
 
@@ -233,10 +267,7 @@ describe("createPostAction", () => {
   });
 
   it("returns the rate-limit message without writing", async () => {
-    checkRateLimitMock.mockResolvedValue({
-      allowed: false,
-      retryAfterSeconds: 60,
-    });
+    checkRateLimitMock.mockResolvedValue({ ok: false, retryAfterMs: 60_000 });
 
     const result = await createPostAction({ status: "idle" }, postForm());
 
@@ -244,11 +275,10 @@ describe("createPostAction", () => {
       status: "error",
       message: POST_MESSAGES.rateLimited,
     });
-    expect(checkRateLimitMock).toHaveBeenCalledWith({
-      action: "post-write",
-      subject: USER_ID,
-      ...RATE_LIMITS.postWrite,
-    });
+    expect(checkRateLimitMock).toHaveBeenCalledWith(
+      `post:create:${USER_ID}`,
+      RATE_LIMITS.postCreate,
+    );
     expect(postCreateMock).not.toHaveBeenCalled();
   });
 
@@ -561,6 +591,20 @@ describe("createPostAction", () => {
 });
 
 describe("updatePostAction", () => {
+  it("rejects a banned author before the rate limit or any write", async () => {
+    requireActiveUserMock.mockResolvedValue({ ok: false, error: "banned" });
+
+    const result = await updatePostAction({ status: "idle" }, updateForm());
+
+    expect(result).toEqual({
+      status: "error",
+      message: BANNED_USER_MESSAGE,
+    });
+    expect(checkRateLimitMock).not.toHaveBeenCalled();
+    expect(getOwnPostForEditMock).not.toHaveBeenCalled();
+    expect(postUpdateMock).not.toHaveBeenCalled();
+  });
+
   it("stops at a denied permission before reading the post", async () => {
     requirePermissionMock.mockRejectedValue(new Error("NEXT_REDIRECT"));
 
@@ -577,10 +621,7 @@ describe("updatePostAction", () => {
   });
 
   it("returns the rate-limit message without reading the post", async () => {
-    checkRateLimitMock.mockResolvedValue({
-      allowed: false,
-      retryAfterSeconds: 60,
-    });
+    checkRateLimitMock.mockResolvedValue({ ok: false, retryAfterMs: 60_000 });
 
     const result = await updatePostAction({ status: "idle" }, updateForm());
 
@@ -588,11 +629,10 @@ describe("updatePostAction", () => {
       status: "error",
       message: POST_MESSAGES.rateLimited,
     });
-    expect(checkRateLimitMock).toHaveBeenCalledWith({
-      action: "post-write",
-      subject: USER_ID,
-      ...RATE_LIMITS.postWrite,
-    });
+    expect(checkRateLimitMock).toHaveBeenCalledWith(
+      `post:update:${USER_ID}`,
+      RATE_LIMITS.postUpdate,
+    );
     expect(getOwnPostForEditMock).not.toHaveBeenCalled();
     expect(postUpdateMock).not.toHaveBeenCalled();
   });
@@ -844,6 +884,23 @@ describe("updatePostAction", () => {
 });
 
 describe("deletePostAction", () => {
+  it("rejects a banned author before the rate limit or any write", async () => {
+    requireActiveUserMock.mockResolvedValue({ ok: false, error: "banned" });
+
+    const result = await deletePostAction(
+      { status: "idle" },
+      buildFormData({ id: "12" }),
+    );
+
+    expect(result).toEqual({
+      status: "error",
+      message: BANNED_USER_MESSAGE,
+    });
+    expect(checkRateLimitMock).not.toHaveBeenCalled();
+    expect(getOwnPostForEditMock).not.toHaveBeenCalled();
+    expect(postDeleteManyMock).not.toHaveBeenCalled();
+  });
+
   it("stops at a denied permission before any other call", async () => {
     requirePermissionMock.mockRejectedValue(new Error("NEXT_REDIRECT"));
 
@@ -860,10 +917,7 @@ describe("deletePostAction", () => {
   });
 
   it("returns the rate-limit message without reading the post", async () => {
-    checkRateLimitMock.mockResolvedValue({
-      allowed: false,
-      retryAfterSeconds: 60,
-    });
+    checkRateLimitMock.mockResolvedValue({ ok: false, retryAfterMs: 60_000 });
 
     const result = await deletePostAction(
       { status: "idle" },
@@ -874,11 +928,10 @@ describe("deletePostAction", () => {
       status: "error",
       message: POST_MESSAGES.rateLimited,
     });
-    expect(checkRateLimitMock).toHaveBeenCalledWith({
-      action: "post-write",
-      subject: USER_ID,
-      ...RATE_LIMITS.postWrite,
-    });
+    expect(checkRateLimitMock).toHaveBeenCalledWith(
+      `post:update:${USER_ID}`,
+      RATE_LIMITS.postUpdate,
+    );
     expect(getOwnPostForEditMock).not.toHaveBeenCalled();
   });
 
@@ -1082,5 +1135,99 @@ describe("public cache invalidation", () => {
 
     expect(consoleError).toHaveBeenCalledTimes(1);
     expect(invalidatePostCachesMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("image check on save", () => {
+  it("checks the images a create adds and writes a valid one", async () => {
+    const content = `متن مقاله ![نمودار](${COVER_URL})`;
+
+    await createPostAction({ status: "idle" }, postForm({ content }));
+
+    expect(checkPostImagesMock).toHaveBeenCalledWith({
+      coverImage: undefined,
+      content,
+      previousCoverImage: null,
+      previousContent: "",
+    });
+    expect(postCreateMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects a create whose new body image fails the check", async () => {
+    checkPostImagesMock.mockResolvedValue({
+      ok: false,
+      field: "images",
+      message: POST_MESSAGES.imageInvalid,
+    });
+
+    const result = await createPostAction(
+      { status: "idle" },
+      postForm({ content: `متن ![x](${COVER_URL})` }),
+    );
+
+    expect(result).toMatchObject({
+      status: "error",
+      message: POST_MESSAGES.imageInvalid,
+    });
+    expect(postCreateMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a create when Cloudinary cannot be reached", async () => {
+    checkPostImagesMock.mockResolvedValue({
+      ok: false,
+      field: "coverImage",
+      message: POST_MESSAGES.imageCheckUnavailable,
+    });
+
+    const result = await createPostAction(
+      { status: "idle" },
+      postForm({ coverImage: COVER_URL }),
+    );
+
+    expect(fieldErrorsOf(result).coverImage).toBe(
+      POST_MESSAGES.imageCheckUnavailable,
+    );
+    expect(postCreateMock).not.toHaveBeenCalled();
+  });
+
+  it("checks a new cover against the saved version on update", async () => {
+    getOwnPostForEditMock.mockResolvedValue(
+      currentPost({ coverImage: null, content: "متن قبلی" }),
+    );
+
+    await updatePostAction(
+      { status: "idle" },
+      updateForm({ coverImage: COVER_URL }),
+    );
+
+    expect(checkPostImagesMock).toHaveBeenCalledWith({
+      coverImage: COVER_URL,
+      content: POST_FIELDS.content,
+      previousCoverImage: null,
+      previousContent: "متن قبلی",
+    });
+    expect(postUpdateMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects an update whose added image fails the check", async () => {
+    checkPostImagesMock.mockResolvedValue({
+      ok: false,
+      field: "images",
+      message: POST_MESSAGES.tooManyImages,
+    });
+
+    const result = await updatePostAction({ status: "idle" }, updateForm());
+
+    expect(result).toMatchObject({
+      status: "error",
+      message: POST_MESSAGES.tooManyImages,
+    });
+    expect(postUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it("does not check images for a delete", async () => {
+    await deletePostAction({ status: "idle" }, buildFormData({ id: "12" }));
+
+    expect(checkPostImagesMock).not.toHaveBeenCalled();
   });
 });

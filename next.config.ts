@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
 
+import { SECURITY_HEADERS } from "./src/lib/constants/security-headers.constants";
+
 const nextConfig: NextConfig = {
   /* config options here */
+  // The stack is already public; the header only helps an attacker choose.
+  poweredByHeader: false,
   experimental: {
     agentFeedback: true,
     agentUpgrade: "security",
@@ -15,6 +19,15 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async headers() {
+    return [
+      {
+        // Every route: pages, the auth endpoints and the static files.
+        source: "/(.*)",
+        headers: [...SECURITY_HEADERS],
+      },
+    ];
   },
 };
 

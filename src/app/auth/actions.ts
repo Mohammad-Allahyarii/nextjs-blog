@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { getOtpErrorMessage } from "@/src/lib/constants/auth-error.constants";
 import { emailSchema, otpSchema } from "@/src/lib/validations/auth.schema";
 import type { AuthFormState } from "@/src/lib/types/auth.types";
 import { auth } from "@/src/lib/auth";
@@ -77,11 +78,11 @@ export async function verifyOtpAction(
   } catch (error) {
     console.error("OTP verification failed:", error);
 
-    const message = isAPIError(error)
-      ? error.message
-      : "کد وارد شده نامعتبر است یا منقضی شده است.";
+    // A banned account is rejected where the session is created, with the code
+    // BANNED_USER; the form shows the same Persian message as the /auth page.
+    const code = isAPIError(error) ? error.body?.code : undefined;
 
-    return { status: "error", message };
+    return { status: "error", message: getOtpErrorMessage(code) };
   }
 
   return { status: "success" };

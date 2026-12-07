@@ -7,6 +7,7 @@ import { Button } from "@/src/components/common/Button";
 import Avatar from "@/src/components/ui/avatar";
 import Badge from "@/src/components/ui/badge";
 import { useToast } from "@/src/components/ui/toast";
+import { RATE_LIMITED_MESSAGE } from "@/src/lib/constants/rate-limit.constants";
 import type { CommentNodeDto } from "@/src/lib/types/comment.types";
 import { cn } from "@/src/lib/utils/ui.utils";
 import CommentForm from "./comment-form";
@@ -167,7 +168,13 @@ export default function CommentList({
       const result = await loadMoreComments({ postId, cursor: nextCursor });
 
       if (!result.ok) {
-        toast({ title: LOAD_ERROR_MESSAGE, variant: "danger" });
+        toast({
+          title:
+            result.error === "rate_limited"
+              ? RATE_LIMITED_MESSAGE
+              : LOAD_ERROR_MESSAGE,
+          variant: "danger",
+        });
         return;
       }
 

@@ -1,15 +1,31 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import AuthFlow from "@/src/components/auth/auth-flow";
+import { getAuthErrorMessage } from "@/src/lib/constants/auth-error.constants";
 
 export const metadata: Metadata = {
   title: "ورود به حساب کاربری",
   description: "ورود به حساب کاربری برای نوشتن و ثبت دیدگاه",
+  robots: { index: false, follow: false },
 };
 
-export default function AuthPage() {
+type AuthPageProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+// Reading searchParams is uncached data, so it stays behind its own boundary.
+async function AuthPageContent({ searchParams }: AuthPageProps) {
+  const params = await searchParams;
+
+  return <AuthFlow errorMessage={getAuthErrorMessage(params.error)} />;
+}
+
+export default function AuthPage(props: AuthPageProps) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-gutter py-10">
-      <AuthFlow />
+      <Suspense fallback={<AuthFlow />}>
+        <AuthPageContent {...props} />
+      </Suspense>
     </main>
   );
 }

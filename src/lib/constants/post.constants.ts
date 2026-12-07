@@ -8,3 +8,5 @@ export const POST_FORM_OPTIONS_LIMIT = 500;
 export const GENERATED_SLUG_PREFIX = "post-";
 export const SLUG_GENERATION_ATTEMPTS = 3;
 export const POST_COVER_URL_MAX_LENGTH = 500;
+// How many images a single save may add: the cover plus the ones in the body.
+export const POST_MAX_NEW_IMAGES = 20;

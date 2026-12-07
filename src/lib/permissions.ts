@@ -21,15 +21,13 @@ export const statement = {
   post: [
     "create",
     "update-own", // ownership itself must still be checked in code
-    "update-any",
     "delete-own", // ownership itself must still be checked in code
-    "delete-any",
     // Publish directly. Everyone else is published or queued depending on the
     // site-wide `requirePostApproval` setting (see SiteSetting in the schema).
     "publish",
     "review", // approve, reject, or take down a post
   ],
-  comment: ["create", "moderate", "delete"],
+  comment: ["create", "moderate"],
   category: ["manage"],
   tag: ["manage"],
   settings: ["manage"],
@@ -62,18 +60,17 @@ const moderator = ac.newRole({
   adminPanel: ["access"],
   // Read-only access to the users list (action names come from defaultStatements).
   user: ["list", "get"],
-  comment: ["create", "moderate", "delete"],
+  comment: ["create", "moderate"],
   post: ["create", "update-own", "delete-own", "review"],
 });
 
 const editor = ac.newRole({
   ...userAc.statements,
   adminPanel: ["access"],
-  comment: ["create", "moderate", "delete"],
+  comment: ["create", "moderate"],
   post: [
     "create",
     "update-own",
-    "update-any",
     "delete-own",
     "review",
   ],
@@ -84,13 +81,11 @@ const editor = ac.newRole({
 const admin = ac.newRole({
   ...adminAc.statements, // keep every built-in admin permission
   adminPanel: ["access"],
-  comment: ["create", "moderate", "delete"],
+  comment: ["create", "moderate"],
   post: [
     "create",
     "update-own",
-    "update-any",
     "delete-own",
-    "delete-any",
     "publish",
     "review",
   ],

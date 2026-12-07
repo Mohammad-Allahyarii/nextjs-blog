@@ -8,7 +8,9 @@ import {
 } from "@/src/lib/constants/cache-tags.constants";
 import {
   getPublishedPostBySlug,
+  listPublishedPostSlugs,
   listPublishedPosts,
+  type PublicPostSitemapItem,
 } from "@/src/lib/db/public-posts";
 import type {
   PublicPostDetail,
@@ -43,6 +45,17 @@ export async function getCachedPublishedPost(
 
   cacheLife("hours");
   return post;
+}
+
+// The sitemap shares the public-posts tag, so publishing invalidates it too.
+export async function getCachedPublishedPostSlugs(): Promise<
+  PublicPostSitemapItem[]
+> {
+  "use cache";
+  cacheTag(PUBLIC_POSTS_CACHE_TAG);
+  cacheLife("hours");
+
+  return listPublishedPostSlugs();
 }
 
 // A page past the limit skips the cache entirely; the DAL still clamps it.

@@ -6,6 +6,7 @@ import { nextCookies } from "better-auth/next-js";
 import { after } from "next/server";
 import { sendOtpEmail } from "@/src/lib/email";
 import { db } from "@/src/lib/db";
+import { BANNED_SIGN_IN_MESSAGE } from "@/src/lib/constants/auth-error.constants";
 import { ac, roles } from "@/src/lib/permissions";
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID;
@@ -45,6 +46,12 @@ export const auth = betterAuth({
       firstName: { type: "string", required: false, input: true },
       lastName: { type: "string", required: false, input: true },
     },
+  },
+
+  // `/api/auth/error` and the OAuth callback send their failures here, so the
+  // browser always lands on a page that speaks Persian: `/auth?error=<code>`.
+  onAPIError: {
+    errorURL: "/auth",
   },
 
   rateLimit: {
@@ -95,6 +102,8 @@ export const auth = betterAuth({
       defaultRole: "user",
       // Roles treated as full admins (for example, who may not be impersonated).
       adminRoles: ["admin"],
+      // The error code is BANNED_USER; the /auth page turns it into a message.
+      bannedUserMessage: BANNED_SIGN_IN_MESSAGE,
     }),
     nextCookies(), // must stay last in the list
   ],

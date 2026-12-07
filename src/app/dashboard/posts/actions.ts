@@ -4,11 +4,19 @@ import { revalidatePath } from "next/cache";
 
 import { PostStatus } from "@/src/generated/prisma/enums";
 import { logAudit } from "@/src/lib/audit";
+import { BANNED_USER_MESSAGE } from "@/src/lib/constants/ban.constants";
 import { invalidatePostCaches } from "@/src/lib/cache/invalidate";
 import { POST_MESSAGES } from "@/src/lib/constants/post-messages.constants";
 import { SLUG_GENERATION_ATTEMPTS } from "@/src/lib/constants/post.constants";
-import { RATE_LIMITS } from "@/src/lib/constants/rate-limit.constants";
-import { hasPermission, requirePermission } from "@/src/lib/dal";
+import {
+  RATE_LIMIT_ACTIONS,
+  RATE_LIMITS,
+} from "@/src/lib/constants/rate-limit.constants";
+import {
+  hasPermission,
+  requireActiveUser,
+  requirePermission,
+} from "@/src/lib/dal";
 import { db } from "@/src/lib/db";
 import { getPrismaErrorCode } from "@/src/lib/db/errors";
 import {
@@ -25,17 +33,22 @@ import {
   type AuthorTargetStatus,
   type PostSaveIntent,
 } from "@/src/lib/post-status";
-import { checkRateLimit } from "@/src/lib/rate-limit";
+import { checkRateLimit, userRateLimitKey } from "@/src/lib/rate-limit";
 import type {
   PostActionState,
   PostDeleteState,
   PostFieldErrors,
 } from "@/src/lib/types/post.types";
 import {
+  deletePostImages,
+  deleteReplacedPostImages,
+} from "@/src/lib/utils/cloudinary-cleanup.utils";
+import {
   getCloudinaryCloudName,
   isAllowedImageUrl,
 } from "@/src/lib/utils/cloudinary.utils";
 import { buildExcerpt } from "@/src/lib/utils/post-content.utils";
+import { checkPostImages } from "@/src/lib/utils/post-images.utils";
 import {
   formDataToPostInput,
   mapPostFieldErrors,
@@ -48,7 +61,6 @@ import {
 } from "@/src/lib/validations/post.schema";
 
 const POSTS_PATH = "/dashboard/posts";
-const RATE_LIMIT_ACTION = "post-write";
 
 type PublishContext = { canPublish: boolean; requireApproval: boolean };
 
@@ -131,12 +143,14 @@ export async function createPostAction(
   const session = await requirePermission({ post: ["create"] });
   const userId = session.user.id;
 
-  const rateLimit = await checkRateLimit({
-    action: RATE_LIMIT_ACTION,
-    subject: userId,
-    ...RATE_LIMITS.postWrite,
-  });
-  if (!rateLimit.allowed) {
+  const activeUser = await requireActiveUser(userId);
+  if (!activeUser.ok) return errorState(BANNED_USER_MESSAGE);
+
+  const rateLimit = await checkRateLimit(
+    userRateLimitKey(RATE_LIMIT_ACTIONS.postCreate, userId),
+    RATE_LIMITS.postCreate,
+  );
+  if (!rateLimit.ok) {
     return errorState(POST_MESSAGES.rateLimited);
   }
 
@@ -156,6 +170,21 @@ export async function createPostAction(
   };
   if (Object.keys(fieldErrors).length > 0) {
     return errorState(POST_MESSAGES.invalidInput, fieldErrors);
+  }
+
+  const imageCheck = await checkPostImages({
+    coverImage: input.coverImage,
+    content: input.content,
+    previousCoverImage: null,
+    previousContent: "",
+  });
+  if (!imageCheck.ok) {
+    return errorState(
+      imageCheck.message,
+      imageCheck.field === "coverImage"
+        ? { coverImage: imageCheck.message }
+        : undefined,
+    );
   }
 
   try {
@@ -235,12 +264,14 @@ export async function updatePostAction(
   const session = await requirePermission({ post: ["update-own"] });
   const userId = session.user.id;
 
-  const rateLimit = await checkRateLimit({
-    action: RATE_LIMIT_ACTION,
-    subject: userId,
-    ...RATE_LIMITS.postWrite,
-  });
-  if (!rateLimit.allowed) {
+  const activeUser = await requireActiveUser(userId);
+  if (!activeUser.ok) return errorState(BANNED_USER_MESSAGE);
+
+  const rateLimit = await checkRateLimit(
+    userRateLimitKey(RATE_LIMIT_ACTIONS.postUpdate, userId),
+    RATE_LIMITS.postUpdate,
+  );
+  if (!rateLimit.ok) {
     return errorState(POST_MESSAGES.rateLimited);
   }
 
@@ -282,6 +313,22 @@ export async function updatePostAction(
       return errorState(POST_MESSAGES.invalidInput, fieldErrors);
     }
 
+    // Only images this save adds are checked; what was already saved is trusted.
+    const imageCheck = await checkPostImages({
+      coverImage: input.coverImage,
+      content: input.content,
+      previousCoverImage: current.coverImage,
+      previousContent: current.content,
+    });
+    if (!imageCheck.ok) {
+      return errorState(
+        imageCheck.message,
+        imageCheck.field === "coverImage"
+          ? { coverImage: imageCheck.message }
+          : undefined,
+      );
+    }
+
     const { canPublish, requireApproval } = await getPublishContext(
       input.intent,
     );
@@ -313,6 +360,12 @@ export async function updatePostAction(
         ...statusFields,
       },
     });
+
+    // Only after the row is saved, so an asset the save kept is never deleted.
+    await deleteReplacedPostImages(
+      { coverImage: current.coverImage, content: current.content },
+      { coverImage: input.coverImage ?? null, content: input.content },
+    );
 
     await logAudit({
       actorId: userId,
@@ -355,12 +408,16 @@ export async function deletePostAction(
   const session = await requirePermission({ post: ["delete-own"] });
   const userId = session.user.id;
 
-  const rateLimit = await checkRateLimit({
-    action: RATE_LIMIT_ACTION,
-    subject: userId,
-    ...RATE_LIMITS.postWrite,
-  });
-  if (!rateLimit.allowed) {
+  const activeUser = await requireActiveUser(userId);
+  if (!activeUser.ok) {
+    return { status: "error", message: BANNED_USER_MESSAGE };
+  }
+
+  const rateLimit = await checkRateLimit(
+    userRateLimitKey(RATE_LIMIT_ACTIONS.postUpdate, userId),
+    RATE_LIMITS.postUpdate,
+  );
+  if (!rateLimit.ok) {
     return { status: "error", message: POST_MESSAGES.rateLimited };
   }
 
@@ -383,6 +440,12 @@ export async function deletePostAction(
     if (result.count === 0) {
       return { status: "error", message: POST_MESSAGES.notFoundOrChanged };
     }
+
+    // Only after the row is gone, and never inside the delete itself.
+    await deletePostImages({
+      coverImage: current.coverImage,
+      content: current.content,
+    });
 
     await logAudit({
       actorId: userId,

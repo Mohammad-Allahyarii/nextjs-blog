@@ -289,3 +289,19 @@ model RateLimit {
   @@unique([key])
   @@map("rateLimit")
 }
+
+// Our own fixed-window limiter (src/lib/rate-limit.ts): one row per key, with
+// the end of the current window instead of the start of the last request. It is
+// deliberately separate from the Better Auth model above, which its database
+// storage reads and writes with its own columns.
+model AppRateLimit {
+  // "<action>:<userId>", or "<action>:ip:<ip>" for a request without a user.
+  key     String   @id
+  count   Int
+  // The count restarts at 1 once this moment has passed.
+  resetAt DateTime
+
+  // The opportunistic cleanup deletes old rows by this column.
+  @@index([resetAt])
+  @@map("appRateLimit")
+}

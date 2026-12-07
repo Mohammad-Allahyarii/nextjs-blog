@@ -3,22 +3,35 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createImageUploadSignatureAction } from "@/src/app/dashboard/uploads/actions";
 import type { CloudinaryConfig } from "@/src/lib/cloudinary";
+import { BANNED_USER_MESSAGE } from "@/src/lib/constants/ban.constants";
+import { IMAGE_INCOMING_TRANSFORMATION } from "@/src/lib/constants/image-upload.constants";
+import { RATE_LIMITED_MESSAGE } from "@/src/lib/constants/rate-limit.constants";
 
-type RateLimitResult =
-  | { allowed: true }
-  | { allowed: false; retryAfterSeconds: number };
+type RateLimitResult = { ok: boolean; retryAfterMs: number };
 
-const { requirePermissionMock, checkRateLimitMock, getCloudinaryConfigMock } =
-  vi.hoisted(() => ({
+const {
+  requirePermissionMock,
+  requireActiveUserMock,
+  checkRateLimitMock,
+  getCloudinaryConfigMock,
+} = vi.hoisted(() => ({
     requirePermissionMock: vi.fn<() => Promise<{ user: { id: string } }>>(),
+    requireActiveUserMock:
+      vi.fn<
+        (userId: string) => Promise<{ ok: true } | { ok: false; error: "banned" }>
+      >(),
     checkRateLimitMock: vi.fn<(input: unknown) => Promise<RateLimitResult>>(),
     getCloudinaryConfigMock: vi.fn<() => CloudinaryConfig | null>(),
   }));
 
-vi.mock("@/src/lib/dal", () => ({ requirePermission: requirePermissionMock }));
+vi.mock("@/src/lib/dal", () => ({
+  requirePermission: requirePermissionMock,
+  requireActiveUser: requireActiveUserMock,
+}));
 
 vi.mock("@/src/lib/rate-limit", () => ({
   checkRateLimit: checkRateLimitMock,
+  userRateLimitKey: (action: string, userId: string) => `${action}:${userId}`,
 }));
 
 vi.mock("@/src/lib/cloudinary", async (importOriginal) => {
@@ -43,8 +56,7 @@ const TIMESTAMP = 1_700_000_000;
 
 const GENERIC_ERROR =
   "آماده‌سازی آپلود انجام نشد. لطفاً دوباره تلاش کنید.";
-const RATE_LIMITED_ERROR =
-  "تعداد درخواست‌های آپلود زیاد است. لطفاً چند دقیقه بعد دوباره تلاش کنید.";
+const RATE_LIMITED_ERROR = RATE_LIMITED_MESSAGE;
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -52,8 +64,9 @@ beforeEach(() => {
   vi.clearAllMocks();
 
   requirePermissionMock.mockResolvedValue({ user: { id: USER_ID } });
+  requireActiveUserMock.mockResolvedValue({ ok: true });
   getCloudinaryConfigMock.mockReturnValue(CONFIG);
-  checkRateLimitMock.mockResolvedValue({ allowed: true });
+  checkRateLimitMock.mockResolvedValue({ ok: true, retryAfterMs: 0 });
 });
 
 afterEach(() => {
@@ -72,6 +85,18 @@ describe("createImageUploadSignatureAction", () => {
     expect(checkRateLimitMock).not.toHaveBeenCalled();
   });
 
+  it("rejects a banned user before signing or limiting anything", async () => {
+    requireActiveUserMock.mockResolvedValue({ ok: false, error: "banned" });
+
+    await expect(createImageUploadSignatureAction()).resolves.toEqual({
+      status: "error",
+      message: BANNED_USER_MESSAGE,
+    });
+    expect(requireActiveUserMock).toHaveBeenCalledWith(USER_ID);
+    expect(checkRateLimitMock).not.toHaveBeenCalled();
+    expect(getCloudinaryConfigMock).not.toHaveBeenCalled();
+  });
+
   it("returns the generic error when Cloudinary is not configured", async () => {
     getCloudinaryConfigMock.mockReturnValue(null);
 
@@ -83,10 +108,7 @@ describe("createImageUploadSignatureAction", () => {
   });
 
   it("returns the rate-limit error and signs nothing", async () => {
-    checkRateLimitMock.mockResolvedValue({
-      allowed: false,
-      retryAfterSeconds: 120,
-    });
+    checkRateLimitMock.mockResolvedValue({ ok: false, retryAfterMs: 120_000 });
 
     const result = await createImageUploadSignatureAction();
 
@@ -100,12 +122,10 @@ describe("createImageUploadSignatureAction", () => {
   it("applies the image upload policy to the current user", async () => {
     await createImageUploadSignatureAction();
 
-    expect(checkRateLimitMock).toHaveBeenCalledWith({
-      action: "image-upload-signature",
-      subject: USER_ID,
-      limit: 20,
-      windowSeconds: 600,
-    });
+    expect(checkRateLimitMock).toHaveBeenCalledWith(
+      `upload:sign:${USER_ID}`,
+      { limit: 30, windowMs: 60 * 60 * 1000 },
+    );
   });
 
   it("returns a signature for the user folder without the secret", async () => {
@@ -117,7 +137,7 @@ describe("createImageUploadSignatureAction", () => {
       throw new Error("expected a signature result");
     }
 
-    const canonical = `allowed_formats=jpg,jpeg,png,webp,gif,avif&folder=blog/${USER_ID}&timestamp=${TIMESTAMP}`;
+    const canonical = `allowed_formats=jpg,jpeg,png,webp,gif,avif&folder=blog/${USER_ID}&timestamp=${TIMESTAMP}&transformation=${IMAGE_INCOMING_TRANSFORMATION}`;
     const expectedSignature = createHash("sha1")
       .update(`${canonical}${API_SECRET}`)
       .digest("hex");
@@ -130,6 +150,7 @@ describe("createImageUploadSignatureAction", () => {
       signature: expectedSignature,
       folder: `blog/${USER_ID}`,
       allowedFormats: "jpg,jpeg,png,webp,gif,avif",
+      transformation: IMAGE_INCOMING_TRANSFORMATION,
     });
     expect(JSON.stringify(result)).not.toContain(API_SECRET);
   });

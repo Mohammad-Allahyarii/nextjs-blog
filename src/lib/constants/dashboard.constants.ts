@@ -15,6 +15,7 @@ export const navGroups: NavGroup[] = [
     items: [
       { label: 'پست‌های من', href: '/dashboard/posts', icon: 'article' },
       { label: 'نوشته‌ی جدید', href: '/dashboard/posts/new', icon: 'edit_square' },
+      { label: 'نظرات', href: '/dashboard/comments', icon: 'chat_bubble', permission: { post: ['create'] } },
     ],
   },
   {
