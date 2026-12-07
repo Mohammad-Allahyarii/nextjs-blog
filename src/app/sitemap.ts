@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { connection } from "next/server";
 
 import { getCachedPublishedPostSlugs } from "@/src/lib/cache/public-posts.cache";
 import { BLOG_PATH, getBlogPostPath } from "@/src/lib/constants/blog-routes.constants";
@@ -6,6 +7,10 @@ import { getSiteUrl } from "@/src/lib/constants/site.constants";
 
 // Only pages a visitor can reach without signing in belong here.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // Opts this route out of build-time prerendering so the build does not
+  // need a reachable database.
+  await connection();
+
   const posts = await getCachedPublishedPostSlugs();
 
   return [
