@@ -44,6 +44,8 @@ jobs:
         run: npm ci
       - name: Generate Prisma client
         run: npm run db:generate
+      - name: Generate Next.js route types
+        run: npx next typegen
       - name: Type check
         run: npx tsc --noEmit
       - name: Lint
