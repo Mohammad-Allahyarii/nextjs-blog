@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { auth } from "./auth";
 import { isUserEffectivelyBanned } from "./db/users";
 import { ROLES, type PermissionInput, type Role } from "./permissions";
@@ -26,6 +26,8 @@ export const getSession = cache(async () => {
   try {
     return await auth.api.getSession({ headers: await headers() });
   } catch (e) {
+    // Rethrow Next.js internal signals (e.g. prerender bailout) instead of swallowing them.
+    unstable_rethrow(e);
     console.error("getSession failed:", e instanceof Error ? e.message : "unknown");
     return null;
   }
