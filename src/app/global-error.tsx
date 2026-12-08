@@ -23,6 +23,7 @@ export default function GlobalError({
           >
             تلاش دوباره
           </button>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a
             href="/"
             className="rounded-control px-4 py-2 text-label text-muted-foreground hover:text-foreground"
