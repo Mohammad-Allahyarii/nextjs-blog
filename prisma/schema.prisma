@@ -227,6 +227,8 @@ model User {
   auditLogs         AuditLog[]     @relation("AuditActor")
   notifications     Notification[]
 
+  onboardedAt DateTime?
+
   @@unique([email])
   @@map("user")
 }
