@@ -65,8 +65,10 @@ export async function hasPermission(
 // Guard for pages, layouts and server actions. Layouts do not re-run on client
 // navigation, so every page behind a layout must call this as well.
 export async function requirePermission(permissions: PermissionInput) {
-  const session = await getSession();
-  if (!session) redirect("/auth");
+  // Also enforces onboarding, so a direct action call cannot skip the form.
+  await requireUser();
+  const session = await requireSession();
+
   if (!(await hasPermission(permissions))) redirect("/403");
 
   return session;
@@ -87,22 +89,17 @@ export async function requireActiveUser(
   return { ok: true };
 }
 
+// Guard for every protected page and server action outside /onboarding.
+// Onboarding is mandatory once per user, and the name fields are not the test:
+// a user who got a name from Google still has to finish the form.
 export async function requireUser() {
-  const session = await getSession();
-  if (!session) redirect("/auth");
-  if (!session.user.firstName || !session.user.lastName) redirect("/onboarding");
+  const session = await requireSession();
+  if (!session.user.onboardedAt) redirect("/onboarding");
   return session.user;
 }
 
-// True when the user has both first and last name. Same condition requireUser() uses.
-export function hasCompleteName(user: {
-  firstName?: string | null;
-  lastName?: string | null;
-}): boolean {
-  return Boolean(user.firstName && user.lastName);
-}
-
-// Redirects to /auth when there is no session, otherwise returns the session.
+// Only /onboarding and its action use this: those must not redirect to
+// /onboarding, or the guard would loop.
 export async function requireSession() {
   const session = await getSession();
   if (!session) redirect("/auth");

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import AuthCard from "@/src/components/auth/auth-card";
 import ProfileForm from "@/src/components/profile/profile-form";
-import { hasCompleteName, requireSession } from "@/src/lib/dal";
+import { requireSession } from "@/src/lib/dal";
 import { completeOnboardingAction } from "./actions";
 
 export const metadata: Metadata = {
@@ -25,7 +25,8 @@ export default function OnboardingPage() {
 
 async function OnboardingContent() {
   const session = await requireSession();
-  if (hasCompleteName(session.user)) redirect("/dashboard");
+  // Onboarding is closed for good once it is done.
+  if (session.user.onboardedAt) redirect("/dashboard");
 
   return (
     <AuthCard>

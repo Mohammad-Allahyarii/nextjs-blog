@@ -45,6 +45,9 @@ export const auth = betterAuth({
     additionalFields: {
       firstName: { type: "string", required: false, input: true },
       lastName: { type: "string", required: false, input: true },
+      // `input: false` keeps a client from setting it through updateUser.
+      // Only the onboarding Server Action writes this column.
+      onboardedAt: { type: "date", required: false, input: false },
     },
   },
 

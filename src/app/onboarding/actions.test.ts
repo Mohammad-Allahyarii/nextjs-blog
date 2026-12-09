@@ -3,15 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const {
   requireSessionMock,
   requireActiveUserMock,
-  hasCompleteNameMock,
-  updateUserMock,
+  updateManyMock,
   redirectMock,
 } = vi.hoisted(() => ({
   requireSessionMock: vi.fn<() => Promise<{ user: Record<string, unknown> }>>(),
   requireActiveUserMock:
     vi.fn<(userId: string) => Promise<{ ok: true } | { ok: false; error: "banned" }>>(),
-  hasCompleteNameMock: vi.fn<(user: unknown) => boolean>(),
-  updateUserMock: vi.fn<(input: unknown) => Promise<void>>(),
+  updateManyMock: vi.fn<(args: unknown) => Promise<{ count: number }>>(),
   redirectMock: vi.fn<(path: string) => never>(),
 }));
 
@@ -20,14 +18,13 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 
-vi.mock("@/src/lib/auth", () => ({
-  auth: { api: { updateUser: updateUserMock } },
-}));
-
 vi.mock("@/src/lib/dal", () => ({
   requireSession: requireSessionMock,
   requireActiveUser: requireActiveUserMock,
-  hasCompleteName: hasCompleteNameMock,
+}));
+
+vi.mock("@/src/lib/db", () => ({
+  db: { user: { updateMany: updateManyMock } },
 }));
 
 import { BANNED_USER_MESSAGE } from "@/src/lib/constants/ban.constants";
@@ -45,10 +42,13 @@ beforeEach(() => {
   vi.clearAllMocks();
 
   requireSessionMock.mockResolvedValue({
-    user: { id: "user_1", firstName: null, lastName: null },
+    user: { id: "user_1", onboardedAt: null },
   });
   requireActiveUserMock.mockResolvedValue({ ok: true });
-  hasCompleteNameMock.mockReturnValue(false);
+  updateManyMock.mockResolvedValue({ count: 1 });
+  redirectMock.mockImplementation((path: string) => {
+    throw new Error(`redirect:${path}`);
+  });
 });
 
 describe("completeOnboardingAction", () => {
@@ -62,7 +62,45 @@ describe("completeOnboardingAction", () => {
 
     expect(result).toEqual({ formError: BANNED_USER_MESSAGE });
     expect(requireActiveUserMock).toHaveBeenCalledWith("user_1");
-    expect(updateUserMock).not.toHaveBeenCalled();
+    expect(updateManyMock).not.toHaveBeenCalled();
     expect(redirectMock).not.toHaveBeenCalled();
+  });
+
+  it("returns field errors for an empty name", async () => {
+    const result = await completeOnboardingAction({}, profileForm("", "خانوادگی"));
+
+    expect(result.fieldErrors?.firstName).toBeTruthy();
+    expect(updateManyMock).not.toHaveBeenCalled();
+  });
+
+  it("writes the name and onboardedAt only when it is still null", async () => {
+    await expect(
+      completeOnboardingAction({}, profileForm("علی", "محمدی")),
+    ).rejects.toThrow("redirect:/dashboard");
+
+    expect(updateManyMock).toHaveBeenCalledTimes(1);
+    const args = updateManyMock.mock.calls[0]?.[0] as {
+      where: Record<string, unknown>;
+      data: Record<string, unknown>;
+    };
+    expect(args.where).toEqual({ id: "user_1", onboardedAt: null });
+    expect(args.data).toMatchObject({
+      firstName: "علی",
+      lastName: "محمدی",
+      name: "علی محمدی",
+    });
+    expect(args.data.onboardedAt).toBeInstanceOf(Date);
+  });
+
+  it("does not write again when the user is already onboarded", async () => {
+    requireSessionMock.mockResolvedValue({
+      user: { id: "user_1", onboardedAt: new Date() },
+    });
+
+    await expect(
+      completeOnboardingAction({}, profileForm("علی", "محمدی")),
+    ).rejects.toThrow("redirect:/dashboard");
+
+    expect(updateManyMock).not.toHaveBeenCalled();
   });
 });

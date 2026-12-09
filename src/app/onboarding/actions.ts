@@ -1,26 +1,25 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { auth } from "@/src/lib/auth";
 import { BANNED_USER_MESSAGE } from "@/src/lib/constants/ban.constants";
-import {
-  hasCompleteName,
-  requireActiveUser,
-  requireSession,
-} from "@/src/lib/dal";
+import { requireActiveUser, requireSession } from "@/src/lib/dal";
+import { db } from "@/src/lib/db";
 import { profileSchema } from "@/src/lib/validations/profile.schema";
 import type { ProfileFormState } from "@/src/lib/types/profile.types";
+
+const DASHBOARD_PATH = "/dashboard";
+const GENERIC_ERROR = "ذخیره‌سازی انجام نشد. لطفاً دوباره تلاش کنید.";
 
 export async function completeOnboardingAction(
   _previousState: ProfileFormState,
   formData: FormData,
 ): Promise<ProfileFormState> {
+  // requireSession, not requireUser: the onboarding guard would loop here.
   const session = await requireSession();
 
   // Onboarding is one-time: it must never work as an edit endpoint.
-  if (hasCompleteName(session.user)) redirect("/dashboard");
+  if (session.user.onboardedAt) redirect(DASHBOARD_PATH);
 
   const activeUser = await requireActiveUser(session.user.id);
   if (!activeUser.ok) return { formError: BANNED_USER_MESSAGE };
@@ -36,15 +35,23 @@ export async function completeOnboardingAction(
   const { firstName, lastName } = parsed.data;
 
   try {
-    await auth.api.updateUser({
-      headers: await headers(),
-      body: { name: `${firstName} ${lastName}`, firstName, lastName },
+    // The null condition on onboardedAt makes the write run at most once, so a
+    // double submit or a direct call cannot onboard the same user twice.
+    await db.user.updateMany({
+      where: { id: session.user.id, onboardedAt: null },
+      data: {
+        firstName,
+        lastName,
+        // Keep the Better Auth display name in sync with the two fields.
+        name: `${firstName} ${lastName}`,
+        onboardedAt: new Date(),
+      },
     });
   } catch (error) {
-    console.error("[onboarding] failed to update user", error);
-    return { formError: "ذخیره‌سازی انجام نشد. لطفاً دوباره تلاش کنید." };
+    console.error("[onboarding] failed to complete onboarding", error);
+    return { formError: GENERIC_ERROR };
   }
 
   // redirect() works by throwing, so it must stay outside try/catch.
-  redirect("/dashboard");
+  redirect(DASHBOARD_PATH);
 }
