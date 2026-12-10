@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 
-import { loadMoreComments } from "@/src/app/blog/actions";
+import { loadMoreComments } from "@/src/app/(site)/blog/actions";
 import { Button } from "@/src/components/common/Button";
 import Avatar from "@/src/components/ui/avatar";
 import Badge from "@/src/components/ui/badge";

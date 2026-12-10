@@ -72,7 +72,7 @@ vi.mock("@/src/lib/cache/invalidate", () => ({
   invalidatePendingComments: invalidatePendingCommentsMock,
 }));
 
-import { createComment, loadMoreComments } from "@/src/app/blog/actions";
+import { createComment, loadMoreComments } from "@/src/app/(site)/blog/actions";
 
 const USER_ID = "user_1";
 const POST_ID = 12;

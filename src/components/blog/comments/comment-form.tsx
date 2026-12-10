@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 
-import { createComment } from "@/src/app/blog/actions";
+import { createComment } from "@/src/app/(site)/blog/actions";
 import { Button } from "@/src/components/common/Button";
 import Textarea from "@/src/components/ui/textarea";
 import { useToast } from "@/src/components/ui/toast";
