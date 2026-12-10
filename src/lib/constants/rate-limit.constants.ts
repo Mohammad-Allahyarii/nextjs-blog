@@ -15,6 +15,8 @@ export const RATE_LIMIT_ACTIONS = {
   commentCreate: "comment:create",
   privileged: "admin",
   commentsPage: "comments:page",
+  avatarUpdate: "avatar:update",
+  avatarRemove: "avatar:remove",
 } as const;
 
 export const RATE_LIMITS = {
@@ -27,4 +29,7 @@ export const RATE_LIMITS = {
   // One bulk call counts as one request.
   privileged: { limit: 60, windowMs: MINUTE_MS },
   commentsPage: { limit: 60, windowMs: MINUTE_MS },
+  // One avatar change every 5 seconds: a real person never needs more.
+  avatarUpdate: { limit: 1, windowMs: 5 * 1000 },
+  avatarRemove: { limit: 1, windowMs: 5 * 1000 },
 } as const satisfies Record<string, RateLimitPolicy>;
