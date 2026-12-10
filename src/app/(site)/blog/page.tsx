@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import BlogEmptyState from "@/src/components/blog/blog-empty-state";
+import BlogFilters from "@/src/components/blog/blog-filters";
+import BlogPageHeader from "@/src/components/blog/blog-page-header";
+import BlogPagination from "@/src/components/blog/blog-pagination";
 import { BlogListSkeleton } from "@/src/components/blog/blog-skeletons";
-import PostCard from "@/src/components/blog/post-card";
-import EmptyState from "@/src/components/ui/empty-state";
-import PageHeader from "@/src/components/ui/page-header";
-import Pagination from "@/src/components/ui/pagination";
+import PostGrid from "@/src/components/blog/post-grid";
 import { BLOG_PATH } from "@/src/lib/constants/blog-routes.constants";
 import { getPublishedPostsPage } from "@/src/lib/cache/public-posts.cache";
 import { getCloudinaryCloudName } from "@/src/lib/utils/cloudinary.utils";
@@ -23,15 +24,11 @@ type BlogPageProps = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
-// The page number is the only query parameter, so it only appears when it matters.
-function buildPageHref(page: number): string {
-  return page > 1 ? `${BLOG_PATH}?page=${page}` : BLOG_PATH;
-}
-
 export default function BlogPage({ searchParams }: BlogPageProps) {
   return (
     <div className="mx-auto flex w-full max-w-canvas flex-col gap-section px-gutter py-section">
-      <PageHeader title="مقاله‌ها" description="آخرین نوشته‌های منتشرشده." />
+      <BlogPageHeader />
+      <BlogFilters />
       <Suspense fallback={<BlogListSkeleton />}>
         <BlogListContent searchParams={searchParams} />
       </Suspense>
@@ -43,33 +40,19 @@ async function BlogListContent({ searchParams }: BlogPageProps) {
   // Every value falls back to a safe default, so a hand-written URL cannot throw.
   const params = publicPostListParamsSchema.parse(await searchParams);
   const result = await getPublishedPostsPage(params.page);
-  const cloudName = getCloudinaryCloudName();
 
   if (result.total === 0) {
-    return (
-      <EmptyState
-        title="هنوز مقاله‌ای منتشر نشده است."
-        description="به‌زودی نوشته‌های جدید اینجا قرار می‌گیرند."
-      />
-    );
+    return <BlogEmptyState />;
   }
 
   return (
     <>
-      <ul className="grid gap-grid sm:grid-cols-2 lg:grid-cols-3">
-        {result.items.map((post) => (
-          <li key={post.id}>
-            <PostCard post={post} cloudName={cloudName} headingLevel="h2" />
-          </li>
-        ))}
-      </ul>
-
+      <PostGrid
+        posts={result.items}
+        cloudName={getCloudinaryCloudName()}
+      />
       {result.pageCount > 1 ? (
-        <Pagination
-          page={result.page}
-          pageCount={result.pageCount}
-          getHref={buildPageHref}
-        />
+        <BlogPagination page={result.page} pageCount={result.pageCount} />
       ) : null}
     </>
   );
