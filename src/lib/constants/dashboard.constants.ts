@@ -19,6 +19,12 @@ export const navGroups: NavGroup[] = [
     ],
   },
   {
+    label: 'حساب کاربری',
+    items: [
+      { label: 'تنظیمات پروفایل', href: '/dashboard/settings/profile', icon: 'user' },
+    ],
+  },
+  {
     label: 'مدیریت کلان',
     permission: { adminPanel: ['access'] },
     items: [

@@ -26,6 +26,7 @@ import QuoteIcon from "./quote-icon";
 import RuleIcon from "./rule-icon";
 import SearchIcon from "./search-icon";
 import SettingsIcon from "./settings-icon";
+import UserIcon from "./user-icon";
 import type { IconProps } from "./icon.types";
 
 export type IconName =
@@ -55,7 +56,8 @@ export type IconName =
   | "quote"
   | "rule"
   | "search"
-  | "settings";
+  | "settings"
+  | "user";
 
 const icons: Record<IconName, ComponentType<IconProps>> = {
   article: ArticleIcon,
@@ -85,6 +87,7 @@ const icons: Record<IconName, ComponentType<IconProps>> = {
   rule: RuleIcon,
   search: SearchIcon,
   settings: SettingsIcon,
+  user: UserIcon,
 };
 
 type IconPropsWithName = IconProps & {
