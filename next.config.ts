@@ -9,6 +9,14 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
     agentUpgrade: "security",
+    // The default Server Action limit is 1 MB. Avatar uploads allow 2 MB, plus
+    // the multipart overhead (10-20 KB), so 3 MB leaves room without inviting
+    // large bodies.
+    serverActions: {
+      bodySizeLimit: "3mb",
+    },
+    // Only add this if the first line alone does not fix the upload
+    proxyClientMaxBodySize: "3mb",
   },
   cacheComponents: true,
   partialPrefetching: true,
