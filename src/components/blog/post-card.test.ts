@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import PostCard from "@/src/components/blog/post-card";
 import type { PublicPostListItem } from "@/src/lib/types/public-post.types";
+import { buildCoverImageUrl } from "@/src/lib/utils/cloudinary.utils";
 
 // The router context is not available in the node test environment, so the link
 // is replaced by the anchor it renders.
@@ -25,55 +26,82 @@ vi.mock("next/link", async () => {
 
 type CardProps = ComponentProps<typeof PostCard>;
 
+const CLOUD_NAME = "demo";
+const COVER =
+  "https://res.cloudinary.com/demo/image/upload/v1700000000/blog/user1/abc123.jpg";
+
 const POST: PublicPostListItem = {
   id: 7,
   title: "عنوان مقاله",
   slug: "my-post",
   excerpt: "خلاصه‌ی مقاله",
-  coverImage:
-    "https://res.cloudinary.com/demo/image/upload/v1700000000/blog/user1/abc123.jpg",
+  coverImage: COVER,
   publishedAt: new Date("2026-02-01T00:00:00.000Z"),
   authorName: "سارا احمدی",
   categoryName: "React",
 };
 
-function render(post: PublicPostListItem): string {
-  const props: CardProps = { post };
-
-  return renderToStaticMarkup(createElement(PostCard, props));
+function render(props: Partial<CardProps> = {}): string {
+  return renderToStaticMarkup(
+    createElement(PostCard, { post: POST, cloudName: CLOUD_NAME, ...props }),
+  );
 }
 
 describe("PostCard", () => {
   it("links the title to the article path", () => {
-    const html = render(POST);
+    const html = render();
 
     expect(html).toContain('href="/blog/my-post"');
     expect(html).toContain("عنوان مقاله");
     expect(html).toContain("after:absolute after:inset-0");
   });
 
-  it("shows the excerpt, the author, the category and the date", () => {
-    const html = render(POST);
+  it("renders the cover as a lazy image with the title as alt text", () => {
+    const expected = buildCoverImageUrl(COVER, CLOUD_NAME, "card");
 
-    expect(html).toContain("خلاصه‌ی مقاله");
-    expect(html).toContain("سارا احمدی");
+    if (typeof expected !== "string") {
+      throw new Error("the cover URL should be built for our own image");
+    }
+
+    const html = render();
+
+    expect(html).toContain(`src="${expected}"`);
+    expect(html).toContain('alt="عنوان مقاله"');
+    expect(html).toContain('loading="lazy"');
+    expect(html).toContain("aspect-16/10");
+  });
+
+  it("keeps the cover box without an image when there is no usable cover", () => {
+    for (const html of [
+      render({ post: { ...POST, coverImage: null } }),
+      render({ cloudName: undefined }),
+      render({ post: { ...POST, coverImage: COVER.replace("/demo/", "/other/") } }),
+    ]) {
+      expect(html).not.toContain("<img");
+      expect(html).toContain('class="aspect-16/10 w-full overflow-hidden bg-surface-muted"');
+    }
+  });
+
+  it("shows the category chip, the author and the date", () => {
+    const html = render();
+
     expect(html).toContain("React");
-    expect(html).toContain("line-clamp-3");
+    expect(html).toContain("سارا احمدی");
+    expect(html).toContain("<time");
   });
 
-  it("omits the excerpt when it is null", () => {
-    const html = render({ ...POST, excerpt: null });
-
-    expect(html).not.toContain("line-clamp-3");
-    expect(html).not.toContain("خلاصه‌ی مقاله");
+  it("does not render the excerpt, which the design leaves out", () => {
+    expect(render()).not.toContain("خلاصه‌ی مقاله");
   });
 
-  it("renders no cover image", () => {
-    expect(render(POST)).not.toContain("<img");
+  it("uses h3 by default and h2 when the page asks for it", () => {
+    expect(render()).toContain("<h3");
+    expect(render()).not.toContain("<h2");
+    expect(render({ headingLevel: "h2" })).toContain("<h2");
   });
 
   it("escapes a malicious title", () => {
-    const html = render({ ...POST, title: "<script>alert(1)</script>" });
+    const html = render({ post: { ...POST, title: "<script>alert(1)</script>" } });
 
     expect(html).not.toContain("<script>");
     expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");

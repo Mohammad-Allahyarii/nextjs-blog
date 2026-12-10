@@ -10,9 +10,10 @@ const SECTION_ID = "latest-posts-heading";
 
 type LatestPostsProps = {
   posts: PublicPostListItem[];
+  cloudName: string | undefined;
 };
 
-export default function LatestPosts({ posts }: LatestPostsProps) {
+export default function LatestPosts({ posts, cloudName }: LatestPostsProps) {
   return (
     <section
       aria-labelledby={SECTION_ID}
@@ -41,7 +42,7 @@ export default function LatestPosts({ posts }: LatestPostsProps) {
         <ul className="grid gap-grid sm:grid-cols-2 lg:grid-cols-3">
           {posts.map((post) => (
             <li key={post.id}>
-              <PostCard post={post} />
+              <PostCard post={post} cloudName={cloudName} />
             </li>
           ))}
         </ul>

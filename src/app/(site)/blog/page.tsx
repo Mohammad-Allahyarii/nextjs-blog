@@ -8,6 +8,7 @@ import PageHeader from "@/src/components/ui/page-header";
 import Pagination from "@/src/components/ui/pagination";
 import { BLOG_PATH } from "@/src/lib/constants/blog-routes.constants";
 import { getPublishedPostsPage } from "@/src/lib/cache/public-posts.cache";
+import { getCloudinaryCloudName } from "@/src/lib/utils/cloudinary.utils";
 import { publicPostListParamsSchema } from "@/src/lib/validations/public-post.schema";
 
 export const metadata: Metadata = {
@@ -42,6 +43,7 @@ async function BlogListContent({ searchParams }: BlogPageProps) {
   // Every value falls back to a safe default, so a hand-written URL cannot throw.
   const params = publicPostListParamsSchema.parse(await searchParams);
   const result = await getPublishedPostsPage(params.page);
+  const cloudName = getCloudinaryCloudName();
 
   if (result.total === 0) {
     return (
@@ -57,7 +59,7 @@ async function BlogListContent({ searchParams }: BlogPageProps) {
       <ul className="grid gap-grid sm:grid-cols-2 lg:grid-cols-3">
         {result.items.map((post) => (
           <li key={post.id}>
-            <PostCard post={post} />
+            <PostCard post={post} cloudName={cloudName} headingLevel="h2" />
           </li>
         ))}
       </ul>

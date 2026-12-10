@@ -16,12 +16,14 @@ export function BlogListSkeleton() {
         {LIST_PLACEHOLDERS.map((key) => (
           <div
             key={key}
-            className="flex flex-col gap-3 rounded-card border border-border bg-surface p-card"
+            className="flex flex-col overflow-hidden rounded-card bg-surface shadow-card"
           >
-            <Skeleton className="h-6 w-3/4" />
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-5/6" />
-            <Skeleton className="h-3 w-1/2" />
+            <Skeleton className="aspect-16/10 w-full rounded-none" />
+            <div className="flex flex-col gap-4 p-6">
+              <Skeleton className="h-6 w-20" />
+              <Skeleton className="h-14 w-full rounded-none" />
+              <Skeleton className="h-4 w-1/2" />
+            </div>
           </div>
         ))}
       </div>
