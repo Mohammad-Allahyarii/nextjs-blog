@@ -9,17 +9,21 @@ import {
   removeAvatarAction,
 } from "@/src/app/dashboard/settings/profile/actions";
 import { Button } from "@/src/components/common/Button";
-import FormError from "@/src/components/common/form-error";
 import Avatar from "@/src/components/ui/avatar";
+import { useToast } from "@/src/components/ui/toast";
 import {
   AVATAR_ALLOWED_FORMATS,
   AVATAR_ALLOWED_MIME_TYPES,
   AVATAR_INVALID_MESSAGE,
   AVATAR_MAX_BYTES,
+  AVATAR_SAVED_MESSAGE,
   AVATAR_UPLOAD_FAILED_MESSAGE,
   AVATAR_UPLOAD_STALL_MESSAGE,
 } from "@/src/lib/constants/avatar.constants";
-import { initialAvatarFormState } from "@/src/lib/types/profile-settings.types";
+import {
+  initialAvatarFormState,
+  type AvatarFormState,
+} from "@/src/lib/types/profile-settings.types";
 import {
   uploadAvatarWithProgress,
   type AvatarUploadHandle,
@@ -36,6 +40,17 @@ const HINT = `فرمت‌های مجاز: ${ALLOWED_FORMATS} | حداکثر حج
 const PROGRESS_LABEL = "پیشرفت بارگذاری تصویر";
 const SAVING_MESSAGE = "تصویر بارگذاری شد، در حال ذخیره…";
 const CANCELED_MESSAGE = "بارگذاری لغو شد.";
+
+type AvatarStatusKind = "success" | "error" | "info";
+
+/** One message for the whole card: a new message replaces the old one. */
+type AvatarStatus = { kind: AvatarStatusKind; message: string } | null;
+
+const STATUS_CLASSES: Record<AvatarStatusKind, string> = {
+  success: "bg-success-soft text-success",
+  error: "bg-danger-soft text-danger",
+  info: "bg-surface-muted text-muted-foreground",
+};
 
 /** Size of one step of the progress text: kilobytes under 1 MB, else megabytes. */
 function formatSize(bytes: number): string {
@@ -61,20 +76,39 @@ export default function AvatarForm({
 }: AvatarFormProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const uploadRef = useRef<AvatarUploadHandle | null>(null);
+  const { toast } = useToast();
 
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [savedImage, setSavedImage] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [progress, setProgress] = useState<AvatarUploadProgress | null>(null);
-  const [clientError, setClientError] = useState<string | null>(null);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [status, setStatus] = useState<AvatarStatus>(null);
 
   const busy = phase !== "idle";
 
-  const [removeState, removeAction, removePending] = useActionState(
-    removeAvatarAction,
+  // The success toast lives here and nowhere else, so one success can never
+  // show up twice.
+  function showSuccess(message: string): void {
+    setStatus({ kind: "success", message });
+    toast({ title: message, variant: "success" });
+  }
+
+  // The state of the remove action is read here, not in the form, so both
+  // flows report into the same status.
+  const [, removeAction, removePending] = useActionState(
+    async (): Promise<AvatarFormState> => {
+      setStatus(null);
+      const result = await removeAvatarAction();
+
+      if (result.status === "success" && result.message) {
+        showSuccess(result.message);
+      } else if (result.status === "error" && result.message) {
+        setStatus({ kind: "error", message: result.message });
+      }
+
+      return result;
+    },
     initialAvatarFormState,
   );
 
@@ -98,9 +132,7 @@ export default function AvatarForm({
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
-    setClientError(null);
-    setUploadError(null);
-    setNotice(null);
+    setStatus(null);
     setProgress(null);
 
     if (file === undefined) {
@@ -118,7 +150,7 @@ export default function AvatarForm({
       event.currentTarget.value = "";
       setSelectedFile(null);
       setPreviewUrl(null);
-      setClientError(AVATAR_INVALID_MESSAGE);
+      setStatus({ kind: "error", message: AVATAR_INVALID_MESSAGE });
       return;
     }
 
@@ -127,9 +159,7 @@ export default function AvatarForm({
   }
 
   async function startUpload(file: File) {
-    setClientError(null);
-    setUploadError(null);
-    setNotice(null);
+    setStatus(null);
     setProgress(null);
     setPhase("preparing");
 
@@ -137,7 +167,7 @@ export default function AvatarForm({
       const signed = await getAvatarUploadSignatureAction();
       if (signed.status !== "success") {
         setPhase("idle");
-        setUploadError(signed.message);
+        setStatus({ kind: "error", message: signed.message });
         return;
       }
 
@@ -157,15 +187,17 @@ export default function AvatarForm({
         setProgress(null);
 
         if (outcome.reason === "canceled") {
-          setNotice(CANCELED_MESSAGE);
+          setStatus({ kind: "info", message: CANCELED_MESSAGE });
           return;
         }
 
-        setUploadError(
-          outcome.reason === "stall"
-            ? AVATAR_UPLOAD_STALL_MESSAGE
-            : AVATAR_UPLOAD_FAILED_MESSAGE,
-        );
+        setStatus({
+          kind: "error",
+          message:
+            outcome.reason === "stall"
+              ? AVATAR_UPLOAD_STALL_MESSAGE
+              : AVATAR_UPLOAD_FAILED_MESSAGE,
+        });
         return;
       }
 
@@ -175,11 +207,14 @@ export default function AvatarForm({
       setProgress(null);
 
       if (result.status !== "success") {
-        setUploadError(result.message ?? AVATAR_UPLOAD_FAILED_MESSAGE);
+        setStatus({
+          kind: "error",
+          message: result.message ?? AVATAR_UPLOAD_FAILED_MESSAGE,
+        });
         return;
       }
 
-      setNotice(result.message ?? null);
+      showSuccess(result.message ?? AVATAR_SAVED_MESSAGE);
       setSavedImage(result.image ?? null);
       setSelectedFile(null);
       setPreviewUrl(null);
@@ -192,7 +227,7 @@ export default function AvatarForm({
       );
       setPhase("idle");
       setProgress(null);
-      setUploadError(AVATAR_UPLOAD_FAILED_MESSAGE);
+      setStatus({ kind: "error", message: AVATAR_UPLOAD_FAILED_MESSAGE });
     }
   }
 
@@ -236,6 +271,16 @@ export default function AvatarForm({
         />
         <p className="text-body-sm text-subtle-foreground">{HINT}</p>
 
+        {/* Phase feedback belongs to the progress, not to the status region. */}
+        {phase === "preparing" ? (
+          <p className="text-body-sm text-muted-foreground">
+            در حال آماده‌سازی…
+          </p>
+        ) : null}
+        {phase === "saving" ? (
+          <p className="text-body-sm text-muted-foreground">{SAVING_MESSAGE}</p>
+        ) : null}
+
         {phase === "uploading" && progress !== null ? (
           <div className="flex flex-col gap-2">
             <div
@@ -268,24 +313,6 @@ export default function AvatarForm({
           </div>
         ) : null}
 
-        <div aria-live="polite" className="flex flex-col gap-1">
-          {clientError !== null ? <FormError>{clientError}</FormError> : null}
-          {uploadError !== null ? <FormError>{uploadError}</FormError> : null}
-          {phase === "preparing" ? (
-            <p className="text-body-sm text-muted-foreground">
-              در حال آماده‌سازی…
-            </p>
-          ) : null}
-          {phase === "saving" ? (
-            <p className="text-body-sm text-muted-foreground">
-              {SAVING_MESSAGE}
-            </p>
-          ) : null}
-          {notice !== null ? (
-            <p className="text-body-sm font-medium text-success">{notice}</p>
-          ) : null}
-        </div>
-
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
@@ -298,33 +325,20 @@ export default function AvatarForm({
             ذخیره‌ی تصویر
           </Button>
           {shownImage !== null ? (
-            <form action={removeAction} className="flex flex-col gap-3">
-              <div aria-live="polite">
-                {removeState.status === "error" ? (
-                  <FormError>{removeState.message}</FormError>
-                ) : null}
-                {removeState.status === "success" ? (
-                  <p className="text-body-sm font-medium text-success">
-                    {removeState.message}
-                  </p>
-                ) : null}
-              </div>
-
-              <div>
-                <Button
-                  type="submit"
-                  variant="ghost"
-                  size="md"
-                  className="text-danger hover:bg-danger-soft hover:text-danger"
-                  loading={removePending}
-                  disabled={busy}
-                >
-                  حذف تصویر
-                </Button>
-              </div>
+            <form action={removeAction}>
+              <Button
+                type="submit"
+                variant="ghost"
+                size="md"
+                className="text-danger hover:bg-danger-soft hover:text-danger"
+                loading={removePending}
+                disabled={busy}
+              >
+                حذف تصویر
+              </Button>
             </form>
           ) : null}
-          {uploadError !== null && selectedFile !== null && !busy ? (
+          {status?.kind === "error" && selectedFile !== null && !busy ? (
             <Button
               type="button"
               variant="outline"
@@ -335,35 +349,18 @@ export default function AvatarForm({
             </Button>
           ) : null}
         </div>
-      </div>
 
-      {/* {shownImage !== null ? (
-        <form action={removeAction} className="flex flex-col gap-3">
-          <div aria-live="polite">
-            {removeState.status === "error" ? (
-              <FormError>{removeState.message}</FormError>
-            ) : null}
-            {removeState.status === "success" ? (
-              <p className="text-body-sm font-medium text-success">
-                {removeState.message}
-              </p>
-            ) : null}
-          </div>
-
-          <div>
-            <Button
-              type="submit"
-              variant="ghost"
-              size="md"
-              className="text-danger hover:bg-danger-soft hover:text-danger"
-              loading={removePending}
-              disabled={busy}
+        {/* Always mounted, so a screen reader hears every change. */}
+        <div role="status" aria-live="polite">
+          {status !== null ? (
+            <p
+              className={`rounded-control px-3 py-2 text-body-sm ${STATUS_CLASSES[status.kind]}`}
             >
-              حذف تصویر
-            </Button>
-          </div>
-        </form>
-      ) : null} */}
+              {status.message}
+            </p>
+          ) : null}
+        </div>
+      </div>
     </div>
   );
 }
