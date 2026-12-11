@@ -4,7 +4,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { admin, emailOTP } from "better-auth/plugins";
 import { nextCookies } from "better-auth/next-js";
 import { after } from "next/server";
-import { sendOtpEmail } from "@/src/lib/email";
+import { EMAIL_OTP_ENABLED, sendOtpEmail } from "@/src/lib/email";
 import { db } from "@/src/lib/db";
 import { BANNED_SIGN_IN_MESSAGE } from "@/src/lib/constants/auth-error.constants";
 import { ac, roles } from "@/src/lib/permissions";
@@ -23,6 +23,11 @@ export const auth = betterAuth({
   // Actions instead, which enforce the app's own guards. `disabledPaths` only
   // blocks the HTTP router, not in-process `auth.api.*` calls.
   disabledPaths: [
+    // While email OTP login is off, the router refuses both email OTP
+    // endpoints. The Server Actions check the same flag for a Persian message.
+    ...(EMAIL_OTP_ENABLED
+      ? []
+      : ["/email-otp/send-verification-otp", "/sign-in/email-otp"]),
     "/admin/ban-user",
     "/admin/create-user",
     "/admin/get-user",
