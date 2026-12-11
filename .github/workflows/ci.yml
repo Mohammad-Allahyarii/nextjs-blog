@@ -28,8 +28,6 @@ jobs:
       BETTER_AUTH_URL: "https://example.com"
       GOOGLE_CLIENT_ID: "dummy-value"
       GOOGLE_CLIENT_SECRET: "dummy-value"
-      RESEND_API_KEY: "re_dummy_key"
-      EMAIL_FROM: "CI <ci@example.com>"
       CLOUDINARY_CLOUD_NAME: "dummy-value"
       CLOUDINARY_API_KEY: "dummy-value"
       CLOUDINARY_API_SECRET: "dummy-value"
