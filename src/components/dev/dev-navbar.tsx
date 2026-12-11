@@ -30,8 +30,8 @@ export type DevNavbarProps = {
 
 const DEFAULT_LINKS: NavbarLink[] = [
   { href: "/", label: "خانه" },
-  { href: "/posts", label: "نوشته‌ها" },
-  { href: "/topics", label: "موضوعات" },
+  { href: "/blog", label: "نوشته‌ها" },
+  { href: "/dashboard/posts/new", label: "پست جدید" },
   { href: "/dashboard", label: "داشبورد" },
   { href: "/about", label: "درباره" },
 ];
