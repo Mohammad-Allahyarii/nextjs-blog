@@ -27,7 +27,7 @@ export default async function Home() {
       <HomeHero />
 
       <div className="mx-auto flex w-full max-w-canvas flex-col gap-section px-gutter">
-        {featured !== undefined ? <FeaturedPost post={featured} /> : null}
+        {featured !== undefined ? <FeaturedPost cloudName={cloudName ?? ""} post={featured} /> : null}
         <LatestPosts posts={latestPosts} cloudName={cloudName} />
         <WriteCta />
       </div>
