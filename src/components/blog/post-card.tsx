@@ -68,11 +68,11 @@ export default function PostCard({
             </Badge>
           ) : null}
 
-          <Heading className="line-clamp-2 min-h-14 text-headline-sm text-foreground motion-fast group-hover:text-muted-foreground lg:text-headline-lg lg:group-hover:text-foreground">
+          <Heading className="line-clamp-2 min-h-14 text-headline-sm text-foreground motion-fast group-hover:text-primary group-focus-visible:text-primary lg:text-headline-lg">
             {/* The pseudo-element makes the whole card clickable while keeping one link. */}
             <Link
               href={getBlogPostPath(post.slug)}
-              className="after:absolute after:inset-0 focus-ring rounded-control lg:hover:text-primary"
+              className="after:absolute after:inset-0 focus-ring rounded-control"
             >
               {post.title}
             </Link>
