@@ -1,35 +1,71 @@
-import { Button } from "@/src/components/common/Button";
 import Icon from "@/src/components/icons/icon";
+import LikeButton from "./like-button";
 
-export default function ArticleActionBar() {
+const COMMENTS_LABEL = "دیدگاه‌ها";
+const COPY_LINK_LABEL = "کپی پیوند";
+const SHARE_LABEL = "اشتراک‌گذاری";
+const BOOKMARK_LABEL = "نشان کردن";
+
+// Shared quiet look: a flat chip that only changes on hover, so the row never
+// competes with the one primary-coloured element on the page.
+const barButton =
+  "inline-flex h-11 items-center justify-center gap-2 rounded-control bg-background px-2.5 text-body-sm text-foreground motion-fast hover:bg-surface-muted focus-ring sm:h-9 sm:px-3.5";
+
+type ArticleActionBarProps = {
+  liked: boolean;
+  likeCount: number;
+};
+
+export default function ArticleActionBar({
+  liked,
+  likeCount,
+}: ArticleActionBarProps) {
   return (
-    <div className="mx-auto flex w-full max-w-reading flex-wrap items-center justify-between gap-3 rounded-card bg-surface px-6 py-4 shadow-card">
-      <div className="flex items-center gap-2">
-        {/* TODO(logic): like action and count; the button still needs a heart icon */}
-        <Button variant="ghost" size="sm">
-          پسندیدن
-        </Button>
+    <div className="mx-auto flex w-full max-w-reading items-center justify-between gap-2 rounded-card bg-surface px-3 py-2 shadow-card sm:gap-3 sm:px-6 sm:py-4">
+      <div className="flex items-center gap-2 sm:gap-3">
+        <LikeButton liked={liked} count={likeCount} />
+
+        <a
+          href="#comments"
+          aria-label={COMMENTS_LABEL}
+          title={COMMENTS_LABEL}
+          className={barButton}
+        >
+          <Icon name="chat_bubble" className="size-5" />
+          <span className="hidden sm:inline">{COMMENTS_LABEL}</span>
+        </a>
+
         {/* TODO(logic): bookmark action */}
-        <Button variant="ghost" size="icon-sm" aria-label="نشان کردن" title="نشان کردن">
-          <Icon name="bookmark" />
-        </Button>
+        <button
+          type="button"
+          aria-label={BOOKMARK_LABEL}
+          title={BOOKMARK_LABEL}
+          className={`${barButton} size-11 sm:hidden`}
+        >
+          <Icon name="bookmark" className="size-5" />
+        </button>
       </div>
 
       <div className="flex items-center gap-2">
         {/* TODO(logic): copy the article link to the clipboard and show a status message */}
-        <Button variant="ghost" size="sm" title="کپی پیوند مقاله">
-          <Icon name="link" />
-          کپی پیوند
-        </Button>
-        {/* TODO(logic): share with the Web Share API and fall back to the copy-link flow */}
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="اشتراک‌گذاری"
-          title="اشتراک‌گذاری"
+        <button
+          type="button"
+          title="کپی پیوند مقاله"
+          className={`${barButton} hidden text-muted-foreground hover:text-foreground sm:inline-flex`}
         >
-          <Icon name="share" />
-        </Button>
+          <Icon name="link" className="size-5" />
+          {COPY_LINK_LABEL}
+        </button>
+
+        {/* TODO(logic): share with the Web Share API and fall back to the copy-link flow */}
+        <button
+          type="button"
+          aria-label={SHARE_LABEL}
+          title={SHARE_LABEL}
+          className={`${barButton} size-11 px-0 text-muted-foreground hover:text-foreground sm:size-9`}
+        >
+          <Icon name="share" className="size-5" />
+        </button>
       </div>
     </div>
   );

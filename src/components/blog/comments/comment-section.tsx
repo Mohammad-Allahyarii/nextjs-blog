@@ -42,7 +42,10 @@ export default async function CommentSection({ postId }: CommentSectionProps) {
   const { comments, nextCursor } = await getPostComments({ postId, viewerId });
 
   return (
-    <section className="mx-auto flex w-full max-w-reading flex-col gap-6">
+    <section
+      id="comments"
+      className="mx-auto flex w-full max-w-reading scroll-mt-24 flex-col gap-6"
+    >
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-headline-md text-foreground">{SECTION_TITLE}</h2>
         <p className="hidden text-body-sm text-muted-foreground sm:block">
