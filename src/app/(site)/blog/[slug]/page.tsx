@@ -88,7 +88,7 @@ async function BlogPostContent({ params }: BlogPostPageProps) {
 
       <ArticleBody source={post.content} cloudName={cloudName} />
 
-      <ArticleActionBar postId={post.id} />
+      <ArticleActionBar postId={post.id} title={post.title} />
 
       {/* TODO(logic): author card needs an author role and bio */}
 

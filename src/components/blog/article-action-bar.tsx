@@ -2,11 +2,9 @@ import { Suspense } from "react";
 
 import Icon from "@/src/components/icons/icon";
 import LikeButtonSlot, { LikeButtonSkeleton } from "./like-button-slot";
+import PostShareActions from "./post-share-actions";
 
 const COMMENTS_LABEL = "دیدگاه‌ها";
-const COPY_LINK_LABEL = "کپی پیوند";
-const SHARE_LABEL = "اشتراک‌گذاری";
-const BOOKMARK_LABEL = "نشان کردن";
 
 // Shared quiet look: a flat chip that only changes on hover, so the row never
 // competes with the one primary-coloured element on the page.
@@ -15,9 +13,11 @@ const barButton =
 
 type ArticleActionBarProps = {
   postId: number;
+  /** Only the title is needed, for the share sheet. */
+  title: string;
 };
 
-export default function ArticleActionBar({ postId }: ArticleActionBarProps) {
+export default function ArticleActionBar({ postId, title }: ArticleActionBarProps) {
   return (
     <div className="mx-auto flex w-full max-w-reading items-center justify-between gap-2 rounded-card bg-surface px-3 py-2 shadow-card sm:gap-3 sm:px-6 sm:py-4">
       <div className="flex items-center gap-2 sm:gap-3">
@@ -38,27 +38,7 @@ export default function ArticleActionBar({ postId }: ArticleActionBarProps) {
         </a>
       </div>
 
-      <div className="flex items-center gap-2">
-        {/* TODO(logic): copy the article link to the clipboard and show a status message */}
-        <button
-          type="button"
-          title="کپی پیوند مقاله"
-          className={`${barButton} hidden text-muted-foreground hover:text-foreground sm:inline-flex`}
-        >
-          <Icon name="link" className="size-5" />
-          {COPY_LINK_LABEL}
-        </button>
-
-        {/* TODO(logic): share with the Web Share API and fall back to the copy-link flow */}
-        <button
-          type="button"
-          aria-label={SHARE_LABEL}
-          title={SHARE_LABEL}
-          className={`${barButton} size-11 px-2! text-muted-foreground hover:text-foreground sm:size-9`}
-        >
-          <Icon name="share" className="size-7" />
-        </button>
-      </div>
+      <PostShareActions title={title} />
     </div>
   );
 }
