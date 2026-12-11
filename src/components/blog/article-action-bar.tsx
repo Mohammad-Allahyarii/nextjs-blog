@@ -36,16 +36,6 @@ export default function ArticleActionBar({ postId }: ArticleActionBarProps) {
           <Icon name="chat_bubble" className="size-5" />
           <span className="hidden sm:inline">{COMMENTS_LABEL}</span>
         </a>
-
-        {/* TODO(logic): bookmark action */}
-        <button
-          type="button"
-          aria-label={BOOKMARK_LABEL}
-          title={BOOKMARK_LABEL}
-          className={`${barButton} size-11 sm:hidden`}
-        >
-          <Icon name="bookmark" className="size-5" />
-        </button>
       </div>
 
       <div className="flex items-center gap-2">
@@ -64,9 +54,9 @@ export default function ArticleActionBar({ postId }: ArticleActionBarProps) {
           type="button"
           aria-label={SHARE_LABEL}
           title={SHARE_LABEL}
-          className={`${barButton} size-11 px-0 text-muted-foreground hover:text-foreground sm:size-9`}
+          className={`${barButton} size-11 px-2! text-muted-foreground hover:text-foreground sm:size-9`}
         >
-          <Icon name="share" className="size-5" />
+          <Icon name="share" className="size-7" />
         </button>
       </div>
     </div>
