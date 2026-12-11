@@ -70,24 +70,36 @@ function CommentItem({ comment, postId, canReply }: CommentItemProps) {
           {DELETED_PLACEHOLDER}
         </p>
       ) : (
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <Avatar
-              name={comment.author.name}
-              src={comment.author.image}
-              size="sm"
-            />
-            <span className="text-body-sm font-medium text-foreground">
-              {comment.author.name}
-            </span>
-            <time
-              dateTime={comment.createdAt}
-              className="text-label text-subtle-foreground"
-            >
-              {formatCommentDate(comment.createdAt)}
-            </time>
-            {comment.isPending ? (
-              <Badge variant="warning">{PENDING_LABEL}</Badge>
+        <div className="flex flex-col gap-3 rounded-card bg-surface p-5 shadow-card">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <Avatar
+                name={comment.author.name}
+                src={comment.author.image}
+                size="sm"
+              />
+              <span className="text-body-md font-semibold text-foreground">
+                {comment.author.name}
+              </span>
+              <time
+                dateTime={comment.createdAt}
+                className="text-label text-subtle-foreground"
+              >
+                {formatCommentDate(comment.createdAt)}
+              </time>
+              {comment.isPending ? (
+                <Badge variant="warning">{PENDING_LABEL}</Badge>
+              ) : null}
+            </div>
+
+            {canReply && !comment.isPending ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setReplying((open) => !open)}
+              >
+                {REPLY_LABEL}
+              </Button>
             ) : null}
           </div>
 
@@ -103,18 +115,6 @@ function CommentItem({ comment, postId, canReply }: CommentItemProps) {
             {comment.body}
           </p>
 
-          {canReply && !comment.isPending ? (
-            <div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setReplying((open) => !open)}
-              >
-                {REPLY_LABEL}
-              </Button>
-            </div>
-          ) : null}
-
           {replying ? (
             <CommentForm
               postId={postId}
@@ -126,7 +126,7 @@ function CommentItem({ comment, postId, canReply }: CommentItemProps) {
       )}
 
       {comment.replies.length > 0 ? (
-        <ul className="flex list-none flex-col gap-4">
+        <ul className="flex list-none flex-col gap-3">
           {comment.replies.map((reply) => (
             <CommentItem
               key={reply.id}
@@ -184,11 +184,11 @@ export default function CommentList({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {comments.length === 0 ? (
         <p className="text-body-sm text-muted-foreground">{EMPTY_MESSAGE}</p>
       ) : (
-        <ul className="flex list-none flex-col gap-6">
+        <ul className="flex list-none flex-col gap-4">
           {comments.map((comment) => (
             <CommentItem
               key={comment.id}

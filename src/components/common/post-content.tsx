@@ -21,25 +21,25 @@ export type PostContentProps = {
 // Layout only: the wrapper inherits the page direction and never sets `dir`.
 // Exported so the editor's writing surface can reuse the published typography.
 export const POST_CONTENT_WRAPPER_CLASSES =
-  "flex flex-col gap-5 break-words text-base leading-8 text-foreground [&_input[type=checkbox]]:me-2";
+  "flex flex-col gap-8 break-words text-body-lg text-foreground [&_input[type=checkbox]]:me-2";
 
 export const POST_CONTENT_LINK_CLASSES =
   "text-primary underline underline-offset-4";
 
-export const POST_CONTENT_IMAGE_CLASSES = "h-auto max-w-full rounded-xl";
+export const POST_CONTENT_IMAGE_CLASSES = "h-auto max-w-full rounded-card";
 
 const EXTERNAL_URL_PATTERN = /^https?:\/\//i;
 const EXTERNAL_LINK_REL = "nofollow ugc noopener noreferrer";
 
 // The page title is the only h1, so every Markdown heading moves one level down.
-const HEADING_BASE_CLASSES = "mt-4 font-semibold text-foreground";
+const HEADING_BASE_CLASSES = "font-bold text-foreground";
 
 const HEADING_CLASSES = {
-  h2: cn(HEADING_BASE_CLASSES, "text-2xl"),
-  h3: cn(HEADING_BASE_CLASSES, "text-xl"),
-  h4: cn(HEADING_BASE_CLASSES, "text-lg"),
-  h5: cn(HEADING_BASE_CLASSES, "text-base"),
-  h6: cn(HEADING_BASE_CLASSES, "text-base"),
+  h2: cn(HEADING_BASE_CLASSES, "text-headline-md"),
+  h3: cn(HEADING_BASE_CLASSES, "text-headline-sm"),
+  h4: cn(HEADING_BASE_CLASSES, "text-body-lg"),
+  h5: cn(HEADING_BASE_CLASSES, "text-body-md"),
+  h6: cn(HEADING_BASE_CLASSES, "text-body-sm"),
 } as const;
 
 /** Classes the published page gives to a Markdown heading of the given level. */
@@ -55,19 +55,19 @@ export function getHeadingClassName(markdownLevel: number): string {
 }
 
 export const POST_CONTENT_PRE_CLASSES =
-  "overflow-x-auto rounded-xl bg-surface-muted p-4 text-sm leading-6 font-mono [&>code]:bg-transparent [&>code]:p-0 [&>code]:rounded-none";
+  "overflow-x-auto rounded-card bg-surface-muted p-5 text-sm leading-6 font-mono [&>code]:bg-transparent [&>code]:p-0 [&>code]:rounded-none";
 
 export const POST_CONTENT_CODE_CLASSES =
   "rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[0.9em] [unicode-bidi:isolate]";
 
 export const POST_CONTENT_BULLET_LIST_CLASSES =
-  "flex flex-col gap-2 ps-6 list-disc";
+  "flex flex-col gap-3.5 ps-6 list-disc";
 
 export const POST_CONTENT_ORDERED_LIST_CLASSES =
-  "flex flex-col gap-2 ps-6 list-decimal";
+  "flex flex-col gap-3.5 ps-6 list-decimal";
 
 export const POST_CONTENT_BLOCKQUOTE_CLASSES =
-  "border-s-4 border-border ps-4 text-muted-foreground";
+  "rounded-card border-s-4 border-primary bg-surface-muted p-6 text-headline-sm font-medium text-foreground";
 
 export const POST_CONTENT_HR_CLASSES = "border-border";
 

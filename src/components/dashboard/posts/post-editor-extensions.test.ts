@@ -163,7 +163,7 @@ describe("createPostEditorExtensions", () => {
     expect(renderImage(`![x](${IMAGE_URL})`)).toEqual({
       tag: "img",
       attributes: expect.objectContaining({
-        class: "h-auto max-w-full rounded-xl",
+        class: "h-auto max-w-full rounded-card",
       }),
     });
   });

@@ -8,6 +8,7 @@ import CommentForm from "./comment-form";
 import CommentList from "./comment-list";
 
 const SECTION_TITLE = "دیدگاه‌ها";
+const SECTION_SUBTITLE = "فضایی برای تبادل اندیشه و نقد منصفانه";
 const GUEST_MESSAGE = "برای نوشتن دیدگاه ابتدا وارد حساب کاربری شوید.";
 const AUTH_LINK_LABEL = "ورود به حساب";
 
@@ -41,19 +42,27 @@ export default async function CommentSection({ postId }: CommentSectionProps) {
   const { comments, nextCursor } = await getPostComments({ postId, viewerId });
 
   return (
-    <section className="flex flex-col gap-6 border-t border-border pt-grid">
-      <h2 className="text-headline-sm text-foreground">{SECTION_TITLE}</h2>
+    <section className="mx-auto flex w-full max-w-reading flex-col gap-6">
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-headline-md text-foreground">{SECTION_TITLE}</h2>
+        <p className="hidden text-body-sm text-muted-foreground sm:block">
+          {SECTION_SUBTITLE}
+        </p>
+        {/* TODO(logic): approved comment count in the section title */}
+      </div>
 
-      {viewerId === null ? (
-        <div className="flex flex-col items-start gap-3">
-          <p className="text-body-sm text-muted-foreground">{GUEST_MESSAGE}</p>
-          <ButtonLink href="/auth" variant="outline" size="sm">
-            {AUTH_LINK_LABEL}
-          </ButtonLink>
-        </div>
-      ) : (
-        <CommentForm postId={postId} />
-      )}
+      <div className="rounded-card bg-surface p-6 shadow-card">
+        {viewerId === null ? (
+          <div className="flex flex-col items-start gap-3">
+            <p className="text-body-sm text-muted-foreground">{GUEST_MESSAGE}</p>
+            <ButtonLink href="/auth" variant="outline" size="sm">
+              {AUTH_LINK_LABEL}
+            </ButtonLink>
+          </div>
+        ) : (
+          <CommentForm postId={postId} />
+        )}
+      </div>
 
       <CommentList
         postId={postId}
