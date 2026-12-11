@@ -52,7 +52,7 @@ export default function PostCard({
               decoding={isFeatured ? undefined : "async"}
               fetchPriority={isFeatured ? "high" : undefined}
               referrerPolicy="no-referrer"
-              className="size-full object-cover motion-base group-hover:scale-103 lg:rounded-card transition-all! duration-300 ease-in-out"
+              className="size-full object-cover motion-base group-hover:scale-103 lg:rounded-card"
             />
           ) : null}
         </div>
@@ -113,7 +113,7 @@ export default function PostCard({
             decoding={isFeatured ? undefined : "async"}
             fetchPriority={isFeatured ? "high" : undefined}
             referrerPolicy="no-referrer"
-            className="size-full object-cover motion-base group-hover:scale-103 transition-all! duration-300 ease-in-out"
+            className="size-full object-cover motion-base group-hover:scale-103"
           />
         ) : null}
       </div>
