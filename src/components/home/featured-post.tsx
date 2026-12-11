@@ -8,7 +8,7 @@ type FeaturedPostProps = {
 export default function FeaturedPost({ post }: FeaturedPostProps) {
   return (
     <section>
-      <PostCard post={post} variant="featured" />
+      <PostCard post={post} variant="featured" headingLevel="h2" />
     </section>
   );
 }

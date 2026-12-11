@@ -1,8 +1,6 @@
 import Link from "next/link";
 
-import PostMeta from "@/src/components/blog/post-meta";
 import Badge from "@/src/components/ui/badge";
-import Card from "@/src/components/ui/card";
 import { getBlogPostPath } from "@/src/lib/constants/blog-routes.constants";
 import type { PublicPostListItem } from "@/src/lib/types/public-post.types";
 import { buildCoverImageUrl } from "@/src/lib/utils/cloudinary.utils";
@@ -29,58 +27,77 @@ export default function PostCard({
       ? buildCoverImageUrl(post.coverImage, cloudName, "card")
       : null;
 
+  // The featured card is the first and largest image on the home page (likely the LCP element),
+  // so it loads immediately with high priority. Other cards stay lazy.
+  const isFeatured = variant === "featured";
+
+  const Heading = headingLevel;
+  const publishedIso = post.publishedAt.toISOString();
+
   if (variant === "featured") {
+    // Below lg the class names match the default variant exactly. Every featured-only class
+    // carries the lg: prefix. The lg: border/border-border/p-card classes mirror the Card
+    // component; keep them in sync with src/components/ui/card.tsx.
     return (
-      <Card className="motion-base hover:shadow-card-hover grid grid-cols-2 gap-8">
-        <div className="aspect-video">
+      <article className="group relative flex h-full flex-col overflow-hidden rounded-card bg-surface shadow-card motion-base hover:shadow-card-hover lg:grid lg:grid-cols-2 lg:gap-8 lg:border lg:border-border lg:p-card">
+        {/* The box keeps its ratio with or without a cover, so nothing shifts. */}
+        <div className="aspect-video w-full overflow-hidden bg-surface-muted lg:rounded-card">
           {coverSrc !== null ? (
             // The URL is already an optimized Cloudinary delivery URL, so next/image is not needed.
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={coverSrc}
               alt={post.title}
-              loading="lazy"
-              decoding="async"
+              loading={isFeatured ? "eager" : "lazy"}
+              decoding={isFeatured ? undefined : "async"}
+              fetchPriority={isFeatured ? "high" : undefined}
               referrerPolicy="no-referrer"
-              className="size-full object-cover motion-base group-hover:scale-105 rounded-card"
+              className="size-full object-cover motion-base group-hover:scale-105 lg:rounded-card"
             />
           ) : null}
         </div>
-        <div className="relative flex h-full flex-col gap-4 p-card shadow-card">
+
+        <div className="flex flex-1 flex-col p-6 lg:relative lg:gap-4 lg:p-card lg:shadow-card">
           {post.categoryName !== null ? (
-            <Badge variant="info" className="self-start">
+            // TODO(logic): link to category page
+            <Badge
+              variant="info"
+              className="mb-4 self-start px-3 py-1 lg:mb-0 lg:px-2.5 lg:py-0.5"
+            >
               {post.categoryName}
             </Badge>
           ) : null}
 
-          <h2 className="line-clamp-2 text-headline-lg text-foreground">
+          <Heading className="line-clamp-2 min-h-14 text-headline-sm text-foreground motion-fast group-hover:text-muted-foreground lg:text-headline-lg lg:group-hover:text-foreground">
             {/* The pseudo-element makes the whole card clickable while keeping one link. */}
             <Link
               href={getBlogPostPath(post.slug)}
-              className="after:absolute after:inset-0 focus-ring rounded-control hover:text-primary"
+              className="after:absolute after:inset-0 focus-ring rounded-control lg:hover:text-primary"
             >
               {post.title}
             </Link>
-          </h2>
+          </Heading>
 
           {post.excerpt !== null ? (
-            <p className="line-clamp-2 text-body-md text-muted-foreground">
+            <p className="hidden text-body-md text-muted-foreground lg:line-clamp-2">
               {post.excerpt}
             </p>
           ) : null}
 
-          <PostMeta
-            authorName={post.authorName}
-            categoryName={post.categoryName}
-            publishedAt={post.publishedAt}
-          />
+          <div className="mt-4 flex flex-wrap items-center gap-x-1.5 pt-2 text-body-sm text-muted-foreground">
+            {post.authorName !== null ? (
+              <>
+                <span>{post.authorName}</span>
+                <span aria-hidden="true">·</span>
+              </>
+            ) : null}
+            <time dateTime={publishedIso}>{formatDate(publishedIso)}</time>
+            {/* TODO(logic): reading time from a stored field */}
+          </div>
         </div>
-      </Card>
+      </article>
     );
   }
-
-  const Heading = headingLevel;
-  const publishedIso = post.publishedAt.toISOString();
 
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-card bg-surface shadow-card motion-base hover:shadow-card-hover">
@@ -92,8 +109,9 @@ export default function PostCard({
           <img
             src={coverSrc}
             alt={post.title}
-            loading="lazy"
-            decoding="async"
+            loading={isFeatured ? "eager" : "lazy"}
+            decoding={isFeatured ? undefined : "async"}
+            fetchPriority={isFeatured ? "high" : undefined}
             referrerPolicy="no-referrer"
             className="size-full object-cover motion-base group-hover:scale-105"
           />
