@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import AuthFlow from "@/src/components/auth/auth-flow";
 import { getAuthErrorMessage } from "@/src/lib/constants/auth-error.constants";
 import { EMAIL_OTP_ENABLED } from "@/src/lib/email";
+import { getSafeCallbackPath } from "@/src/lib/utils/callback-path.utils";
 
 export const metadata: Metadata = {
   title: "ورود به حساب کاربری",
@@ -22,6 +23,8 @@ async function AuthPageContent({ searchParams }: AuthPageProps) {
     <AuthFlow
       errorMessage={getAuthErrorMessage(params.error)}
       emailLoginEnabled={EMAIL_OTP_ENABLED}
+      // An unsafe or missing value falls back to the default destination.
+      callbackPath={getSafeCallbackPath(params.callbackURL)}
     />
   );
 }

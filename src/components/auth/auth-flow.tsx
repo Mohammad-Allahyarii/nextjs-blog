@@ -13,6 +13,8 @@ import FormError from "@/src/components/common/form-error";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/src/lib/auth-client";
 
+const DEFAULT_DESTINATION = "/dashboard";
+
 type AuthFlowProps = {
   onGoogleSignIn?: () => void;
   onResend?: () => void;
@@ -20,6 +22,8 @@ type AuthFlowProps = {
   errorMessage?: string | null;
   /** False in production while no email provider is configured. */
   emailLoginEnabled: boolean;
+  /** A safe path to return to after sign-in, or null for the default page. */
+  callbackPath?: string | null;
 };
 
 export default function AuthFlow({
@@ -27,7 +31,11 @@ export default function AuthFlow({
   onResend,
   errorMessage,
   emailLoginEnabled,
+  callbackPath = null,
 }: AuthFlowProps) {
+  // The only place a signed-in user is sent: a guest who came from an article
+  // returns to it, everyone else keeps the dashboard.
+  const destination = callbackPath ?? DEFAULT_DESTINATION;
   const [emailState, submitEmail, isEmailPending] = useActionState(
     requestOtpAction,
     initialAuthFormState,
@@ -46,10 +54,10 @@ export default function AuthFlow({
 
   useEffect(() => {
     if (otpState.status === "success") {
-      router.push("/dashboard");
+      router.push(destination);
       router.refresh();
     }
-  }, [otpState.status, router]);
+  }, [otpState.status, destination, router]);
 
   const step: AuthStep =
     emailState.status === "success" && emailState !== dismissedEmailState
@@ -72,8 +80,9 @@ export default function AuthFlow({
 
     const { error } = await authClient.signIn.social({
       provider: "google",
-      callbackURL: "/dashboard",
-      newUserCallbackURL: "/dashboard",
+      callbackURL: destination,
+      // A new user must finish onboarding first, so the return path waits here.
+      newUserCallbackURL: DEFAULT_DESTINATION,
       // A failed callback (a banned account, for example) comes back here.
       errorCallbackURL: "/auth",
     });
