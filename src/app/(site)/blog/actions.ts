@@ -4,6 +4,7 @@ import { CommentStatus } from "@/src/generated/prisma/enums";
 import { invalidatePendingComments } from "@/src/lib/cache/invalidate";
 import {
   RATE_LIMIT_ACTIONS,
+  RATE_LIMITED_MESSAGE,
   RATE_LIMITS,
 } from "@/src/lib/constants/rate-limit.constants";
 import {
@@ -19,6 +20,11 @@ import {
   getPublishedPostForComment,
 } from "@/src/lib/db/comments";
 import { getSiteSettings } from "@/src/lib/db/settings";
+import {
+  addPostLike,
+  getPostLikeState,
+  removePostLike,
+} from "@/src/lib/db/post-likes";
 import { checkRateLimit, ipRateLimitKey, userRateLimitKey } from "@/src/lib/rate-limit";
 import { getClientIp } from "@/src/lib/utils/request-ip";
 import type {
@@ -30,6 +36,7 @@ import {
   createCommentInputSchema,
   loadCommentsInputSchema,
 } from "@/src/lib/validations/comment.schema";
+import { setPostLikeInputSchema } from "@/src/lib/validations/post-like.schema";
 
 const notOk = (error: CommentErrorCode): CreateCommentResult => ({
   ok: false,
@@ -101,6 +108,71 @@ export async function createComment(
   } catch (error) {
     console.error("[comments] create failed", error);
     return notOk("generic");
+  }
+}
+
+const LIKE_MESSAGES = {
+  invalid: "درخواست پسندیدن معتبر نیست. صفحه را دوباره باز کنید.",
+  banned: "حساب شما مسدود شده است.",
+  notFound: "مقاله پیدا نشد.",
+  generic: "ثبت پسند انجام نشد. لطفاً دوباره تلاش کنید.",
+} as const;
+
+export type SetPostLikeResult =
+  | { status: "ok"; liked: boolean; count: number }
+  | { status: "unauthenticated" }
+  | { status: "rate_limited"; message: string }
+  | { status: "banned"; message: string }
+  | { status: "not_found"; message: string }
+  | { status: "error"; message: string };
+
+/**
+ * Sets the like of the viewer to the state they asked for. A guest gets a plain
+ * answer instead of a redirect, because this runs from a button, not a page.
+ */
+export async function setPostLikeAction(
+  input: unknown,
+): Promise<SetPostLikeResult> {
+  const parsed = setPostLikeInputSchema.safeParse(input);
+  if (!parsed.success) return { status: "error", message: LIKE_MESSAGES.invalid };
+
+  const session = await getSession();
+  if (!session) return { status: "unauthenticated" };
+
+  const userId = session.user.id;
+
+  if (!(await requireActiveUser(userId)).ok) {
+    return { status: "banned", message: LIKE_MESSAGES.banned };
+  }
+
+  const rateLimit = await checkRateLimit(
+    userRateLimitKey(RATE_LIMIT_ACTIONS.postLike, userId),
+    RATE_LIMITS.postLike,
+  );
+  if (!rateLimit.ok) {
+    return { status: "rate_limited", message: RATE_LIMITED_MESSAGE };
+  }
+
+  try {
+    const { postId, liked } = parsed.data;
+
+    // A like is only stored on a post the public can already read.
+    if ((await getPublishedPostForComment(postId)) === null) {
+      return { status: "not_found", message: LIKE_MESSAGES.notFound };
+    }
+
+    if (liked) {
+      await addPostLike(userId, postId);
+    } else {
+      await removePostLike(userId, postId);
+    }
+
+    // Read after the write, so the number always matches the stored state.
+    const state = await getPostLikeState({ postId, userId });
+    return { status: "ok", liked: state.liked, count: state.count };
+  } catch (error) {
+    console.error("[likes] set failed", error);
+    return { status: "error", message: LIKE_MESSAGES.generic };
   }
 }
 

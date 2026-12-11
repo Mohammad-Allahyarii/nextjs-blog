@@ -88,11 +88,7 @@ async function BlogPostContent({ params }: BlogPostPageProps) {
 
       <ArticleBody source={post.content} cloudName={cloudName} />
 
-      <ArticleActionBar
-        // TODO(logic): read the like state and the like count for the viewer
-        liked={false}
-        likeCount={0}
-      />
+      <ArticleActionBar postId={post.id} />
 
       {/* TODO(logic): author card needs an author role and bio */}
 

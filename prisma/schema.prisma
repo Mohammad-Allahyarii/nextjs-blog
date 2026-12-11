@@ -89,6 +89,7 @@ model Post {
   category      Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   tags          Tag[]
   comments      Comment[]
+  likes         PostLike[]
   notifications Notification[]
 
   // Admin review queue and public listing both filter by status first.
@@ -136,6 +137,21 @@ model Comment {
   @@index([postId, parentId, status, createdAt])
   // Every reply in one thread.
   @@index([rootId])
+}
+
+// One row per like. The composite primary key is the uniqueness rule itself,
+// so a repeated or retried click can never store a second like.
+model PostLike {
+  userId    String
+  postId    Int
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+  // The count of one post reads through this index.
+  @@index([postId])
 }
 
 model AuditLog {
@@ -224,6 +240,7 @@ model User {
   reviewedPosts     Post[]         @relation("PostReviewer")
   comments          Comment[]      @relation("CommentAuthor")
   moderatedComments Comment[]      @relation("CommentModerator")
+  postLikes         PostLike[]
   auditLogs         AuditLog[]     @relation("AuditActor")
   notifications     Notification[]
 

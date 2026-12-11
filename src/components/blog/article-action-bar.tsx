@@ -1,5 +1,7 @@
+import { Suspense } from "react";
+
 import Icon from "@/src/components/icons/icon";
-import LikeButton from "./like-button";
+import LikeButtonSlot, { LikeButtonSkeleton } from "./like-button-slot";
 
 const COMMENTS_LABEL = "دیدگاه‌ها";
 const COPY_LINK_LABEL = "کپی پیوند";
@@ -12,18 +14,18 @@ const barButton =
   "inline-flex h-11 items-center justify-center gap-2 rounded-control bg-background px-2.5 text-body-sm text-foreground motion-fast hover:bg-surface-muted focus-ring sm:h-9 sm:px-3.5";
 
 type ArticleActionBarProps = {
-  liked: boolean;
-  likeCount: number;
+  postId: number;
 };
 
-export default function ArticleActionBar({
-  liked,
-  likeCount,
-}: ArticleActionBarProps) {
+export default function ArticleActionBar({ postId }: ArticleActionBarProps) {
   return (
     <div className="mx-auto flex w-full max-w-reading items-center justify-between gap-2 rounded-card bg-surface px-3 py-2 shadow-card sm:gap-3 sm:px-6 sm:py-4">
       <div className="flex items-center gap-2 sm:gap-3">
-        <LikeButton liked={liked} count={likeCount} />
+        {/* Its own boundary: the like state reads the viewer, while the article
+            around it stays in the public cache. */}
+        <Suspense fallback={<LikeButtonSkeleton />}>
+          <LikeButtonSlot postId={postId} />
+        </Suspense>
 
         <a
           href="#comments"
