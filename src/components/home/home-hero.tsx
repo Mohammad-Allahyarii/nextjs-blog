@@ -17,7 +17,7 @@ export default function HomeHero() {
         <ButtonLink href={BLOG_PATH} size="md">
           شروع مطالعه
         </ButtonLink>
-        <ButtonLink href="/auth" variant="outline" size="md">
+        <ButtonLink href="/dashboard/posts/new" variant="outline" size="md">
           شروع نوشتن
         </ButtonLink>
       </div>

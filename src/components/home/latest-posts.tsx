@@ -29,7 +29,7 @@ export default function LatestPosts({ posts, cloudName }: LatestPostsProps) {
           className="focus-ring motion-fast inline-flex items-center gap-1.5 rounded-control text-body-sm font-medium text-muted-foreground hover:text-foreground"
         >
           <span>مشاهده‌ی همه</span>
-          <ChevronIcon direction="start" className="size-5" />
+          <ChevronIcon direction="end" className="size-5" />
         </Link>
       </div>
 
