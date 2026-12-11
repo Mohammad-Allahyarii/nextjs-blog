@@ -9,7 +9,7 @@ import { authClient } from "@/src/lib/auth-client";
 
 // The box keeps one width for every state, so the header never shifts when the
 // session arrives. The skeleton fills the same box, hence the same size.
-const STATE_BOX = "flex h-11 w-32 items-center justify-end";
+const STATE_BOX = "flex h-11 min-w-max items-center justify-end";
 
 const LOGIN_LABEL = "ورود / ثبت‌نام";
 
@@ -45,7 +45,7 @@ export default function HeaderUserMenu() {
       <Link
         href="/dashboard"
         aria-label={`داشبورد ${user.name}`}
-        className="focus-ring motion-fast rounded-chip"
+        className="focus-ring motion-fast rounded-chip h-8"
       >
         <Avatar name={user.name} src={user.image} size="sm" />
       </Link>
