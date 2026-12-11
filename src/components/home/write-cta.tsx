@@ -1,4 +1,4 @@
-import { ButtonLink } from "@/src/components/common/Button";
+import WriteCtaButton from "./write-cta-button";
 
 export default function WriteCta() {
   return (
@@ -7,9 +7,7 @@ export default function WriteCta() {
         اگر شما نیز در پی خلق نوشته‌هایی عمیق و ماندگار هستید، با ما همراه شوید.
       </p>
 
-      <ButtonLink href="/auth" variant="outline" size="md" className="shrink-0">
-        ایجاد حساب نویسنده
-      </ButtonLink>
+      <WriteCtaButton />
     </section>
   );
 }
