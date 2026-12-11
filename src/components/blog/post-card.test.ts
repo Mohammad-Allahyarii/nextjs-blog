@@ -68,7 +68,7 @@ describe("PostCard", () => {
     expect(html).toContain(`src="${expected}"`);
     expect(html).toContain('alt="عنوان مقاله"');
     expect(html).toContain('loading="lazy"');
-    expect(html).toContain("aspect-16/10");
+    expect(html).toContain("aspect-video");
   });
 
   it("keeps the cover box without an image when there is no usable cover", () => {
@@ -78,7 +78,7 @@ describe("PostCard", () => {
       render({ post: { ...POST, coverImage: COVER.replace("/demo/", "/other/") } }),
     ]) {
       expect(html).not.toContain("<img");
-      expect(html).toContain('class="aspect-16/10 w-full overflow-hidden bg-surface-muted"');
+      expect(html).toContain('class="aspect-video w-full overflow-hidden bg-surface-muted"');
     }
   });
 
