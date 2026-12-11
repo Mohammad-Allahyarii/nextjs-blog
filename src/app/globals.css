@@ -439,7 +439,9 @@
   }
 }
 
-/* Motion tokens as utilities: hover/focus/click and lift/zoom/expand */
+/* Motion tokens as utilities: hover/focus/click and lift/zoom/expand.
+   Tailwind v4 writes scale-* /translate-* /rotate-* to the scale/translate/rotate 
+   properties, so transform alone would not animate them. */
 @utility motion-fast {
   transition:
     color var(--motion-fast),
@@ -447,7 +449,10 @@
     border-color var(--motion-fast),
     box-shadow var(--motion-fast),
     opacity var(--motion-fast),
-    transform var(--motion-fast);
+    transform var(--motion-fast),
+    translate var(--motion-fast),
+    scale var(--motion-fast),
+    rotate var(--motion-fast);
 }
 
 @utility motion-base {
@@ -457,7 +462,10 @@
     border-color var(--motion-base),
     box-shadow var(--motion-base),
     opacity var(--motion-base),
-    transform var(--motion-base);
+    transform var(--motion-base),
+    translate var(--motion-base),
+    scale var(--motion-base),
+    rotate var(--motion-base);
 }
 
 /* Soft teal glow for hero sections (use on a relative section). Mixes the
