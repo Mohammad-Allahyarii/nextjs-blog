@@ -18,12 +18,15 @@ type AuthFlowProps = {
   onResend?: () => void;
   /** Whichever error the URL carried, already mapped to a safe message. */
   errorMessage?: string | null;
+  /** False in production while no email provider is configured. */
+  emailLoginEnabled: boolean;
 };
 
 export default function AuthFlow({
   onGoogleSignIn,
   onResend,
   errorMessage,
+  emailLoginEnabled,
 }: AuthFlowProps) {
   const [emailState, submitEmail, isEmailPending] = useActionState(
     requestOtpAction,
@@ -103,6 +106,7 @@ export default function AuthFlow({
             state={emailState}
             isPending={isEmailPending}
             onGoogleSignIn={handleGoogleSignIn}
+            emailLoginEnabled={emailLoginEnabled}
           />
         ) : (
           <OtpStep

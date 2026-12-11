@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import AuthFlow from "@/src/components/auth/auth-flow";
 import { getAuthErrorMessage } from "@/src/lib/constants/auth-error.constants";
+import { EMAIL_OTP_ENABLED } from "@/src/lib/email";
 
 export const metadata: Metadata = {
   title: "ورود به حساب کاربری",
@@ -17,13 +18,18 @@ type AuthPageProps = {
 async function AuthPageContent({ searchParams }: AuthPageProps) {
   const params = await searchParams;
 
-  return <AuthFlow errorMessage={getAuthErrorMessage(params.error)} />;
+  return (
+    <AuthFlow
+      errorMessage={getAuthErrorMessage(params.error)}
+      emailLoginEnabled={EMAIL_OTP_ENABLED}
+    />
+  );
 }
 
 export default function AuthPage(props: AuthPageProps) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-gutter py-10">
-      <Suspense fallback={<AuthFlow />}>
+      <Suspense fallback={<AuthFlow emailLoginEnabled={EMAIL_OTP_ENABLED} />}>
         <AuthPageContent {...props} />
       </Suspense>
     </main>

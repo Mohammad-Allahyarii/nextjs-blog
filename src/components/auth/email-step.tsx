@@ -18,6 +18,7 @@ type EmailStepProps = {
   state: AuthFormState;
   isPending: boolean;
   onGoogleSignIn: () => void;
+  emailLoginEnabled: boolean;
 };
 
 function validateEmail(email: string): string | undefined {
@@ -30,6 +31,7 @@ export default function EmailStep({
   state,
   isPending,
   onGoogleSignIn,
+  emailLoginEnabled,
 }: EmailStepProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [clientError, setClientError] = useState<string>();
@@ -81,40 +83,44 @@ export default function EmailStep({
         </p>
       </header>
 
-      <form
-        action={action}
-        onSubmit={handleSubmit}
-        noValidate
-        className="flex flex-col gap-4 md:gap-5"
-      >
-        <Input
-          ref={inputRef}
-          id="email"
-          name="email"
-          type="email"
-          label="نشانی ایمیل"
-          placeholder="name@domain.com"
-          autoComplete="email"
-          inputMode="email"
-          dir="ltr"
-          defaultValue={state.values?.email}
-          disabled={isPending}
-          error={error}
-          onBlur={handleBlur}
-          onChange={handleChange}
-        />
-        <Button
-          type="submit"
-          size="md"
-          fullWidth
-          loading={isPending}
-          className="mt-1"
-        >
-          ورود به حساب
-        </Button>
-      </form>
+      {emailLoginEnabled ? (
+        <>
+          <form
+            action={action}
+            onSubmit={handleSubmit}
+            noValidate
+            className="flex flex-col gap-4 md:gap-5"
+          >
+            <Input
+              ref={inputRef}
+              id="email"
+              name="email"
+              type="email"
+              label="نشانی ایمیل"
+              placeholder="name@domain.com"
+              autoComplete="email"
+              inputMode="email"
+              dir="ltr"
+              defaultValue={state.values?.email}
+              disabled={isPending}
+              error={error}
+              onBlur={handleBlur}
+              onChange={handleChange}
+            />
+            <Button
+              type="submit"
+              size="md"
+              fullWidth
+              loading={isPending}
+              className="mt-1"
+            >
+              ورود به حساب
+            </Button>
+          </form>
 
-      <Divider />
+          <Divider />
+        </>
+      ) : null}
 
       <GoogleButton onClick={onGoogleSignIn} />
     </>

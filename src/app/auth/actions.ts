@@ -5,13 +5,21 @@ import { getOtpErrorMessage } from "@/src/lib/constants/auth-error.constants";
 import { emailSchema, otpSchema } from "@/src/lib/validations/auth.schema";
 import type { AuthFormState } from "@/src/lib/types/auth.types";
 import { auth } from "@/src/lib/auth";
+import { EMAIL_OTP_ENABLED } from "@/src/lib/email";
 import { isAPIError } from "better-auth/api";
+
+const EMAIL_OTP_DISABLED_MESSAGE =
+  "ورود با ایمیل فعلاً در دسترس نیست. لطفاً با گوگل وارد شوید.";
 
 // Always validate on the server; client validation can be bypassed.
 export async function requestOtpAction(
   _previousState: AuthFormState,
   formData: FormData,
 ): Promise<AuthFormState> {
+  if (!EMAIL_OTP_ENABLED) {
+    return { status: "error", message: EMAIL_OTP_DISABLED_MESSAGE };
+  }
+
   const rawEmail = formData.get("email");
   const email = typeof rawEmail === "string" ? rawEmail : "";
   const result = emailSchema.safeParse({ email });
@@ -48,6 +56,10 @@ export async function verifyOtpAction(
   _previousState: AuthFormState,
   formData: FormData,
 ): Promise<AuthFormState> {
+  if (!EMAIL_OTP_ENABLED) {
+    return { status: "error", message: EMAIL_OTP_DISABLED_MESSAGE };
+  }
+
   const rawCode = formData.get("code");
   const rawEmail = formData.get("email");
   const code = typeof rawCode === "string" ? rawCode : "";
