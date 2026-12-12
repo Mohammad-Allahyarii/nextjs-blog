@@ -14,7 +14,10 @@ import {
   getPublishedPostsPage,
 } from "@/src/lib/cache/public-posts.cache";
 import { getCloudinaryCloudName } from "@/src/lib/utils/cloudinary.utils";
-import { findPublicCategory } from "@/src/lib/utils/public-categories.utils";
+import {
+  buildFilterChips,
+  findPublicCategory,
+} from "@/src/lib/utils/public-categories.utils";
 import { publicPostListParamsSchema } from "@/src/lib/validations/public-post.schema";
 
 export const metadata: Metadata = {
@@ -29,12 +32,22 @@ type BlogPageProps = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
-export default function BlogPage({ searchParams }: BlogPageProps) {
+export default async function BlogPage({ searchParams }: BlogPageProps) {
+  // The filter is only known after searchParams resolve, so the shell shows the
+  // cached chips with nothing active and the content replaces them.
+  const fallbackChips = buildFilterChips(await getCachedPublicCategories(), null);
+
   return (
     <div className="mx-auto flex w-full max-w-canvas flex-col gap-section px-gutter py-section">
       <BlogPageHeader />
-      <BlogFilters />
-      <Suspense fallback={<BlogListSkeleton />}>
+      <Suspense
+        fallback={
+          <>
+            <BlogFilters chips={fallbackChips} />
+            <BlogListSkeleton />
+          </>
+        }
+      >
         <BlogListContent searchParams={searchParams} />
       </Suspense>
     </div>
@@ -44,26 +57,35 @@ export default function BlogPage({ searchParams }: BlogPageProps) {
 async function BlogListContent({ searchParams }: BlogPageProps) {
   // Every value falls back to a safe default, so a hand-written URL cannot throw.
   const params = publicPostListParamsSchema.parse(await searchParams);
+  const categories = await getCachedPublicCategories();
 
   // The slug is checked against the short cached list first, so a random value
   // never creates a cache entry of its own.
   let categorySlug: string | null = null;
   if (params.category !== undefined) {
-    const categories = await getCachedPublicCategories();
     const category = findPublicCategory(categories, params.category);
     if (category === null) notFound();
 
     categorySlug = category.slug;
   }
 
+  const filters = (
+    <BlogFilters chips={buildFilterChips(categories, categorySlug)} />
+  );
   const result = await getPublishedPostsPage(params.page, categorySlug);
 
   if (result.total === 0) {
-    return <BlogEmptyState />;
+    return (
+      <>
+        {filters}
+        <BlogEmptyState />
+      </>
+    );
   }
 
   return (
     <>
+      {filters}
       <PostGrid
         posts={result.items}
         cloudName={getCloudinaryCloudName()}

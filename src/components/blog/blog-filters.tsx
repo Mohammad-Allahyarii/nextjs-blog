@@ -1,17 +1,14 @@
+import Link from "next/link";
+
+import { ButtonLink } from "@/src/components/common/Button";
 import SearchBox from "@/src/components/ui/search-box";
 import Select, { type SelectOption } from "@/src/components/ui/select";
+import {
+  BLOG_PATH,
+  getBlogCategoryPath,
+} from "@/src/lib/constants/blog-routes.constants";
+import type { PublicCategoryChip } from "@/src/lib/utils/public-categories.utils";
 import { cn } from "@/src/lib/utils/ui.utils";
-
-// The design lists these topics, and the cached post list carries no category
-// catalogue yet, so the labels stay static until categories get an endpoint.
-const CATEGORIES = [
-  "همه یادداشت‌ها",
-  "جستارنامه",
-  "فلسفه ادبیات",
-  "روان‌شناسی نوشتن",
-  "نقد ادبی",
-  "کارگاه ویرایش",
-];
 
 const SORT_OPTIONS: SelectOption[] = [
   { value: "latest", label: "جدیدترین مقالات" },
@@ -21,7 +18,25 @@ const SORT_OPTIONS: SelectOption[] = [
 
 const SECTION_ID = "blog-filters-heading";
 
-export default function BlogFilters() {
+const ALL_CATEGORIES_HREF = "/categories";
+
+// A chip is one class set shared by the plain and the active state, so the row
+// stays even and only the colors change.
+const CHIP_CLASS = "inline-flex items-center h-9 rounded-chip px-4 text-body-sm motion-fast focus-ring";
+const ACTIVE_CHIP_CLASS = "bg-foreground font-medium text-background";
+const INACTIVE_CHIP_CLASS =
+  "bg-surface text-muted-foreground shadow-card hover:bg-surface-muted";
+
+type BlogFiltersProps = {
+  /** The category chips in render order, built from the cached list by the page. */
+  chips: PublicCategoryChip[];
+};
+
+export default function BlogFilters({ chips }: BlogFiltersProps) {
+  // Without an active chip the reader sees the whole list, so "همه" is the
+  // current page.
+  const allActive = !chips.some((chip) => chip.isActive);
+
   return (
     <section aria-labelledby={SECTION_ID} className="flex flex-col gap-8">
       <h2 id={SECTION_ID} className="sr-only">
@@ -48,25 +63,42 @@ export default function BlogFilters() {
         />
       </form>
 
-      <ul className="flex items-center gap-3 overflow-x-auto pb-2">
-        {CATEGORIES.map((category, index) => (
-          <li key={category} className="shrink-0">
-            {/* TODO(logic): filter the list by category */}
-            <button
-              type="button"
-              aria-pressed={index === 0}
+      <nav aria-label="دسته‌بندی‌ها">
+        <ul className="flex items-center gap-3 overflow-x-auto pb-2">
+          <li className="shrink-0">
+            {/* The active chip points at the clean list, so a tap clears the filter. */}
+            <Link
+              href={BLOG_PATH}
+              aria-current={allActive ? "page" : undefined}
               className={cn(
-                "h-9 rounded-chip px-4 text-body-sm motion-fast focus-ring",
-                index === 0
-                  ? "bg-foreground font-medium text-background"
-                  : "bg-surface text-muted-foreground shadow-card hover:bg-surface-muted",
+                CHIP_CLASS,
+                allActive ? ACTIVE_CHIP_CLASS : INACTIVE_CHIP_CLASS,
               )}
             >
-              {category}
-            </button>
+              همه
+            </Link>
           </li>
-        ))}
-      </ul>
+          {chips.map((chip) => (
+            <li key={chip.slug} className="shrink-0">
+              <Link
+                href={chip.isActive ? BLOG_PATH : getBlogCategoryPath(chip.slug)}
+                aria-current={chip.isActive ? "page" : undefined}
+                className={cn(
+                  CHIP_CLASS,
+                  chip.isActive ? ACTIVE_CHIP_CLASS : INACTIVE_CHIP_CLASS,
+                )}
+              >
+                {chip.name}
+              </Link>
+            </li>
+          ))}
+          <li className="shrink-0">
+            <ButtonLink href={ALL_CATEGORIES_HREF} variant="ghost" size="sm">
+              همه‌ی دسته‌ها
+            </ButtonLink>
+          </li>
+        </ul>
+      </nav>
     </section>
   );
 }
