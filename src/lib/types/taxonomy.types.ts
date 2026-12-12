@@ -3,6 +3,13 @@ export type TaxonomyItem = {
   name: string;
   slug: string;
   postCount: number;
+  /**
+   * Display fields of a category. Tags have no such columns, so their rows carry
+   * empty values and the list keeps one row shape.
+   */
+  showInFilter: boolean;
+  coverImage: string | null;
+  description: string | null;
 };
 
 export type TaxonomyOption = {
@@ -10,10 +17,12 @@ export type TaxonomyOption = {
   name: string;
 };
 
+export type TaxonomyFieldName = "name" | "slug" | "description" | "coverImage";
+
 export type TaxonomyActionState = {
   status: "idle" | "success" | "error";
   message?: string;
-  fieldErrors?: Partial<Record<"name" | "slug", string[]>>;
+  fieldErrors?: Partial<Record<TaxonomyFieldName, string[]>>;
 };
 
 export const initialTaxonomyActionState: TaxonomyActionState = { status: "idle" };

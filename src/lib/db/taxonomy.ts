@@ -33,6 +33,9 @@ const categorySelect = {
   id: true,
   name: true,
   slug: true,
+  showInFilter: true,
+  coverImage: true,
+  description: true,
   _count: { select: { posts: true } },
 } satisfies Prisma.CategorySelect;
 
@@ -50,11 +53,28 @@ type TaxonomyRow = {
   _count: { posts: number };
 };
 
+type CategoryRow = TaxonomyRow & {
+  showInFilter: boolean;
+  coverImage: string | null;
+  description: string | null;
+};
+
 const toItem = (row: TaxonomyRow): TaxonomyItem => ({
   id: row.id,
   name: row.name,
   slug: row.slug,
   postCount: row._count.posts,
+  // Tags have no display fields, so they never mark a row for the filter.
+  showInFilter: false,
+  coverImage: null,
+  description: null,
+});
+
+const toCategoryItem = (row: CategoryRow): TaxonomyItem => ({
+  ...toItem(row),
+  showInFilter: row.showInFilter,
+  coverImage: row.coverImage,
+  description: row.description,
 });
 
 export async function listCategories(
@@ -83,7 +103,7 @@ export async function listCategories(
     select: categorySelect,
   });
 
-  return { items: rows.map(toItem), total, page, pageCount };
+  return { items: rows.map(toCategoryItem), total, page, pageCount };
 }
 
 export async function listTags(
@@ -119,7 +139,20 @@ export async function getCategoryById(id: number): Promise<TaxonomyItem | null> 
     select: categorySelect,
   });
 
-  return row ? toItem(row) : null;
+  return row ? toCategoryItem(row) : null;
+}
+
+// The cap on filter chips needs the count of the other categories, so the row
+// being edited is left out of it.
+export async function countFilterCategories(
+  excludeId?: number,
+): Promise<number> {
+  return db.category.count({
+    where: {
+      showInFilter: true,
+      ...(excludeId === undefined ? {} : { NOT: { id: excludeId } }),
+    },
+  });
 }
 
 export async function getTagById(id: number): Promise<TaxonomyItem | null> {

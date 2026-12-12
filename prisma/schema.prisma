@@ -46,9 +46,13 @@ enum NotificationType {
 // ============================================================================
 
 model Category {
-  id    Int    @id @default(autoincrement())
-  name  String
-  slug  String @unique
+  id          Int     @id @default(autoincrement())
+  name        String
+  slug        String  @unique
+  // Controls the category chips in the /blog filter. At most eight may be on.
+  showInFilter Boolean @default(false)
+  coverImage  String?
+  description String?
   // Back-relation only: not a real column.
   posts Post[]
 }

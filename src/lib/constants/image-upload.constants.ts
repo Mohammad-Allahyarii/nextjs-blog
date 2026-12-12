@@ -8,6 +8,7 @@ export const IMAGE_ALLOWED_MIME_TYPES = [
 ] as const;
 export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const IMAGE_UPLOAD_FOLDER_ROOT = "blog";
+export const CATEGORY_IMAGE_UPLOAD_FOLDER = "blog/categories";
 
 // Incoming transformation signed with every upload, so the browser can neither
 // drop it nor send a bigger image. Only downscales and keeps the aspect ratio.
@@ -27,3 +28,5 @@ export const POST_COVER_TRANSFORMATIONS = {
 } as const;
 
 export type PostCoverVariant = keyof typeof POST_COVER_TRANSFORMATIONS;
+
+export const CATEGORY_COVER_URL_MAX_LENGTH = 300;

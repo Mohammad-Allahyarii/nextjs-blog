@@ -9,6 +9,7 @@ import {
   allTagsExist,
   categoryExists,
   getOwnPostForEdit,
+  isImagePathReferenced,
   listOwnPosts,
   listPostFormOptions,
 } from "@/src/lib/db/posts";
@@ -353,5 +354,33 @@ describe("allTagsExist", () => {
     tagCountMock.mockResolvedValue(1);
 
     await expect(allTagsExist([1, 2])).resolves.toBe(false);
+  });
+});
+
+describe("isImagePathReferenced", () => {
+  const PUBLIC_PATH = "blog/categories/cover";
+
+  it("is true when only a category uses the asset", async () => {
+    postCountMock.mockResolvedValue(0);
+    categoryCountMock.mockResolvedValue(1);
+
+    await expect(isImagePathReferenced(PUBLIC_PATH)).resolves.toBe(true);
+    expect(categoryCountMock).toHaveBeenCalledWith({
+      where: { coverImage: { contains: PUBLIC_PATH } },
+    });
+  });
+
+  it("is true when a post uses the asset", async () => {
+    postCountMock.mockResolvedValue(1);
+    categoryCountMock.mockResolvedValue(0);
+
+    await expect(isImagePathReferenced(PUBLIC_PATH)).resolves.toBe(true);
+  });
+
+  it("is false when nothing uses the asset", async () => {
+    postCountMock.mockResolvedValue(0);
+    categoryCountMock.mockResolvedValue(0);
+
+    await expect(isImagePathReferenced(PUBLIC_PATH)).resolves.toBe(false);
   });
 });

@@ -117,20 +117,24 @@ export async function getOwnPostForEdit(
 }
 
 // Bounded LIKE check: the cover URL and the body both store the public path,
-// so either column can still reference an asset.
+// so either column can still reference an asset. Category covers live in the
+// same cloud folder, so they count as a reference too.
 export async function isImagePathReferenced(
   publicPath: string,
 ): Promise<boolean> {
-  const count = await db.post.count({
-    where: {
-      OR: [
-        { coverImage: { contains: publicPath } },
-        { content: { contains: publicPath } },
-      ],
-    },
-  });
+  const [postCount, categoryCount] = await Promise.all([
+    db.post.count({
+      where: {
+        OR: [
+          { coverImage: { contains: publicPath } },
+          { content: { contains: publicPath } },
+        ],
+      },
+    }),
+    db.category.count({ where: { coverImage: { contains: publicPath } } }),
+  ]);
 
-  return count > 0;
+  return postCount > 0 || categoryCount > 0;
 }
 
 export async function listPostFormOptions(): Promise<PostFormOptions> {
