@@ -9,12 +9,16 @@ type CreateTaxonomyButtonProps = {
   label: string;
   dialogTitle: string;
   action: TaxonomyAction;
+  kind: "category" | "tag";
+  cloudName?: string;
 };
 
 export default function CreateTaxonomyButton({
   label,
   dialogTitle,
   action,
+  kind,
+  cloudName,
 }: CreateTaxonomyButtonProps) {
   const [open, setOpen] = useState(false);
 
@@ -28,6 +32,8 @@ export default function CreateTaxonomyButton({
           title={dialogTitle}
           submitLabel="ساخت"
           action={action}
+          kind={kind}
+          cloudName={cloudName}
           initialValues={{ name: "", slug: "" }}
           onClose={() => setOpen(false)}
         />

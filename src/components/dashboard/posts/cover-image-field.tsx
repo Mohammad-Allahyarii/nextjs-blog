@@ -13,6 +13,7 @@ import {
   IMAGE_ALLOWED_MIME_TYPES,
   IMAGE_MAX_BYTES,
 } from "@/src/lib/constants/image-upload.constants";
+import type { ImageUploadSignatureAction } from "@/src/lib/types/image-upload.types";
 import { buildCoverImageUrl } from "@/src/lib/utils/cloudinary.utils";
 
 const FIELD_LABEL = "تصویر شاخص";
@@ -33,18 +34,21 @@ type CoverImageFieldProps = {
   defaultValue: string | null;
   cloudName: string | undefined;
   error?: string;
+  /** Defaults to the post uploader, so the post form keeps its folder. */
+  getSignature?: ImageUploadSignatureAction;
 };
 
 export default function CoverImageField({
   defaultValue,
   cloudName,
   error,
+  getSignature,
 }: CoverImageFieldProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   // The raw delivery URL is the value the form submits; every size is built from it later.
   const [coverImage, setCoverImage] = useState<string | null>(defaultValue);
 
-  const { upload, pending } = useImageUpload();
+  const { upload, pending } = useImageUpload(getSignature);
   const { toast } = useToast();
 
   const hasImage = coverImage !== null;

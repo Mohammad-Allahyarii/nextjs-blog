@@ -76,6 +76,7 @@ type TaxonomyRowActionsProps = {
   deleteAction: TaxonomyAction;
   mergeAction?: TaxonomyAction;
   mergeOptions?: TaxonomyOption[];
+  cloudName?: string;
   className?: string;
 };
 
@@ -86,6 +87,7 @@ export default function TaxonomyRowActions({
   deleteAction,
   mergeAction,
   mergeOptions,
+  cloudName,
   className,
 }: TaxonomyRowActionsProps) {
   const [activeDialog, setActiveDialog] =
@@ -125,7 +127,16 @@ export default function TaxonomyRowActions({
           title={`ویرایش ${label}`}
           submitLabel="ذخیره"
           action={updateAction}
-          initialValues={{ id: item.id, name: item.name, slug: item.slug }}
+          kind={kind}
+          cloudName={cloudName}
+          initialValues={{
+            id: item.id,
+            name: item.name,
+            slug: item.slug,
+            description: item.description,
+            coverImage: item.coverImage,
+            showInFilter: item.showInFilter,
+          }}
           showSlugChangeWarning
           onClose={() => setActiveDialog(null)}
         />

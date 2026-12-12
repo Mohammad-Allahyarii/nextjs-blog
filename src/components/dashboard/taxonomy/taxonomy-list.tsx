@@ -1,6 +1,7 @@
 import TaxonomyRowActions from "@/src/components/dashboard/taxonomy/taxonomy-row-actions";
 import BookmarkIcon from "@/src/components/icons/bookmark-icon";
 import EditNoteIcon from "@/src/components/icons/edit-note-icon";
+import Badge from "@/src/components/ui/badge";
 import EmptyState from "@/src/components/ui/empty-state";
 import {
   Table,
@@ -37,6 +38,7 @@ type TaxonomyListProps = {
   deleteAction: TaxonomyAction;
   mergeAction?: TaxonomyAction;
   mergeOptions?: TaxonomyOption[];
+  cloudName?: string;
   className?: string;
 };
 
@@ -48,6 +50,7 @@ export default function TaxonomyList({
   deleteAction,
   mergeAction,
   mergeOptions,
+  cloudName,
   className,
 }: TaxonomyListProps) {
   const labels = kindLabels[kind];
@@ -76,6 +79,7 @@ export default function TaxonomyList({
       deleteAction={deleteAction}
       mergeAction={mergeAction}
       mergeOptions={mergeOptions}
+      cloudName={cloudName}
     />
   );
 
@@ -100,6 +104,9 @@ export default function TaxonomyList({
                   <span className="block truncate text-body-sm font-medium text-foreground">
                     {item.name}
                   </span>
+                  {item.showInFilter ? (
+                    <Badge className="mt-1">در فیلتر</Badge>
+                  ) : null}
                 </TableCell>
                 <TableCell>
                   <span
@@ -136,6 +143,9 @@ export default function TaxonomyList({
                   >
                     {item.slug}
                   </p>
+                  {item.showInFilter ? (
+                    <Badge className="mt-1 w-fit">در فیلتر</Badge>
+                  ) : null}
                 </div>
                 {renderActions(item)}
               </div>

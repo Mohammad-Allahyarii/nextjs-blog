@@ -73,6 +73,7 @@ async function TagsContent({ searchParams }: TagsPageProps) {
             label="افزودن برچسب"
             dialogTitle="برچسب جدید"
             action={createTagAction}
+            kind="tag"
           />
         }
       />

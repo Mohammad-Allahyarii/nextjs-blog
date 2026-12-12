@@ -1,31 +1,52 @@
 "use client";
 
 import { useActionState, useId, useState, type FormEvent } from "react";
-import { z } from "zod";
+import { createCategoryImageUploadSignatureAction } from "@/src/app/dashboard/uploads/actions";
+import CoverImageField from "@/src/components/dashboard/posts/cover-image-field";
 import { Button } from "@/src/components/common/Button";
 import FormError from "@/src/components/common/form-error";
 import Input from "@/src/components/common/input";
 import Dialog from "@/src/components/ui/dialog";
+import Switch from "@/src/components/ui/switch";
+import Textarea from "@/src/components/ui/textarea";
 import { useToast } from "@/src/components/ui/toast";
 import {
   initialTaxonomyActionState,
   type TaxonomyAction,
   type TaxonomyActionState,
+  type TaxonomyFieldName,
 } from "@/src/lib/types/taxonomy.types";
-import { taxonomyInputSchema } from "@/src/lib/validations/taxonomy.schema";
+import {
+  categoryInputSchema,
+  mapTaxonomyFieldErrors,
+  taxonomyInputSchema,
+} from "@/src/lib/validations/taxonomy.schema";
 
-type TaxonomyField = "name" | "slug";
-type TaxonomyFieldErrors = Partial<Record<TaxonomyField, string[]>>;
+type TaxonomyFieldErrors = Partial<Record<TaxonomyFieldName, string[]>>;
+type TaxonomyKind = "category" | "tag";
 
 const NAME_HINT = "نامی که در فهرست نمایش داده می‌شود.";
 const SLUG_HINT = "فقط حروف لاتین کوچک، عدد و خط تیره. مثال: web-development";
 const SLUG_CHANGE_HINT = "تغییر نشانه‌ی آدرس، لینک‌های قبلی را از کار می‌اندازد.";
+const DESCRIPTION_LABEL = "توضیحات";
+const DESCRIPTION_HINT = "حداکثر ۲۰۰ کاراکتر";
+const FILTER_LABEL = "نمایش در فیلتر دسته‌ها در صفحه‌ی مقالات";
+const FILTER_HINT = "حداکثر ۸ دسته";
 
 type TaxonomyFormDialogProps = {
   title: string;
   submitLabel: string;
   action: TaxonomyAction;
-  initialValues: { id?: number; name: string; slug: string };
+  kind: TaxonomyKind;
+  initialValues: {
+    id?: number;
+    name: string;
+    slug: string;
+    description?: string | null;
+    coverImage?: string | null;
+    showInFilter?: boolean;
+  };
+  cloudName?: string;
   onClose: () => void;
   showSlugChangeWarning?: boolean;
 };
@@ -34,7 +55,9 @@ export default function TaxonomyFormDialog({
   title,
   submitLabel,
   action,
+  kind,
   initialValues,
+  cloudName,
   onClose,
   showSlugChangeWarning = false,
 }: TaxonomyFormDialogProps) {
@@ -42,7 +65,15 @@ export default function TaxonomyFormDialog({
   const { toast } = useToast();
   const [name, setName] = useState(initialValues.name);
   const [slug, setSlug] = useState(initialValues.slug);
+  const [description, setDescription] = useState(
+    initialValues.description ?? "",
+  );
+  const [showInFilter, setShowInFilter] = useState(
+    initialValues.showInFilter ?? false,
+  );
   const [clientErrors, setClientErrors] = useState<TaxonomyFieldErrors>({});
+
+  const isCategory = kind === "category";
 
   const [state, formAction, pending] = useActionState(
     async (previous: TaxonomyActionState, formData: FormData) => {
@@ -61,12 +92,20 @@ export default function TaxonomyFormDialog({
   // Checked with the same schema as the server, so an invalid value never
   // reaches the action.
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    const parsed = taxonomyInputSchema.safeParse({ name, slug });
+    const parsed = isCategory
+      ? categoryInputSchema.safeParse({
+          name,
+          slug,
+          description,
+          // The hidden field of the cover field submits this value.
+          coverImage: new FormData(event.currentTarget).get("coverImage") ?? "",
+          showInFilter,
+        })
+      : taxonomyInputSchema.safeParse({ name, slug });
 
     if (!parsed.success) {
       event.preventDefault();
-      const { fieldErrors } = z.flattenError(parsed.error);
-      setClientErrors({ name: fieldErrors.name, slug: fieldErrors.slug });
+      setClientErrors(mapTaxonomyFieldErrors(parsed.error));
       return;
     }
 
@@ -76,6 +115,8 @@ export default function TaxonomyFormDialog({
   const fieldErrors: TaxonomyFieldErrors = {
     name: clientErrors.name ?? state.fieldErrors?.name,
     slug: clientErrors.slug ?? state.fieldErrors?.slug,
+    description: clientErrors.description ?? state.fieldErrors?.description,
+    coverImage: clientErrors.coverImage ?? state.fieldErrors?.coverImage,
   };
 
   return (
@@ -124,6 +165,35 @@ export default function TaxonomyFormDialog({
           hint={showSlugChangeWarning ? SLUG_CHANGE_HINT : SLUG_HINT}
           error={fieldErrors.slug?.[0]}
         />
+
+        {isCategory ? (
+          <>
+            <Textarea
+              name="description"
+              label={DESCRIPTION_LABEL}
+              rows={3}
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              hint={DESCRIPTION_HINT}
+              error={fieldErrors.description?.[0]}
+            />
+
+            <CoverImageField
+              defaultValue={initialValues.coverImage ?? null}
+              cloudName={cloudName}
+              getSignature={createCategoryImageUploadSignatureAction}
+              error={fieldErrors.coverImage?.[0]}
+            />
+
+            <Switch
+              name="showInFilter"
+              label={FILTER_LABEL}
+              description={FILTER_HINT}
+              checked={showInFilter}
+              onChange={(event) => setShowInFilter(event.target.checked)}
+            />
+          </>
+        ) : null}
 
         {state.status === "error" && state.message ? (
           <FormError>{state.message}</FormError>

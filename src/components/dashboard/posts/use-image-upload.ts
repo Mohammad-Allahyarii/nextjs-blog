@@ -3,7 +3,10 @@
 import { useCallback, useRef, useState } from "react";
 
 import { createImageUploadSignatureAction } from "@/src/app/dashboard/uploads/actions";
-import type { ImageUploadResult } from "@/src/lib/types/image-upload.types";
+import type {
+  ImageUploadResult,
+  ImageUploadSignatureAction,
+} from "@/src/lib/types/image-upload.types";
 import {
   IMAGE_UPLOAD_FAILED_MESSAGE,
   uploadImageToCloudinary,
@@ -18,8 +21,13 @@ function uploadFailed(): ImageUploadResult {
   return { ok: false, message: IMAGE_UPLOAD_FAILED_MESSAGE };
 }
 
-/** Signs one upload, sends the file to Cloudinary and never throws. */
-export function useImageUpload(): UseImageUploadResult {
+/**
+ * Signs one upload, sends the file to Cloudinary and never throws. The signing
+ * action is a parameter so a form can upload to its own folder.
+ */
+export function useImageUpload(
+  getSignature: ImageUploadSignatureAction = createImageUploadSignatureAction,
+): UseImageUploadResult {
   const [pending, setPending] = useState(false);
   // The flag guards a second call before React has rendered the new state.
   const runningRef = useRef(false);
@@ -33,7 +41,7 @@ export function useImageUpload(): UseImageUploadResult {
     setPending(true);
 
     try {
-      const signatureResult = await createImageUploadSignatureAction();
+      const signatureResult = await getSignature();
 
       if (signatureResult.status !== "success") {
         return {
@@ -49,7 +57,7 @@ export function useImageUpload(): UseImageUploadResult {
       runningRef.current = false;
       setPending(false);
     }
-  }, []);
+  }, [getSignature]);
 
   return { upload, pending };
 }

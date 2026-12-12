@@ -6,6 +6,7 @@ import PageHeader from "@/src/components/ui/page-header";
 import Pagination from "@/src/components/ui/pagination";
 import { requirePermission } from "@/src/lib/dal";
 import { listCategories } from "@/src/lib/db/taxonomy";
+import { getCloudinaryCloudName } from "@/src/lib/utils/cloudinary.utils";
 import {
   taxonomyListParamsSchema,
   type TaxonomyListParams,
@@ -57,6 +58,8 @@ async function CategoriesContent({ searchParams }: CategoriesPageProps) {
   const params = taxonomyListParamsSchema.parse(await searchParams);
 
   const result = await listCategories(params);
+  // Read on the server: the browser has no cloud name to render a preview with.
+  const cloudName = getCloudinaryCloudName();
 
   return (
     <>
@@ -69,6 +72,8 @@ async function CategoriesContent({ searchParams }: CategoriesPageProps) {
             label="افزودن دسته‌بندی"
             dialogTitle="دسته‌بندی جدید"
             action={createCategoryAction}
+            kind="category"
+            cloudName={cloudName}
           />
         }
       />
@@ -78,6 +83,7 @@ async function CategoriesContent({ searchParams }: CategoriesPageProps) {
         query={params.q}
         updateAction={updateCategoryAction}
         deleteAction={deleteCategoryAction}
+        cloudName={cloudName}
       />
       <Pagination
         page={result.page}
