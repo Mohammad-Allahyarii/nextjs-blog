@@ -6,26 +6,40 @@ import {
   PUBLIC_POSTS_CACHE_MAX_PAGE,
   PUBLIC_POSTS_CACHE_TAG,
 } from "@/src/lib/constants/cache-tags.constants";
+import { getPublicCategories } from "@/src/lib/db/public-categories";
 import {
   getPublishedPostBySlug,
   listPublishedPostSlugs,
   listPublishedPosts,
   type PublicPostSitemapItem,
 } from "@/src/lib/db/public-posts";
+import type { PublicCategory } from "@/src/lib/types/public-category.types";
 import type {
   PublicPostDetail,
   PublicPostListResult,
 } from "@/src/lib/types/public-post.types";
 
-// Only serializable primitives go in, so every viewer can share one entry.
+// Only serializable primitives go in, so every viewer can share one entry. The
+// category slug is part of the arguments, so it is part of the cache key.
 export async function getCachedPublishedPosts(
   page: number,
+  categorySlug: string | null = null,
 ): Promise<PublicPostListResult> {
   "use cache";
   cacheTag(PUBLIC_POSTS_CACHE_TAG);
   cacheLife("hours");
 
-  return listPublishedPosts({ page });
+  return listPublishedPosts({ page, categorySlug });
+}
+
+// One short list feeds the blog chips and the category grid, so it is cached as
+// a single entry instead of one entry per page.
+export async function getCachedPublicCategories(): Promise<PublicCategory[]> {
+  "use cache";
+  cacheTag(PUBLIC_POSTS_CACHE_TAG);
+  cacheLife("hours");
+
+  return getPublicCategories();
 }
 
 export async function getCachedPublishedPost(
@@ -61,10 +75,11 @@ export async function getCachedPublishedPostSlugs(): Promise<
 // A page past the limit skips the cache entirely; the DAL still clamps it.
 export async function getPublishedPostsPage(
   page: number,
+  categorySlug: string | null = null,
 ): Promise<PublicPostListResult> {
   if (page > PUBLIC_POSTS_CACHE_MAX_PAGE) {
-    return listPublishedPosts({ page });
+    return listPublishedPosts({ page, categorySlug });
   }
 
-  return getCachedPublishedPosts(page);
+  return getCachedPublishedPosts(page, categorySlug);
 }
