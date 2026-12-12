@@ -1,7 +1,11 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+
 import { CommentStatus } from "@/src/generated/prisma/enums";
+import { logAudit } from "@/src/lib/audit";
 import { invalidatePendingComments } from "@/src/lib/cache/invalidate";
+import { COMMENT_MODERATION_PATH } from "@/src/lib/constants/comment-moderation.constants";
 import {
   RATE_LIMIT_ACTIONS,
   RATE_LIMITED_MESSAGE,
@@ -18,6 +22,7 @@ import {
   getApprovedReplyParent,
   getPostComments,
   getPublishedPostForComment,
+  softDeleteComment,
 } from "@/src/lib/db/comments";
 import { getSiteSettings } from "@/src/lib/db/settings";
 import {
@@ -30,10 +35,13 @@ import { getClientIp } from "@/src/lib/utils/request-ip";
 import type {
   CommentErrorCode,
   CreateCommentResult,
+  DeleteCommentErrorCode,
+  DeleteCommentResult,
   LoadCommentsResult,
 } from "@/src/lib/types/comment.types";
 import {
   createCommentInputSchema,
+  deleteCommentInputSchema,
   loadCommentsInputSchema,
 } from "@/src/lib/validations/comment.schema";
 import { setPostLikeInputSchema } from "@/src/lib/validations/post-like.schema";
@@ -108,6 +116,69 @@ export async function createComment(
   } catch (error) {
     console.error("[comments] create failed", error);
     return notOk("generic");
+  }
+}
+
+const notDeleted = (error: DeleteCommentErrorCode): DeleteCommentResult => ({
+  ok: false,
+  error,
+});
+
+/**
+ * Soft deletes one comment for its author, or for a moderator. The row stays so
+ * the replies keep their place in the thread; the read path hides the body.
+ */
+export async function deleteComment(
+  input: unknown,
+): Promise<DeleteCommentResult> {
+  // Guests and users without comment:create are stopped here, before any input
+  // from the browser is read. A moderator holds this permission as well.
+  const session = await requirePermission({ comment: ["create"] });
+  const userId = session.user.id;
+
+  try {
+    if (!(await requireActiveUser(userId)).ok) return notDeleted("banned");
+
+    const parsed = deleteCommentInputSchema.safeParse(input);
+    if (!parsed.success) return notDeleted("validation");
+
+    // The same limiter as the other comment write path: one call is one
+    // request, whatever the number of rows it touches.
+    const rateLimit = await checkRateLimit(
+      userRateLimitKey(RATE_LIMIT_ACTIONS.privileged, userId),
+      RATE_LIMITS.privileged,
+    );
+    if (!rateLimit.ok) return notDeleted("rate_limited");
+
+    const canModerate = await hasPermission({ comment: ["moderate"] });
+
+    const deleted = await softDeleteComment({
+      commentId: parsed.data.commentId,
+      actorId: userId,
+      canModerate,
+    });
+
+    // Unknown ids, another author's comment and an already deleted row all look
+    // the same from here, so a guessed id reveals nothing.
+    if (deleted === null) return notDeleted("not_found");
+
+    await logAudit({
+      actorId: userId,
+      action: "comment:delete",
+      targetType: "comment",
+      targetId: String(parsed.data.commentId),
+      meta: { postId: deleted.postId, previousStatus: deleted.previousStatus },
+    });
+
+    // A deleted pending comment leaves the moderation queue, and the staff page
+    // must show the new state on its next read.
+    invalidatePendingComments();
+    revalidatePath(COMMENT_MODERATION_PATH);
+
+    return { ok: true };
+  } catch (error) {
+    console.error("[comments] delete failed", error);
+    return notDeleted("generic");
   }
 }
 
