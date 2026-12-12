@@ -15,3 +15,7 @@ export type ImageUploadSignatureResult =
   | { status: "error"; message: string };
 
 export type ImageUploadResult = { ok: true; url: string } | { ok: false; message: string };
+
+/** A Server Action that signs one upload for a fixed folder. */
+export type ImageUploadSignatureAction =
+  () => Promise<ImageUploadSignatureResult>;

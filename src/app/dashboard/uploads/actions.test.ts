@@ -1,7 +1,10 @@
 import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createImageUploadSignatureAction } from "@/src/app/dashboard/uploads/actions";
+import {
+  createCategoryImageUploadSignatureAction,
+  createImageUploadSignatureAction,
+} from "@/src/app/dashboard/uploads/actions";
 import type { CloudinaryConfig } from "@/src/lib/cloudinary";
 import { BANNED_USER_MESSAGE } from "@/src/lib/constants/ban.constants";
 import { IMAGE_INCOMING_TRANSFORMATION } from "@/src/lib/constants/image-upload.constants";
@@ -163,5 +166,49 @@ describe("createImageUploadSignatureAction", () => {
       message: GENERIC_ERROR,
     });
     expect(checkRateLimitMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("createCategoryImageUploadSignatureAction", () => {
+  it("requires the category permission", async () => {
+    requirePermissionMock.mockRejectedValue(new Error("NEXT_REDIRECT"));
+
+    await expect(createCategoryImageUploadSignatureAction()).rejects.toThrow(
+      "NEXT_REDIRECT",
+    );
+    expect(requirePermissionMock).toHaveBeenCalledWith({
+      category: ["manage"],
+    });
+    expect(checkRateLimitMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a banned user before signing anything", async () => {
+    requireActiveUserMock.mockResolvedValue({ ok: false, error: "banned" });
+
+    await expect(createCategoryImageUploadSignatureAction()).resolves.toEqual({
+      status: "error",
+      message: BANNED_USER_MESSAGE,
+    });
+    expect(checkRateLimitMock).not.toHaveBeenCalled();
+    expect(getCloudinaryConfigMock).not.toHaveBeenCalled();
+  });
+
+  it("signs the shared category folder", async () => {
+    const result = await createCategoryImageUploadSignatureAction();
+
+    expect(result.status).toBe("success");
+
+    if (result.status !== "success") {
+      throw new Error("expected a signature result");
+    }
+
+    const canonical = `allowed_formats=jpg,jpeg,png,webp,gif,avif&folder=blog/categories&timestamp=${TIMESTAMP}&transformation=${IMAGE_INCOMING_TRANSFORMATION}`;
+    const expectedSignature = createHash("sha1")
+      .update(`${canonical}${API_SECRET}`)
+      .digest("hex");
+
+    expect(result.signature.folder).toBe("blog/categories");
+    expect(result.signature.signature).toBe(expectedSignature);
+    expect(JSON.stringify(result)).not.toContain(API_SECRET);
   });
 });

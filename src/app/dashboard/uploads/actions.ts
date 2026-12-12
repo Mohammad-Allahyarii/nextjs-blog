@@ -2,6 +2,7 @@
 
 import { getCloudinaryConfig, signCloudinaryParams } from "@/src/lib/cloudinary";
 import {
+  CATEGORY_IMAGE_UPLOAD_FOLDER,
   CLOUDINARY_UPLOAD_HOST,
   IMAGE_ALLOWED_FORMATS,
   IMAGE_INCOMING_TRANSFORMATION,
@@ -22,6 +23,43 @@ const GENERIC_ERROR =
 
 // The user id becomes part of the upload folder, so it must be a safe path segment.
 const USER_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
+
+type CloudinaryConfig = NonNullable<ReturnType<typeof getCloudinaryConfig>>;
+
+// One signing path for every folder, so the policy stays the same everywhere.
+function createSignedUpload(
+  config: CloudinaryConfig,
+  folder: string,
+): ImageUploadSignatureResult {
+  const allowedFormats = IMAGE_ALLOWED_FORMATS.join(",");
+  const timestamp = Math.floor(Date.now() / 1000);
+
+  // folder, allowed_formats and the incoming transformation are signed, so
+  // the browser cannot upload somewhere else, with another format or bigger.
+  const signature = signCloudinaryParams(
+    {
+      allowed_formats: allowedFormats,
+      folder,
+      timestamp,
+      transformation: IMAGE_INCOMING_TRANSFORMATION,
+    },
+    config.apiSecret,
+  );
+
+  return {
+    status: "success",
+    signature: {
+      uploadUrl: `https://${CLOUDINARY_UPLOAD_HOST}/v1_1/${config.cloudName}/image/upload`,
+      cloudName: config.cloudName,
+      apiKey: config.apiKey,
+      timestamp,
+      signature,
+      folder,
+      allowedFormats,
+      transformation: IMAGE_INCOMING_TRANSFORMATION,
+    },
+  };
+}
 
 export async function createImageUploadSignatureAction(): Promise<ImageUploadSignatureResult> {
   const session = await requirePermission({ post: ["create"] });
@@ -50,35 +88,37 @@ export async function createImageUploadSignatureAction(): Promise<ImageUploadSig
       return { status: "error", message: RATE_LIMITED_MESSAGE };
     }
 
-    const folder = `${IMAGE_UPLOAD_FOLDER_ROOT}/${userId}`;
-    const allowedFormats = IMAGE_ALLOWED_FORMATS.join(",");
-    const timestamp = Math.floor(Date.now() / 1000);
+    return createSignedUpload(config, `${IMAGE_UPLOAD_FOLDER_ROOT}/${userId}`);
+  } catch {
+    return { status: "error", message: GENERIC_ERROR };
+  }
+}
 
-    // folder, allowed_formats and the incoming transformation are signed, so
-    // the browser cannot upload somewhere else, with another format or bigger.
-    const signature = signCloudinaryParams(
-      {
-        allowed_formats: allowedFormats,
-        folder,
-        timestamp,
-        transformation: IMAGE_INCOMING_TRANSFORMATION,
-      },
-      config.apiSecret,
+/** Signs an upload for the shared category cover folder; the folder is fixed, so no user id is added. */
+export async function createCategoryImageUploadSignatureAction(): Promise<ImageUploadSignatureResult> {
+  const session = await requirePermission({ category: ["manage"] });
+  const userId = session.user.id;
+
+  const activeUser = await requireActiveUser(userId);
+  if (!activeUser.ok) {
+    return { status: "error", message: BANNED_USER_MESSAGE };
+  }
+
+  try {
+    const config = getCloudinaryConfig();
+    if (!config) {
+      return { status: "error", message: GENERIC_ERROR };
+    }
+
+    const rateLimit = await checkRateLimit(
+      userRateLimitKey(RATE_LIMIT_ACTIONS.uploadSign, userId),
+      RATE_LIMITS.uploadSign,
     );
+    if (!rateLimit.ok) {
+      return { status: "error", message: RATE_LIMITED_MESSAGE };
+    }
 
-    return {
-      status: "success",
-      signature: {
-        uploadUrl: `https://${CLOUDINARY_UPLOAD_HOST}/v1_1/${config.cloudName}/image/upload`,
-        cloudName: config.cloudName,
-        apiKey: config.apiKey,
-        timestamp,
-        signature,
-        folder,
-        allowedFormats,
-        transformation: IMAGE_INCOMING_TRANSFORMATION,
-      },
-    };
+    return createSignedUpload(config, CATEGORY_IMAGE_UPLOAD_FOLDER);
   } catch {
     return { status: "error", message: GENERIC_ERROR };
   }
