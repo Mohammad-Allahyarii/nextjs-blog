@@ -20,6 +20,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily",
       priority: 0.8,
     },
+    {
+      url: getSiteUrl("/categories"),
+      changeFrequency: "weekly",
+      priority: 0.7,
+    },
     ...posts.map((post) => ({
       url: getSiteUrl(getBlogPostPath(post.slug)),
       lastModified: post.updatedAt,
