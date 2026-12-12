@@ -91,6 +91,45 @@ describe("PostCard", () => {
     expect(html).toContain("<time");
   });
 
+  it("links the category chip above the stretched title link", () => {
+    const html = render();
+
+    expect(html).toContain('href="/blog?category=react"');
+    expect(html).toContain("relative z-10");
+    // The chip closes before the heading, so no anchor nests in another.
+    expect(html.indexOf('href="/blog?category=react"')).toBeLessThan(
+      html.indexOf("<h3"),
+    );
+    expect(html.match(/<a /g)).toHaveLength(2);
+  });
+
+  it("links the category chip in the featured card too", () => {
+    const html = render({ variant: "featured" });
+
+    expect(html).toContain('href="/blog?category=react"');
+    expect(html).toContain("relative z-10");
+    expect(html.indexOf('href="/blog?category=react"')).toBeLessThan(
+      html.indexOf("<h3"),
+    );
+    expect(html.match(/<a /g)).toHaveLength(2);
+  });
+
+  it("encodes the category slug", () => {
+    expect(render({ post: { ...POST, categorySlug: "a&page=9" } })).toContain(
+      "/blog?category=a%26page%3D9",
+    );
+  });
+
+  it("renders no chip when the category is missing", () => {
+    for (const html of [
+      render({ post: { ...POST, categoryName: null } }),
+      render({ post: { ...POST, categorySlug: null } }),
+    ]) {
+      expect(html).not.toContain("/blog?category=");
+      expect(html.match(/<a /g)).toHaveLength(1);
+    }
+  });
+
   it("does not render the excerpt, which the design leaves out", () => {
     expect(render()).not.toContain("خلاصه‌ی مقاله");
   });

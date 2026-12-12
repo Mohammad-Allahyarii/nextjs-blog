@@ -76,6 +76,7 @@ async function BlogPostContent({ params }: BlogPostPageProps) {
       <ArticleHeader
         title={post.title}
         categoryName={post.categoryName}
+        categorySlug={post.categorySlug}
         authorName={post.authorName}
         publishedAt={post.publishedAt}
       />

@@ -1,7 +1,10 @@
 import Link from "next/link";
 
 import Badge from "@/src/components/ui/badge";
-import { getBlogPostPath } from "@/src/lib/constants/blog-routes.constants";
+import {
+  getBlogCategoryPath,
+  getBlogPostPath,
+} from "@/src/lib/constants/blog-routes.constants";
 import type { PublicPostListItem } from "@/src/lib/types/public-post.types";
 import { buildCoverImageUrl } from "@/src/lib/utils/cloudinary.utils";
 import { formatDate } from "@/src/lib/utils/format-date";
@@ -58,14 +61,20 @@ export default function PostCard({
         </div>
 
         <div className="flex flex-1 flex-col p-6 lg:relative lg:gap-4 lg:p-card lg:shadow-card">
-          {post.categoryName !== null ? (
-            // TODO(logic): link to category page
-            <Badge
-              variant="info"
-              className="mb-4 self-start px-3 py-1 lg:mb-0 lg:px-2.5 lg:py-0.5"
+          {post.categoryName !== null && post.categorySlug !== null ? (
+            // z-10 keeps the chip above the stretched title link, so both stay
+            // reachable without nesting one anchor in the other.
+            <Link
+              href={getBlogCategoryPath(post.categorySlug)}
+              className="relative z-10 mb-4 inline-flex self-start rounded-chip focus-ring lg:mb-0"
             >
-              {post.categoryName}
-            </Badge>
+              <Badge
+                variant="info"
+                className="px-3 py-1 lg:px-2.5 lg:py-0.5"
+              >
+                {post.categoryName}
+              </Badge>
+            </Link>
           ) : null}
 
           <Heading className="line-clamp-2 min-h-14 text-headline-sm text-foreground motion-fast group-hover:text-primary group-focus-visible:text-primary lg:text-headline-lg">
@@ -119,11 +128,17 @@ export default function PostCard({
       </div>
 
       <div className="flex flex-1 flex-col p-6">
-        {post.categoryName !== null ? (
-          // TODO(logic): link to category page
-          <Badge variant="info" className="mb-4 self-start px-3 py-1">
-            {post.categoryName}
-          </Badge>
+        {post.categoryName !== null && post.categorySlug !== null ? (
+          // z-10 keeps the chip above the stretched title link, so both stay
+          // reachable without nesting one anchor in the other.
+          <Link
+            href={getBlogCategoryPath(post.categorySlug)}
+            className="relative z-10 mb-4 inline-flex self-start rounded-chip focus-ring"
+          >
+            <Badge variant="info" className="px-3 py-1">
+              {post.categoryName}
+            </Badge>
+          </Link>
         ) : null}
 
         <Heading className="line-clamp-2 min-h-14 text-headline-sm text-foreground motion-fast group-hover:text-muted-foreground">

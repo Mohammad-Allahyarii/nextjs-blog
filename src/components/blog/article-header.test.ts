@@ -1,0 +1,70 @@
+import { createElement, type ComponentProps, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+import ArticleHeader from "@/src/components/blog/article-header";
+
+// The router context is not available in the node test environment, so the link
+// is replaced by the anchor it renders.
+vi.mock("next/link", async () => {
+  const { createElement: create } = await import("react");
+
+  return {
+    default: ({
+      href,
+      children,
+      ...rest
+    }: {
+      href: string;
+      children?: ReactNode;
+    } & Record<string, unknown>) => create("a", { href, ...rest }, children),
+  };
+});
+
+type HeaderProps = ComponentProps<typeof ArticleHeader>;
+
+const HEADER: HeaderProps = {
+  title: "عنوان مقاله",
+  categoryName: "React",
+  categorySlug: "react",
+  authorName: "سارا احمدی",
+  publishedAt: new Date("2026-02-01T00:00:00.000Z"),
+};
+
+function render(props: Partial<HeaderProps> = {}): string {
+  return renderToStaticMarkup(createElement(ArticleHeader, { ...HEADER, ...props }));
+}
+
+describe("ArticleHeader", () => {
+  it("links the category chip to its filter", () => {
+    const html = render();
+
+    expect(html).toContain('href="/blog?category=react"');
+    expect(html).toContain("React");
+  });
+
+  it("encodes a slug with reserved characters", () => {
+    expect(render({ categorySlug: "a&page=9" })).toContain(
+      'href="/blog?category=a%26page%3D9"',
+    );
+  });
+
+  it("renders no chip when the article has no category", () => {
+    for (const html of [
+      render({ categoryName: null }),
+      render({ categorySlug: null }),
+    ]) {
+      expect(html).not.toContain("/blog?category=");
+      expect(html).not.toContain("<a");
+    }
+  });
+
+  it("keeps one h1 and the meta line", () => {
+    const html = render();
+
+    expect(html).toContain("<h1");
+    expect(html).toContain("عنوان مقاله");
+    expect(html).toContain("سارا احمدی");
+    expect(html).toContain("<time");
+  });
+});
