@@ -72,6 +72,33 @@ export function isAllowedImageUrl(src: string, cloudName: string): boolean {
   return parseCloudinaryImageUrl(src, cloudName) !== null;
 }
 
+/**
+ * Checks the stored shape and the folder only, without knowing the cloud name.
+ * The browser has no cloud name (the value is server-only), so a client-side
+ * validation uses this; the server re-checks the cloud name before saving.
+ */
+export function isImageUrlInFolder(src: string, folder: string): boolean {
+  let url: URL;
+
+  try {
+    url = new URL(src);
+  } catch {
+    return false;
+  }
+
+  if (url.protocol !== "https:") return false;
+  if (url.hostname !== CLOUDINARY_DELIVERY_HOST) return false;
+  if (url.port !== "" || url.username !== "" || url.password !== "") return false;
+  if (url.search !== "" || url.hash !== "") return false;
+
+  const escapedFolder = folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pathPattern = new RegExp(
+    `^/[A-Za-z0-9_-]+/image/upload/v\\d+/${escapedFolder}/[A-Za-z0-9_/-]+\\.(${IMAGE_ALLOWED_FORMATS.join("|")})$`,
+  );
+
+  return pathPattern.test(url.pathname);
+}
+
 export function buildOptimizedImageUrl(
   src: string,
   cloudName: string,

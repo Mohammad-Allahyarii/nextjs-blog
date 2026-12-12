@@ -1,10 +1,19 @@
 import { z } from "zod";
 import {
+  CATEGORY_COVER_URL_MAX_LENGTH,
+  CATEGORY_IMAGE_UPLOAD_FOLDER,
+} from "@/src/lib/constants/image-upload.constants";
+import {
+  TAXONOMY_DESCRIPTION_MAX_LENGTH,
   TAXONOMY_NAME_MAX_LENGTH,
   TAXONOMY_NAME_MIN_LENGTH,
   TAXONOMY_SLUG_MAX_LENGTH,
 } from "@/src/lib/constants/taxonomy.constants";
+import { isImageUrlInFolder } from "@/src/lib/utils/cloudinary.utils";
 import { normalizeSlug, SLUG_PATTERN } from "@/src/lib/utils/slug";
+import type {
+  TaxonomyFieldName,
+} from "@/src/lib/types/taxonomy.types";
 import { normalizeName } from "@/src/lib/validations/profile.schema";
 
 // Everything below comes from the browser (FormData or searchParams) and is
@@ -52,6 +61,52 @@ export const updateTaxonomySchema = taxonomyInputSchema.extend({
   id: taxonomyIdSchema,
 });
 
+const DESCRIPTION_INVALID = "توضیحات معتبر نیست.";
+const COVER_IMAGE_INVALID = "تصویر شاخص دسته‌بندی معتبر نیست.";
+
+// Empty text means "no description"; the column is nullable, so it is stored as null.
+const emptyToNull = (value: string): string | null =>
+  value.length === 0 ? null : value;
+
+// A checked switch submits "on"; an unchecked one submits nothing.
+const checkboxToBoolean = (value: unknown): boolean =>
+  value === "on" || value === "true";
+
+export const taxonomyDescriptionSchema = z
+  .string({ error: DESCRIPTION_INVALID })
+  .trim()
+  .max(TAXONOMY_DESCRIPTION_MAX_LENGTH, {
+    error: "توضیحات نمی‌تواند بیشتر از ۲۰۰ کاراکتر باشد.",
+  })
+  .transform(emptyToNull);
+
+export const categoryCoverImageSchema = z
+  .string({ error: COVER_IMAGE_INVALID })
+  .trim()
+  .max(CATEGORY_COVER_URL_MAX_LENGTH, { error: COVER_IMAGE_INVALID })
+  .transform(emptyToNull)
+  .refine(
+    (value) =>
+      value === null || isImageUrlInFolder(value, CATEGORY_IMAGE_UPLOAD_FOLDER),
+    { error: COVER_IMAGE_INVALID },
+  );
+
+export const categoryShowInFilterSchema = z
+  .unknown()
+  .transform(checkboxToBoolean)
+  .pipe(z.boolean());
+
+// Only categories carry the display fields; the tag forms keep using the base schema.
+export const categoryInputSchema = taxonomyInputSchema.extend({
+  description: taxonomyDescriptionSchema,
+  coverImage: categoryCoverImageSchema,
+  showInFilter: categoryShowInFilterSchema,
+});
+
+export const updateCategorySchema = categoryInputSchema.extend({
+  id: taxonomyIdSchema,
+});
+
 export const deleteTaxonomySchema = z.object({
   id: taxonomyIdSchema,
 });
@@ -88,3 +143,29 @@ export const taxonomyListParamsSchema = z.object({
 });
 
 export type TaxonomyListParams = z.infer<typeof taxonomyListParamsSchema>;
+
+const TAXONOMY_FIELD_NAMES: readonly TaxonomyFieldName[] = [
+  "name",
+  "slug",
+  "description",
+  "coverImage",
+];
+
+const isTaxonomyFieldName = (value: unknown): value is TaxonomyFieldName =>
+  TAXONOMY_FIELD_NAMES.some((name) => name === value);
+
+/** Keeps the first message of each known field; issues of other fields (for example id) are ignored. */
+export function mapTaxonomyFieldErrors(
+  error: z.ZodError,
+): Partial<Record<TaxonomyFieldName, string[]>> {
+  const fieldErrors: Partial<Record<TaxonomyFieldName, string[]>> = {};
+
+  for (const issue of error.issues) {
+    const field = issue.path[0];
+    if (!isTaxonomyFieldName(field)) continue;
+
+    fieldErrors[field] = [issue.message];
+  }
+
+  return fieldErrors;
+}
