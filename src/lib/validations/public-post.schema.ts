@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 import { POST_SLUG_MAX_LENGTH } from "@/src/lib/constants/post.constants";
-import { TAXONOMY_SLUG_MAX_LENGTH } from "@/src/lib/constants/taxonomy.constants";
 import { SLUG_PATTERN } from "@/src/lib/utils/slug";
 
 // A repeated query parameter (?page=1&page=2) resolves to its first value.
@@ -15,7 +14,8 @@ const firstValue = (value: unknown): string | undefined => {
 };
 
 // A hand-written query string must never throw: an invalid page falls back to 1
-// and a value the route cannot use falls back to "no category".
+// and a value the route cannot use falls back to "no category". A category is
+// kept as written, because the page answers an unknown slug with not-found.
 export const publicPostListParamsSchema = z.object({
   page: z.preprocess(
     firstValue,
@@ -27,7 +27,6 @@ export const publicPostListParamsSchema = z.object({
       z
         .string()
         .trim()
-        .max(TAXONOMY_SLUG_MAX_LENGTH)
         .optional()
         .catch(() => undefined),
     )

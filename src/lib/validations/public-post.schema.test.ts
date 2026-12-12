@@ -70,10 +70,12 @@ describe("publicPostListParamsSchema", () => {
     ).toBe("react");
   });
 
-  it("drops a category longer than the slug limit, so the page cannot throw", () => {
-    expect(
-      publicPostListParamsSchema.parse({ category: "a".repeat(61) }).category,
-    ).toBeUndefined();
+  it("keeps a long category, so the page answers it with not-found", () => {
+    const long = "a".repeat(70);
+
+    expect(publicPostListParamsSchema.parse({ category: long }).category).toBe(
+      long,
+    );
   });
 
   it("keeps the page number and the category together", () => {
