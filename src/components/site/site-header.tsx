@@ -33,6 +33,12 @@ export default function SiteHeader() {
             >
               مقالات
             </Link>
+            <Link
+              href="/categories"
+              className="focus-ring motion-fast rounded-control text-body-md text-muted-foreground hover:text-foreground"
+            >
+              دسته‌بندی‌ها
+            </Link>
           </nav>
         </div>
 
