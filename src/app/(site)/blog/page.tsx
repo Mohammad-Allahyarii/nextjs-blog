@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import BlogEmptyState from "@/src/components/blog/blog-empty-state";
@@ -8,8 +9,12 @@ import BlogPagination from "@/src/components/blog/blog-pagination";
 import { BlogListSkeleton } from "@/src/components/blog/blog-skeletons";
 import PostGrid from "@/src/components/blog/post-grid";
 import { BLOG_PATH } from "@/src/lib/constants/blog-routes.constants";
-import { getPublishedPostsPage } from "@/src/lib/cache/public-posts.cache";
+import {
+  getCachedPublicCategories,
+  getPublishedPostsPage,
+} from "@/src/lib/cache/public-posts.cache";
 import { getCloudinaryCloudName } from "@/src/lib/utils/cloudinary.utils";
+import { findPublicCategory } from "@/src/lib/utils/public-categories.utils";
 import { publicPostListParamsSchema } from "@/src/lib/validations/public-post.schema";
 
 export const metadata: Metadata = {
@@ -39,7 +44,19 @@ export default function BlogPage({ searchParams }: BlogPageProps) {
 async function BlogListContent({ searchParams }: BlogPageProps) {
   // Every value falls back to a safe default, so a hand-written URL cannot throw.
   const params = publicPostListParamsSchema.parse(await searchParams);
-  const result = await getPublishedPostsPage(params.page);
+
+  // The slug is checked against the short cached list first, so a random value
+  // never creates a cache entry of its own.
+  let categorySlug: string | null = null;
+  if (params.category !== undefined) {
+    const categories = await getCachedPublicCategories();
+    const category = findPublicCategory(categories, params.category);
+    if (category === null) notFound();
+
+    categorySlug = category.slug;
+  }
+
+  const result = await getPublishedPostsPage(params.page, categorySlug);
 
   if (result.total === 0) {
     return <BlogEmptyState />;
@@ -52,7 +69,11 @@ async function BlogListContent({ searchParams }: BlogPageProps) {
         cloudName={getCloudinaryCloudName()}
       />
       {result.pageCount > 1 ? (
-        <BlogPagination page={result.page} pageCount={result.pageCount} />
+        <BlogPagination
+          page={result.page}
+          pageCount={result.pageCount}
+          categorySlug={categorySlug}
+        />
       ) : null}
     </>
   );

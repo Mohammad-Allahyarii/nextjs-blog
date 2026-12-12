@@ -53,4 +53,32 @@ describe("publicPostListParamsSchema", () => {
   it.each(INVALID_PAGES)("falls back to page 1 for %s", (page, expected) => {
     expect(publicPostListParamsSchema.parse({ page }).page).toBe(expected);
   });
+
+  it("trims the category and drops an empty one", () => {
+    expect(publicPostListParamsSchema.parse({ category: " react " }).category).toBe(
+      "react",
+    );
+    expect(
+      publicPostListParamsSchema.parse({ category: "" }).category,
+    ).toBeUndefined();
+    expect(publicPostListParamsSchema.parse({}).category).toBeUndefined();
+  });
+
+  it("accepts the first value of a repeated category parameter", () => {
+    expect(
+      publicPostListParamsSchema.parse({ category: ["react", "css"] }).category,
+    ).toBe("react");
+  });
+
+  it("drops a category longer than the slug limit, so the page cannot throw", () => {
+    expect(
+      publicPostListParamsSchema.parse({ category: "a".repeat(61) }).category,
+    ).toBeUndefined();
+  });
+
+  it("keeps the page number and the category together", () => {
+    expect(
+      publicPostListParamsSchema.parse({ page: "2", category: "react" }),
+    ).toEqual({ page: 2, category: "react" });
+  });
 });

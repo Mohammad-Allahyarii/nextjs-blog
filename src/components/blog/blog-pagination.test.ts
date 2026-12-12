@@ -1,0 +1,64 @@
+import { createElement, type ComponentProps, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+import BlogPagination from "@/src/components/blog/blog-pagination";
+
+// The router context is not available in the node test environment, so the link
+// is replaced by the anchor it renders.
+vi.mock("next/link", async () => {
+  const { createElement: create } = await import("react");
+
+  return {
+    default: ({
+      href,
+      children,
+      className,
+    }: {
+      href: string;
+      children?: ReactNode;
+      className?: string;
+    }) => create("a", { href, className }, children),
+  };
+});
+
+type PaginationProps = ComponentProps<typeof BlogPagination>;
+
+function render(props: Partial<PaginationProps> = {}): string {
+  return renderToStaticMarkup(
+    createElement(BlogPagination, { page: 1, pageCount: 3, ...props }),
+  );
+}
+
+describe("BlogPagination", () => {
+  it("keeps page 1 of the whole list on the clean address", () => {
+    const html = render();
+
+    expect(html).toContain('href="/blog"');
+    expect(html).not.toContain("?page=1");
+  });
+
+  it("adds the page number from page 2 on", () => {
+    expect(render({ page: 2 })).toContain('href="/blog?page=2"');
+  });
+
+  it("keeps the category on every page link", () => {
+    const html = render({ page: 2, categorySlug: "react" });
+
+    expect(html).toContain('href="/blog?category=react&amp;page=2"');
+    expect(html).toContain('href="/blog?category=react"');
+    expect(html).not.toContain('href="/blog"');
+  });
+
+  it("keeps the category on page 1 without a page number", () => {
+    expect(render({ categorySlug: "react" })).toContain(
+      'href="/blog?category=react"',
+    );
+  });
+
+  it("encodes the slug", () => {
+    const html = render({ categorySlug: "a&page=9" });
+
+    expect(html).toContain("category=a%26page%3D9");
+  });
+});
