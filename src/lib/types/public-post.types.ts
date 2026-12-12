@@ -7,6 +7,7 @@ export type PublicPostListItem = {
   publishedAt: Date;
   authorName: string | null;
   categoryName: string | null;
+  categorySlug: string | null;
 };
 
 export type PublicPostDetail = PublicPostListItem & {

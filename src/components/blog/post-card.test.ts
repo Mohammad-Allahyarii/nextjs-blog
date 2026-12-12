@@ -39,6 +39,7 @@ const POST: PublicPostListItem = {
   publishedAt: new Date("2026-02-01T00:00:00.000Z"),
   authorName: "سارا احمدی",
   categoryName: "React",
+  categorySlug: "react",
 };
 
 function render(props: Partial<CardProps> = {}): string {

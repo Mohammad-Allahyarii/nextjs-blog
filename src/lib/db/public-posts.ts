@@ -26,7 +26,7 @@ const publicPostListSelect = {
   coverImage: true,
   publishedAt: true,
   author: { select: { firstName: true, lastName: true } },
-  category: { select: { name: true } },
+  category: { select: { name: true, slug: true } },
 } satisfies Prisma.PostSelect;
 
 const publicPostDetailSelect = {
@@ -70,6 +70,7 @@ function toListItem(row: PublicPostListRow): PublicPostListItem | null {
     publishedAt: row.publishedAt,
     authorName: buildAuthorName(row.author),
     categoryName: row.category?.name ?? null,
+    categorySlug: row.category?.slug ?? null,
   };
 }
 
@@ -90,15 +91,23 @@ function toDetail(row: PublicPostDetailRow): PublicPostDetail | null {
 
 export async function listPublishedPosts(input: {
   page: number;
+  categorySlug?: string | null;
 }): Promise<PublicPostListResult> {
+  // The count and the rows share one filter, so the page count always matches
+  // the rows the reader gets.
+  const where: Prisma.PostWhereInput =
+    input.categorySlug === undefined || input.categorySlug === null
+      ? publishedPostWhere
+      : { ...publishedPostWhere, category: { slug: input.categorySlug } };
+
   // The count runs first so an out-of-range page can be clamped before the
   // rows are read, instead of showing an empty page.
-  const total = await db.post.count({ where: publishedPostWhere });
+  const total = await db.post.count({ where });
   const pageCount = Math.max(1, Math.ceil(total / PUBLIC_POSTS_PAGE_SIZE));
   const page = Math.min(Math.max(1, input.page), pageCount);
 
   const rows = await db.post.findMany({
-    where: publishedPostWhere,
+    where,
     orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
     skip: (page - 1) * PUBLIC_POSTS_PAGE_SIZE,
     take: PUBLIC_POSTS_PAGE_SIZE,

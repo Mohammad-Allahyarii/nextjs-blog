@@ -52,7 +52,7 @@ const LIST_ROW = {
   coverImage: null,
   publishedAt: PUBLISHED_AT,
   author: { firstName: "سارا", lastName: "احمدی" },
-  category: { name: "React" },
+  category: { name: "React", slug: "react" },
 };
 
 const DETAIL_ROW = {
@@ -170,6 +170,7 @@ describe("listPublishedPosts", () => {
         publishedAt: PUBLISHED_AT,
         authorName: "سارا احمدی",
         categoryName: "React",
+        categorySlug: "react",
       },
     ]);
   });
@@ -200,6 +201,42 @@ describe("listPublishedPosts", () => {
     const result = await listPublishedPosts({ page: 1 });
 
     expect(result.items[0]?.categoryName).toBeNull();
+    expect(result.items[0]?.categorySlug).toBeNull();
+  });
+
+  it("selects the category slug for the list item", async () => {
+    postCountMock.mockResolvedValue(1);
+    postFindManyMock.mockResolvedValue([LIST_ROW]);
+
+    await listPublishedPosts({ page: 1 });
+
+    expect(postFindManyMock.mock.calls[0]?.[0]?.select).toHaveProperty(
+      "category",
+      { select: { name: true, slug: true } },
+    );
+  });
+
+  it("filters the rows and the count by one category", async () => {
+    postCountMock.mockResolvedValue(0);
+    postFindManyMock.mockResolvedValue([]);
+
+    await listPublishedPosts({ page: 1, categorySlug: "react" });
+
+    const filtered = { ...VISIBILITY, category: { slug: "react" } };
+
+    expect(postCountMock.mock.calls[0]?.[0]?.where).toEqual(filtered);
+    expect(postFindManyMock.mock.calls[0]?.[0]?.where).toEqual(filtered);
+  });
+
+  it("keeps the plain filter when no category is given", async () => {
+    postCountMock.mockResolvedValue(0);
+    postFindManyMock.mockResolvedValue([]);
+
+    await listPublishedPosts({ page: 1 });
+    await listPublishedPosts({ page: 1, categorySlug: null });
+
+    expect(postCountMock.mock.calls[0]?.[0]?.where).toEqual(VISIBILITY);
+    expect(postCountMock.mock.calls[1]?.[0]?.where).toEqual(VISIBILITY);
   });
 
   it("drops a row without a publication date", async () => {
@@ -233,6 +270,7 @@ describe("getPublishedPostBySlug", () => {
       publishedAt: PUBLISHED_AT,
       authorName: "سارا احمدی",
       categoryName: "React",
+      categorySlug: "react",
       content: "# متن مقاله",
       updatedAt: DETAIL_ROW.updatedAt,
       tags: DETAIL_ROW.tags,
