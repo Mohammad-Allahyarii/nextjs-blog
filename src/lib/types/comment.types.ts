@@ -69,8 +69,15 @@ export type CommentErrorCode =
   | "rate_limited"
   | "generic";
 
+// The write answers with the whole thread it touched, computed for the viewer,
+// so the list can patch one thread instead of re-reading the page.
 export type CreateCommentResult =
-  | { ok: true; status: "APPROVED" | "PENDING" }
+  | {
+      ok: true;
+      status: "APPROVED" | "PENDING";
+      commentId: number;
+      thread: CommentNodeDto | null;
+    }
   | { ok: false; error: CommentErrorCode };
 
 export type LoadCommentsResult =
@@ -86,6 +93,8 @@ export type DeleteCommentErrorCode =
   | "rate_limited"
   | "generic";
 
+// `rootId` is the thread to remove when `thread` is null, because a deleted
+// comment with no visible reply leaves nothing to show.
 export type DeleteCommentResult =
-  | { ok: true }
+  | { ok: true; rootId: number; thread: CommentNodeDto | null }
   | { ok: false; error: DeleteCommentErrorCode };

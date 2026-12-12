@@ -58,7 +58,11 @@ vi.mock("@/src/lib/db/public-posts", () => ({
   publishedPostWhere: {},
 }));
 
-import { getPostComments, softDeleteComment } from "@/src/lib/db/comments";
+import {
+  getCommentThread,
+  getPostComments,
+  softDeleteComment,
+} from "@/src/lib/db/comments";
 
 const POST_ID = 12;
 const AUTHOR_ID = "user_author";
@@ -241,6 +245,66 @@ describe("getPostComments", () => {
   });
 });
 
+describe("getCommentThread", () => {
+  it("resolves the whole thread from a reply, in one list", async () => {
+    findFirstMock.mockResolvedValue({ id: 3, rootId: 1 });
+    findManyMock.mockResolvedValue([
+      row({ id: 1 }),
+      row({ id: 2, parentId: 1, rootId: 1, depth: 1 }),
+      row({ id: 3, parentId: 2, rootId: 1, depth: 2 }),
+    ]);
+
+    const thread = await getCommentThread({ commentId: 3, viewerId: null });
+
+    expect(thread).toMatchObject({ id: 1, placeholder: false });
+    expect(thread?.replies.map((reply) => reply.id)).toEqual([2, 3]);
+  });
+
+  it("answers null when the comment no longer exists", async () => {
+    findFirstMock.mockResolvedValue(null);
+
+    await expect(
+      getCommentThread({ commentId: 9, viewerId: null }),
+    ).resolves.toBeNull();
+    expect(findManyMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps the visibility rules: another author's pending reply stays hidden", async () => {
+    findFirstMock.mockResolvedValue({ id: 1, rootId: null });
+    findManyMock.mockResolvedValue([
+      row({ id: 1 }),
+      row({
+        id: 2,
+        parentId: 1,
+        rootId: 1,
+        depth: 1,
+        status: CommentStatus.PENDING,
+        authorId: OTHER_ID,
+      }),
+    ]);
+
+    const thread = await getCommentThread({
+      commentId: 1,
+      viewerId: AUTHOR_ID,
+    });
+
+    expect(thread?.replies).toEqual([]);
+  });
+
+  it("keeps a deleted root as a placeholder for its visible reply", async () => {
+    findFirstMock.mockResolvedValue({ id: 2, rootId: 1 });
+    findManyMock.mockResolvedValue([
+      deleted({ id: 1 }),
+      row({ id: 2, parentId: 1, rootId: 1, depth: 1 }),
+    ]);
+
+    const thread = await getCommentThread({ commentId: 2, viewerId: null });
+
+    expect(thread).toMatchObject({ id: 1, placeholder: true });
+    expect(thread?.replies.map((reply) => reply.id)).toEqual([2]);
+  });
+});
+
 describe("softDeleteComment", () => {
   it("scopes the delete to the author when the actor cannot moderate", async () => {
     findFirstMock.mockResolvedValue({
@@ -268,6 +332,7 @@ describe("softDeleteComment", () => {
     expect(outcome).toEqual({
       postId: POST_ID,
       previousStatus: CommentStatus.APPROVED,
+      rootId: 5,
     });
   });
 
@@ -288,6 +353,28 @@ describe("softDeleteComment", () => {
     expect(findFirstMock).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: 5, deletedAt: null } }),
     );
+  });
+
+  it("answers with the thread root, so the client knows what to remove", async () => {
+    findFirstMock.mockResolvedValue({
+      id: 5,
+      postId: POST_ID,
+      status: CommentStatus.APPROVED,
+      rootId: 1,
+    });
+    updateManyMock.mockResolvedValue({ count: 1 });
+
+    const outcome = await softDeleteComment({
+      commentId: 5,
+      actorId: AUTHOR_ID,
+      canModerate: false,
+    });
+
+    expect(outcome).toEqual({
+      postId: POST_ID,
+      previousStatus: CommentStatus.APPROVED,
+      rootId: 1,
+    });
   });
 
   it("returns null when the comment is already deleted or not owned", async () => {

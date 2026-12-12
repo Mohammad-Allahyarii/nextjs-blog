@@ -17,6 +17,7 @@ const {
   getSiteSettingsMock,
   invalidatePendingCommentsMock,
   softDeleteCommentMock,
+  getCommentThreadMock,
   logAuditMock,
   revalidatePathMock,
 } = vi.hoisted(() => ({
@@ -32,7 +33,7 @@ const {
     vi.fn<
       (input: unknown) => Promise<{ comments: unknown[]; nextCursor: null }>
     >(),
-  createCommentRowMock: vi.fn<(input: unknown) => Promise<void>>(),
+  createCommentRowMock: vi.fn<(input: unknown) => Promise<number>>(),
   checkRateLimitMock:
     vi.fn<(key: string, policy: unknown) => Promise<RateLimitResult>>(),
   getClientIpMock: vi.fn<() => Promise<string | null>>(),
@@ -40,6 +41,7 @@ const {
     vi.fn<() => Promise<{ requireCommentApproval: boolean }>>(),
   invalidatePendingCommentsMock: vi.fn<() => void>(),
   softDeleteCommentMock: vi.fn<(input: unknown) => Promise<unknown>>(),
+  getCommentThreadMock: vi.fn<(input: unknown) => Promise<unknown>>(),
   logAuditMock: vi.fn<(input: unknown) => Promise<void>>(),
   revalidatePathMock: vi.fn<(path: string) => void>(),
 }));
@@ -59,6 +61,7 @@ vi.mock("@/src/lib/db/comments", () => ({
   getPostComments: getPostCommentsMock,
   createCommentRow: createCommentRowMock,
   softDeleteComment: softDeleteCommentMock,
+  getCommentThread: getCommentThreadMock,
 }));
 
 vi.mock("@/src/lib/audit", () => ({
@@ -97,6 +100,8 @@ const USER_ID = "user_1";
 const POST_ID = 12;
 const BODY = "متن نظر";
 const IP = "203.0.113.7";
+const NEW_COMMENT_ID = 7;
+const THREAD = { id: NEW_COMMENT_ID, placeholder: false, replies: [] };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -106,13 +111,15 @@ beforeEach(() => {
   hasPermissionMock.mockResolvedValue(false);
   getPublishedPostForCommentMock.mockResolvedValue({ id: POST_ID });
   getPostCommentsMock.mockResolvedValue({ comments: [], nextCursor: null });
-  createCommentRowMock.mockResolvedValue(undefined);
+  createCommentRowMock.mockResolvedValue(NEW_COMMENT_ID);
+  getCommentThreadMock.mockResolvedValue(THREAD);
   checkRateLimitMock.mockResolvedValue({ ok: true, retryAfterMs: 0 });
   getClientIpMock.mockResolvedValue(IP);
   getSiteSettingsMock.mockResolvedValue({ requireCommentApproval: false });
   softDeleteCommentMock.mockResolvedValue({
     postId: POST_ID,
     previousStatus: CommentStatus.APPROVED,
+    rootId: NEW_COMMENT_ID,
   });
 });
 
@@ -147,7 +154,16 @@ describe("createComment", () => {
   it("writes an approved comment for a user under the limit", async () => {
     const result = await createComment({ postId: POST_ID, body: BODY });
 
-    expect(result).toEqual({ ok: true, status: CommentStatus.APPROVED });
+    expect(result).toEqual({
+      ok: true,
+      status: CommentStatus.APPROVED,
+      commentId: NEW_COMMENT_ID,
+      thread: THREAD,
+    });
+    expect(getCommentThreadMock).toHaveBeenCalledWith({
+      commentId: NEW_COMMENT_ID,
+      viewerId: USER_ID,
+    });
     expect(createCommentRowMock).toHaveBeenCalledWith({
       postId: POST_ID,
       authorId: USER_ID,
@@ -163,7 +179,12 @@ describe("createComment", () => {
 
     const result = await createComment({ postId: POST_ID, body: BODY });
 
-    expect(result).toEqual({ ok: true, status: CommentStatus.PENDING });
+    expect(result).toEqual({
+      ok: true,
+      status: CommentStatus.PENDING,
+      commentId: NEW_COMMENT_ID,
+      thread: THREAD,
+    });
     expect(createCommentRowMock).toHaveBeenCalledWith(
       expect.objectContaining({ status: CommentStatus.PENDING }),
     );
@@ -172,7 +193,7 @@ describe("createComment", () => {
 });
 
 describe("deleteComment", () => {
-  const COMMENT_ID = 7;
+  const COMMENT_ID = NEW_COMMENT_ID;
 
   it("rejects a banned author before it deletes anything", async () => {
     requireActiveUserMock.mockResolvedValue({ ok: false, error: "banned" });
@@ -221,6 +242,12 @@ describe("deleteComment", () => {
   it("soft deletes the author's own comment and records it", async () => {
     await expect(deleteComment({ commentId: COMMENT_ID })).resolves.toEqual({
       ok: true,
+      rootId: NEW_COMMENT_ID,
+      thread: THREAD,
+    });
+    expect(getCommentThreadMock).toHaveBeenCalledWith({
+      commentId: COMMENT_ID,
+      viewerId: USER_ID,
     });
 
     expect(softDeleteCommentMock).toHaveBeenCalledWith({
@@ -244,6 +271,8 @@ describe("deleteComment", () => {
 
     await expect(deleteComment({ commentId: COMMENT_ID })).resolves.toEqual({
       ok: true,
+      rootId: NEW_COMMENT_ID,
+      thread: THREAD,
     });
 
     expect(softDeleteCommentMock).toHaveBeenCalledWith({

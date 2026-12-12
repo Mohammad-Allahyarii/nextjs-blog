@@ -20,6 +20,7 @@ import {
 import {
   createCommentRow,
   getApprovedReplyParent,
+  getCommentThread,
   getPostComments,
   getPublishedPostForComment,
   softDeleteComment,
@@ -101,7 +102,7 @@ export async function createComment(
         ? CommentStatus.PENDING
         : CommentStatus.APPROVED;
 
-    await createCommentRow({
+    const commentId = await createCommentRow({
       postId,
       authorId: userId,
       body,
@@ -112,7 +113,11 @@ export async function createComment(
     // Only a comment that waits for approval grows the moderation queue.
     if (status === CommentStatus.PENDING) invalidatePendingComments();
 
-    return { ok: true, status };
+    // The browser patches this one thread, so the reader keeps the pages that
+    // "load more" already fetched.
+    const thread = await getCommentThread({ commentId, viewerId: userId });
+
+    return { ok: true, status, commentId, thread };
   } catch (error) {
     console.error("[comments] create failed", error);
     return notOk("generic");
@@ -175,7 +180,12 @@ export async function deleteComment(
     invalidatePendingComments();
     revalidatePath(COMMENT_MODERATION_PATH);
 
-    return { ok: true };
+    const thread = await getCommentThread({
+      commentId: parsed.data.commentId,
+      viewerId: userId,
+    });
+
+    return { ok: true, rootId: deleted.rootId, thread };
   } catch (error) {
     console.error("[comments] delete failed", error);
     return notDeleted("generic");

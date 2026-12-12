@@ -280,6 +280,43 @@ export async function getPostComments(
   return { comments, nextCursor };
 }
 
+export type GetCommentThreadInput = {
+  commentId: number;
+  viewerId: string | null;
+};
+
+/**
+ * One whole thread, resolved from any comment inside it, in the same shape and
+ * with the same visibility rules as getPostComments. A write answers with this
+ * so the list can patch one thread instead of re-reading the page.
+ */
+export async function getCommentThread(
+  input: GetCommentThreadInput,
+): Promise<CommentNodeDto | null> {
+  // The row is read without a visibility filter: a comment the viewer just hid
+  // must still resolve the thread it belongs to.
+  const target = await db.comment.findFirst({
+    where: { id: input.commentId },
+    select: { id: true, rootId: true },
+  });
+
+  if (target === null) return null;
+
+  const rootId = target.rootId ?? target.id;
+  const canModerate = await hasPermission({ comment: ["moderate"] });
+
+  const rows = await db.comment.findMany({
+    where: { OR: [{ rootId }, { id: rootId }] },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: threadCommentSelect,
+  });
+
+  const root = rows.find((row) => row.id === rootId);
+  if (root === undefined) return null;
+
+  return renderRoot(root, groupByParent(rows), input.viewerId, canModerate);
+}
+
 // A comment can only be written on a post the public can already read.
 export async function getPublishedPostForComment(
   postId: number,
@@ -363,6 +400,7 @@ export type SoftDeleteCommentInput = {
 export type SoftDeleteCommentOutcome = {
   postId: number;
   previousStatus: CommentStatus;
+  rootId: number;
 };
 
 /**
@@ -379,7 +417,7 @@ export async function softDeleteComment(
       deletedAt: null,
       ...(input.canModerate ? {} : { authorId: input.actorId }),
     },
-    select: { id: true, postId: true, status: true },
+    select: { id: true, postId: true, status: true, rootId: true },
   });
 
   if (row === null) return null;
@@ -393,5 +431,9 @@ export async function softDeleteComment(
 
   if (updated.count === 0) return null;
 
-  return { postId: row.postId, previousStatus: row.status };
+  return {
+    postId: row.postId,
+    previousStatus: row.status,
+    rootId: row.rootId ?? row.id,
+  };
 }
