@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 
 import { createComment } from "@/src/app/(site)/blog/actions";
@@ -8,7 +7,10 @@ import { Button } from "@/src/components/common/Button";
 import Textarea from "@/src/components/ui/textarea";
 import { useToast } from "@/src/components/ui/toast";
 import { COMMENT_BODY } from "@/src/lib/constants/comments.constants";
-import type { CommentErrorCode } from "@/src/lib/types/comment.types";
+import type {
+  CommentErrorCode,
+  CommentNodeDto,
+} from "@/src/lib/types/comment.types";
 
 const ERROR_MESSAGES: Record<CommentErrorCode, string> = {
   unauthenticated: "برای نوشتن دیدگاه وارد حساب کاربری شوید.",
@@ -28,14 +30,19 @@ type CommentFormProps = {
   postId: number;
   parentId?: number;
   onSuccess?: () => void;
+  /**
+   * The action answers with the thread it touched, so the list patches that one
+   * thread and keeps every page the reader already loaded.
+   */
+  onCreated?: (commentId: number, thread: CommentNodeDto | null) => void;
 };
 
 export default function CommentForm({
   postId,
   parentId,
   onSuccess,
+  onCreated,
 }: CommentFormProps) {
-  const router = useRouter();
   const { toast } = useToast();
   const [body, setBody] = useState("");
   const [pending, startTransition] = useTransition();
@@ -60,10 +67,7 @@ export default function CommentForm({
       });
       setBody("");
       onSuccess?.();
-
-      // The article is cached, but the comments section is not: refresh loads
-      // the new comment without touching the public post caches.
-      router.refresh();
+      onCreated?.(result.commentId, result.thread);
     });
   }
 
