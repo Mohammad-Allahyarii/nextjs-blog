@@ -9,12 +9,14 @@ import { cn } from "@/src/lib/utils/ui.utils";
 // listener and reports the state at once, so a reload further down starts shrunk.
 const SENTINEL_CLASS = "pointer-events-none absolute inset-x-0 top-0 h-6";
 
-const HEADER_CLASS = "sticky top-0 z-50 transition-all duration-250 ease-out";
+const HEADER_CLASS = "sticky top-0 z-50 transition-all duration-300 ease-in-out";
 
 // The full border is always there, only its color changes, so the bar keeps one
-// height and the page content never jumps.
+// height and the page content never jumps. max-width is capped at 100% rather
+// than left unset: a browser cannot interpolate from `none`, so the box would
+// snap to the canvas width instead of easing into it.
 const BOX_CLASS =
-  "mx-auto w-full border border-transparent border-b-border bg-surface/95 backdrop-blur-md transition-all duration-250 ease-out";
+  "mx-auto w-full max-w-full border border-transparent border-b-border bg-surface/95 backdrop-blur-md transition-all duration-300 ease-in-out";
 
 const SHRUNK_BOX_CLASS =
   "md:max-w-canvas md:translate-y-2 md:rounded-card md:border-border md:shadow-card-hover";
