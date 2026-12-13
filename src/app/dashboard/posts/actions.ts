@@ -47,7 +47,10 @@ import {
   getCloudinaryCloudName,
   isAllowedImageUrl,
 } from "@/src/lib/utils/cloudinary.utils";
-import { buildExcerpt } from "@/src/lib/utils/post-content.utils";
+import {
+  buildExcerpt,
+  calculateReadingTime,
+} from "@/src/lib/utils/post-content.utils";
 import { checkPostImages } from "@/src/lib/utils/post-images.utils";
 import {
   formDataToPostInput,
@@ -204,6 +207,7 @@ export async function createPostAction(
       title: input.title,
       excerpt,
       content: input.content,
+      readingTimeMinutes: calculateReadingTime(input.content),
       coverImage: input.coverImage ?? null,
       categoryId: input.categoryId,
       authorId: userId,
@@ -352,6 +356,7 @@ export async function updatePostAction(
       data: {
         title: input.title,
         content: input.content,
+        readingTimeMinutes: calculateReadingTime(input.content),
         excerpt,
         coverImage: input.coverImage ?? null,
         categoryId: input.categoryId,

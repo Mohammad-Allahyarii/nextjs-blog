@@ -1,22 +1,36 @@
 import Avatar from "@/src/components/ui/avatar";
 import { formatDate } from "@/src/lib/utils/format-date";
+import { formatReadingTime } from "@/src/lib/utils/format-reading-time";
 
 type ArticleMetaProps = {
   authorName: string | null;
   publishedAt: Date;
+  readingTimeMinutes: number;
 };
 
 export default function ArticleMeta({
   authorName,
   publishedAt,
+  readingTimeMinutes,
 }: ArticleMetaProps) {
   const publishedIso = publishedAt.toISOString();
 
+  // The date comes first and the reading time follows it, with the same
+  // separator the post cards use on the public pages.
+  const details = (
+    <>
+      <time dateTime={publishedIso}>{formatDate(publishedIso)}</time>
+      <span aria-hidden="true">·</span>
+      <span>{formatReadingTime(readingTimeMinutes)}</span>
+    </>
+  );
+
   if (authorName === null) {
+    // flex-wrap keeps both items on their own lines on a narrow screen.
     return (
-      <time dateTime={publishedIso} className="text-body-sm text-muted-foreground">
-        {formatDate(publishedIso)}
-      </time>
+      <div className="flex flex-wrap items-center gap-1.5 text-body-sm text-muted-foreground">
+        {details}
+      </div>
     );
   }
 
@@ -27,9 +41,8 @@ export default function ArticleMeta({
         <span className="text-body-md font-semibold text-foreground">
           {authorName}
         </span>
-        <div className="flex items-center gap-1.5 text-label text-muted-foreground">
-          <time dateTime={publishedIso}>{formatDate(publishedIso)}</time>
-          {/* TODO(logic): reading time from a stored field */}
+        <div className="flex flex-wrap items-center gap-1.5 text-label text-muted-foreground">
+          {details}
         </div>
       </div>
     </div>

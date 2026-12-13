@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
 import { cn } from "@/src/lib/utils/ui.utils";
 
 export type AvatarSize = "sm" | "md" | "lg";
@@ -18,6 +22,18 @@ function getInitials(name: string): string {
     .join("");
 }
 
+/**
+ * The image is used only while its own URL has not failed. Comparing the URL
+ * instead of a boolean lets a new avatar recover after a broken one without an
+ * effect.
+ */
+export function isAvatarImageUsable(
+  src: string | null | undefined,
+  failedSrc: string | null,
+): src is string {
+  return typeof src === "string" && src !== "" && src !== failedSrc;
+}
+
 type AvatarProps = {
   name: string;
   src?: string | null;
@@ -31,6 +47,23 @@ export default function Avatar({
   size = "md",
   className,
 }: AvatarProps) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
+
+  // A remote image can fail before hydration, and `onError` never fires for a
+  // request the browser already finished. So the element is inspected once it
+  // holds the URL: a finished image with no width has failed.
+  useEffect(() => {
+    if (typeof src !== "string" || src === "") return;
+
+    const image = imageRef.current;
+    if (image !== null && image.complete && image.naturalWidth === 0) {
+      setFailedSrc(src);
+    }
+  }, [src]);
+
+  const showImage = isAvatarImageUsable(src, failedSrc);
+
   return (
     <span
       className={cn(
@@ -39,13 +72,18 @@ export default function Avatar({
         className,
       )}
     >
-      {src ? (
+      {showImage ? (
         /* eslint-disable-next-line @next/next/no-img-element -- avatars render arbitrary remote URLs (Google/Cloudinary), so next/image would need remotePatterns for no benefit. */
         <img
+          ref={imageRef}
           src={src}
           alt={name}
           loading="lazy"
           decoding="async"
+          // Google rejects a picture request that carries our origin as the
+          // referrer, so the request goes out without one.
+          referrerPolicy="no-referrer"
+          onError={() => setFailedSrc(src)}
           className="size-full object-cover"
         />
       ) : (

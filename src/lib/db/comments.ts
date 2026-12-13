@@ -6,13 +6,17 @@ import {
   COMMENT_MAX_DEPTH,
   COMMENTS_PAGE_SIZE,
 } from "@/src/lib/constants/comments.constants";
+import { hasPermission } from "@/src/lib/dal";
 import { db } from "@/src/lib/db";
 import { notifyCommentApproved } from "@/src/lib/db/notifications";
 import { publishedPostWhere } from "@/src/lib/db/public-posts";
 import type {
   CommentAuthorDto,
   CommentNodeDto,
+  CommentReplyDto,
+  CommentReplyTarget,
   CommentsPage,
+  VisibleCommentReplyDto,
 } from "@/src/lib/types/comment.types";
 
 // Never select more columns than a rendered comment needs.
@@ -74,6 +78,15 @@ const isVisible = (
   );
 };
 
+// The author may delete their own comment; a moderator may delete any comment.
+// The post author has no special right.
+const canDeleteComment = (
+  comment: ThreadCommentRow,
+  viewerId: string | null,
+  canModerate: boolean,
+): boolean =>
+  viewerId !== null && (canModerate || comment.authorId === viewerId);
+
 const groupByParent = (
   rows: readonly ThreadCommentRow[],
 ): Map<number, ThreadCommentRow[]> => {
@@ -93,50 +106,117 @@ const groupByParent = (
   return childrenByParent;
 };
 
-type ParentContext = { name: string; visible: boolean } | null;
+type ParentContext = { id: number; name: string; visible: boolean } | null;
 
-const renderNode = (
+const toReplyTarget = (parent: ParentContext): CommentReplyTarget | null =>
+  // A hidden parent keeps its name on the server: the reply only says that it
+  // answers something this viewer cannot see.
+  parent !== null && parent.visible
+    ? { commentId: parent.id, name: parent.name }
+    : null;
+
+const toVisibleReply = (
   comment: ThreadCommentRow,
+  parent: ParentContext,
+  viewerId: string | null,
+  canModerate: boolean,
+): VisibleCommentReplyDto => ({
+  id: comment.id,
+  placeholder: false,
+  body: comment.body,
+  createdAt: comment.createdAt.toISOString(),
+  isPending: comment.status === CommentStatus.PENDING,
+  author: toAuthor(comment.author),
+  canDelete: canDeleteComment(comment, viewerId, canModerate),
+  replyTo: toReplyTarget(parent),
+});
+
+type ThreadEntry = { createdAt: number; id: number; node: CommentReplyDto };
+
+/**
+ * Every descendant of one root as a flat list, oldest first. The stored depth
+ * is not used for layout: the list is ordered by time, and a parent is always
+ * older than its replies, so the conversation still reads in order.
+ */
+const collectThread = (
+  root: ThreadCommentRow,
   childrenByParent: Map<number, ThreadCommentRow[]>,
   viewerId: string | null,
-  parent: ParentContext,
-): CommentNodeDto | null => {
-  const context: ParentContext = {
-    name: buildAuthorName(comment.author),
-    visible: isVisible(comment, viewerId),
+  canModerate: boolean,
+): CommentReplyDto[] => {
+  const entries: ThreadEntry[] = [];
+
+  const walk = (comment: ThreadCommentRow, parent: ParentContext): void => {
+    const visible = isVisible(comment, viewerId);
+    const context: ParentContext = {
+      id: comment.id,
+      name: buildAuthorName(comment.author),
+      visible,
+    };
+
+    const beforeChildren = entries.length;
+    for (const child of childrenByParent.get(comment.id) ?? []) {
+      walk(child, context);
+    }
+    const hasVisibleDescendant = entries.length > beforeChildren;
+
+    if (!visible) {
+      // A hidden comment survives only as a placeholder for its visible
+      // descendants; without one it is dropped from the thread.
+      if (hasVisibleDescendant) {
+        entries.push({
+          createdAt: comment.createdAt.getTime(),
+          id: comment.id,
+          node: { id: comment.id, placeholder: true },
+        });
+      }
+      return;
+    }
+
+    entries.push({
+      createdAt: comment.createdAt.getTime(),
+      id: comment.id,
+      node: toVisibleReply(comment, parent, viewerId, canModerate),
+    });
   };
 
-  // Rows arrive oldest first, so the replies keep their chronological order.
-  const replies = (childrenByParent.get(comment.id) ?? [])
-    .map((child) => renderNode(child, childrenByParent, viewerId, context))
-    .filter((node): node is CommentNodeDto => node !== null);
+  for (const child of childrenByParent.get(root.id) ?? []) {
+    walk(child, {
+      id: root.id,
+      name: buildAuthorName(root.author),
+      visible: isVisible(root, viewerId),
+    });
+  }
 
-  // A hidden comment survives only as a placeholder for its visible replies.
-  if (!context.visible) {
+  // id breaks the tie: two comments can share the same millisecond.
+  entries.sort((a, b) => a.createdAt - b.createdAt || a.id - b.id);
+
+  return entries.map((entry) => entry.node);
+};
+
+const renderRoot = (
+  root: ThreadCommentRow,
+  childrenByParent: Map<number, ThreadCommentRow[]>,
+  viewerId: string | null,
+  canModerate: boolean,
+): CommentNodeDto | null => {
+  const replies = collectThread(root, childrenByParent, viewerId, canModerate);
+
+  // A hidden root survives only as a placeholder for its visible replies.
+  if (!isVisible(root, viewerId)) {
     return replies.length > 0
-      ? {
-          id: comment.id,
-          placeholder: true,
-          depth: comment.depth,
-          replies,
-        }
+      ? { id: root.id, placeholder: true, replies }
       : null;
   }
 
   return {
-    id: comment.id,
+    id: root.id,
     placeholder: false,
-    body: comment.body,
-    createdAt: comment.createdAt.toISOString(),
-    depth: comment.depth,
-    isPending: comment.status === CommentStatus.PENDING,
-    author: toAuthor(comment.author),
-    // Only a reply at the deepest level needs the "in reply to" line; its
-    // parent must be visible, otherwise the name would leak a hidden author.
-    replyTo:
-      parent !== null && parent.visible && comment.depth >= COMMENT_MAX_DEPTH
-        ? { name: parent.name }
-        : null,
+    body: root.body,
+    createdAt: root.createdAt.toISOString(),
+    isPending: root.status === CommentStatus.PENDING,
+    author: toAuthor(root.author),
+    canDelete: canDeleteComment(root, viewerId, canModerate),
     replies,
   };
 };
@@ -156,6 +236,10 @@ export async function getPostComments(
   input: GetPostCommentsInput,
 ): Promise<CommentsPage> {
   const viewerId = input.viewerId ?? null;
+
+  // The permission is read here instead of being passed in: a caller flag could
+  // otherwise widen who is allowed to delete a comment.
+  const canModerate = await hasPermission({ comment: ["moderate"] });
 
   // One extra row tells us whether another page exists.
   const rootRows = await db.comment.findMany({
@@ -190,10 +274,47 @@ export async function getPostComments(
   const childrenByParent = groupByParent(threadRows);
 
   const comments = roots
-    .map((root) => renderNode(root, childrenByParent, viewerId, null))
+    .map((root) => renderRoot(root, childrenByParent, viewerId, canModerate))
     .filter((node): node is CommentNodeDto => node !== null);
 
   return { comments, nextCursor };
+}
+
+export type GetCommentThreadInput = {
+  commentId: number;
+  viewerId: string | null;
+};
+
+/**
+ * One whole thread, resolved from any comment inside it, in the same shape and
+ * with the same visibility rules as getPostComments. A write answers with this
+ * so the list can patch one thread instead of re-reading the page.
+ */
+export async function getCommentThread(
+  input: GetCommentThreadInput,
+): Promise<CommentNodeDto | null> {
+  // The row is read without a visibility filter: a comment the viewer just hid
+  // must still resolve the thread it belongs to.
+  const target = await db.comment.findFirst({
+    where: { id: input.commentId },
+    select: { id: true, rootId: true },
+  });
+
+  if (target === null) return null;
+
+  const rootId = target.rootId ?? target.id;
+  const canModerate = await hasPermission({ comment: ["moderate"] });
+
+  const rows = await db.comment.findMany({
+    where: { OR: [{ rootId }, { id: rootId }] },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: threadCommentSelect,
+  });
+
+  const root = rows.find((row) => row.id === rootId);
+  if (root === undefined) return null;
+
+  return renderRoot(root, groupByParent(rows), input.viewerId, canModerate);
 }
 
 // A comment can only be written on a post the public can already read.
@@ -267,4 +388,52 @@ export async function createCommentRow(
   }
 
   return created.id;
+}
+
+export type SoftDeleteCommentInput = {
+  commentId: number;
+  actorId: string;
+  /** True when the actor holds comment:moderate, so ownership is not required. */
+  canModerate: boolean;
+};
+
+export type SoftDeleteCommentOutcome = {
+  postId: number;
+  previousStatus: CommentStatus;
+  rootId: number;
+};
+
+/**
+ * Soft deletes one comment: the row stays so its replies keep their place in
+ * the thread. Ownership is part of the query, so a guessed id can never delete
+ * another author's comment. Returns null when nothing was deleted.
+ */
+export async function softDeleteComment(
+  input: SoftDeleteCommentInput,
+): Promise<SoftDeleteCommentOutcome | null> {
+  const row = await db.comment.findFirst({
+    where: {
+      id: input.commentId,
+      deletedAt: null,
+      ...(input.canModerate ? {} : { authorId: input.actorId }),
+    },
+    select: { id: true, postId: true, status: true, rootId: true },
+  });
+
+  if (row === null) return null;
+
+  // The `deletedAt: null` guard keeps a second delete from overwriting the
+  // first timestamp, and the count tells us whether this call was the one.
+  const updated = await db.comment.updateMany({
+    where: { id: row.id, deletedAt: null },
+    data: { deletedAt: new Date() },
+  });
+
+  if (updated.count === 0) return null;
+
+  return {
+    postId: row.postId,
+    previousStatus: row.status,
+    rootId: row.rootId ?? row.id,
+  };
 }

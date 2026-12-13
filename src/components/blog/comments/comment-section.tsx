@@ -4,7 +4,6 @@ import { ButtonLink } from "@/src/components/common/Button";
 import Skeleton from "@/src/components/ui/skeleton";
 import { getSession } from "@/src/lib/dal";
 import { getPostComments } from "@/src/lib/db/comments";
-import CommentForm from "./comment-form";
 import CommentList from "./comment-list";
 
 const SECTION_TITLE = "دیدگاه‌ها";
@@ -54,18 +53,18 @@ export default async function CommentSection({ postId }: CommentSectionProps) {
         {/* TODO(logic): approved comment count in the section title */}
       </div>
 
-      <div className="rounded-card bg-surface p-6 shadow-card">
-        {viewerId === null ? (
+      {/* The signed-in composer lives in the list, so a new root comment can be
+          patched into the list without re-reading the page. */}
+      {viewerId === null ? (
+        <div className="rounded-card bg-surface p-6 shadow-card">
           <div className="flex flex-col items-start gap-3">
             <p className="text-body-sm text-muted-foreground">{GUEST_MESSAGE}</p>
             <ButtonLink href="/auth" variant="outline" size="sm">
               {AUTH_LINK_LABEL}
             </ButtonLink>
           </div>
-        ) : (
-          <CommentForm postId={postId} />
-        )}
-      </div>
+        </div>
+      ) : null}
 
       <CommentList
         postId={postId}

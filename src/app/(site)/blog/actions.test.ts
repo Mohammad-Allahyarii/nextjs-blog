@@ -16,6 +16,10 @@ const {
   getClientIpMock,
   getSiteSettingsMock,
   invalidatePendingCommentsMock,
+  softDeleteCommentMock,
+  getCommentThreadMock,
+  logAuditMock,
+  revalidatePathMock,
 } = vi.hoisted(() => ({
   requirePermissionMock: vi.fn<() => Promise<{ user: { id: string } }>>(),
   requireActiveUserMock:
@@ -29,13 +33,17 @@ const {
     vi.fn<
       (input: unknown) => Promise<{ comments: unknown[]; nextCursor: null }>
     >(),
-  createCommentRowMock: vi.fn<(input: unknown) => Promise<void>>(),
+  createCommentRowMock: vi.fn<(input: unknown) => Promise<number>>(),
   checkRateLimitMock:
     vi.fn<(key: string, policy: unknown) => Promise<RateLimitResult>>(),
   getClientIpMock: vi.fn<() => Promise<string | null>>(),
   getSiteSettingsMock:
     vi.fn<() => Promise<{ requireCommentApproval: boolean }>>(),
   invalidatePendingCommentsMock: vi.fn<() => void>(),
+  softDeleteCommentMock: vi.fn<(input: unknown) => Promise<unknown>>(),
+  getCommentThreadMock: vi.fn<(input: unknown) => Promise<unknown>>(),
+  logAuditMock: vi.fn<(input: unknown) => Promise<void>>(),
+  revalidatePathMock: vi.fn<(path: string) => void>(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -52,6 +60,16 @@ vi.mock("@/src/lib/db/comments", () => ({
   getApprovedReplyParent: vi.fn(),
   getPostComments: getPostCommentsMock,
   createCommentRow: createCommentRowMock,
+  softDeleteComment: softDeleteCommentMock,
+  getCommentThread: getCommentThreadMock,
+}));
+
+vi.mock("@/src/lib/audit", () => ({
+  logAudit: logAuditMock,
+}));
+
+vi.mock("next/cache", () => ({
+  revalidatePath: revalidatePathMock,
 }));
 
 vi.mock("@/src/lib/db/settings", () => ({
@@ -72,12 +90,18 @@ vi.mock("@/src/lib/cache/invalidate", () => ({
   invalidatePendingComments: invalidatePendingCommentsMock,
 }));
 
-import { createComment, loadMoreComments } from "@/src/app/(site)/blog/actions";
+import {
+  createComment,
+  deleteComment,
+  loadMoreComments,
+} from "@/src/app/(site)/blog/actions";
 
 const USER_ID = "user_1";
 const POST_ID = 12;
 const BODY = "متن نظر";
 const IP = "203.0.113.7";
+const NEW_COMMENT_ID = 7;
+const THREAD = { id: NEW_COMMENT_ID, placeholder: false, replies: [] };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -87,10 +111,16 @@ beforeEach(() => {
   hasPermissionMock.mockResolvedValue(false);
   getPublishedPostForCommentMock.mockResolvedValue({ id: POST_ID });
   getPostCommentsMock.mockResolvedValue({ comments: [], nextCursor: null });
-  createCommentRowMock.mockResolvedValue(undefined);
+  createCommentRowMock.mockResolvedValue(NEW_COMMENT_ID);
+  getCommentThreadMock.mockResolvedValue(THREAD);
   checkRateLimitMock.mockResolvedValue({ ok: true, retryAfterMs: 0 });
   getClientIpMock.mockResolvedValue(IP);
   getSiteSettingsMock.mockResolvedValue({ requireCommentApproval: false });
+  softDeleteCommentMock.mockResolvedValue({
+    postId: POST_ID,
+    previousStatus: CommentStatus.APPROVED,
+    rootId: NEW_COMMENT_ID,
+  });
 });
 
 describe("createComment", () => {
@@ -124,7 +154,16 @@ describe("createComment", () => {
   it("writes an approved comment for a user under the limit", async () => {
     const result = await createComment({ postId: POST_ID, body: BODY });
 
-    expect(result).toEqual({ ok: true, status: CommentStatus.APPROVED });
+    expect(result).toEqual({
+      ok: true,
+      status: CommentStatus.APPROVED,
+      commentId: NEW_COMMENT_ID,
+      thread: THREAD,
+    });
+    expect(getCommentThreadMock).toHaveBeenCalledWith({
+      commentId: NEW_COMMENT_ID,
+      viewerId: USER_ID,
+    });
     expect(createCommentRowMock).toHaveBeenCalledWith({
       postId: POST_ID,
       authorId: USER_ID,
@@ -140,11 +179,107 @@ describe("createComment", () => {
 
     const result = await createComment({ postId: POST_ID, body: BODY });
 
-    expect(result).toEqual({ ok: true, status: CommentStatus.PENDING });
+    expect(result).toEqual({
+      ok: true,
+      status: CommentStatus.PENDING,
+      commentId: NEW_COMMENT_ID,
+      thread: THREAD,
+    });
     expect(createCommentRowMock).toHaveBeenCalledWith(
       expect.objectContaining({ status: CommentStatus.PENDING }),
     );
     expect(invalidatePendingCommentsMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("deleteComment", () => {
+  const COMMENT_ID = NEW_COMMENT_ID;
+
+  it("rejects a banned author before it deletes anything", async () => {
+    requireActiveUserMock.mockResolvedValue({ ok: false, error: "banned" });
+
+    await expect(deleteComment({ commentId: COMMENT_ID })).resolves.toEqual({
+      ok: false,
+      error: "banned",
+    });
+
+    expect(softDeleteCommentMock).not.toHaveBeenCalled();
+    expect(logAuditMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects an id that is not a positive integer", async () => {
+    await expect(deleteComment({ commentId: "7" })).resolves.toEqual({
+      ok: false,
+      error: "validation",
+    });
+
+    expect(softDeleteCommentMock).not.toHaveBeenCalled();
+  });
+
+  it("returns rate_limited without deleting once the limit is used up", async () => {
+    checkRateLimitMock.mockResolvedValue({ ok: false, retryAfterMs: 60_000 });
+
+    await expect(deleteComment({ commentId: COMMENT_ID })).resolves.toEqual({
+      ok: false,
+      error: "rate_limited",
+    });
+
+    expect(softDeleteCommentMock).not.toHaveBeenCalled();
+  });
+
+  it("reports not_found when the comment belongs to another author", async () => {
+    softDeleteCommentMock.mockResolvedValue(null);
+
+    await expect(deleteComment({ commentId: COMMENT_ID })).resolves.toEqual({
+      ok: false,
+      error: "not_found",
+    });
+
+    expect(logAuditMock).not.toHaveBeenCalled();
+    expect(invalidatePendingCommentsMock).not.toHaveBeenCalled();
+  });
+
+  it("soft deletes the author's own comment and records it", async () => {
+    await expect(deleteComment({ commentId: COMMENT_ID })).resolves.toEqual({
+      ok: true,
+      rootId: NEW_COMMENT_ID,
+      thread: THREAD,
+    });
+    expect(getCommentThreadMock).toHaveBeenCalledWith({
+      commentId: COMMENT_ID,
+      viewerId: USER_ID,
+    });
+
+    expect(softDeleteCommentMock).toHaveBeenCalledWith({
+      commentId: COMMENT_ID,
+      actorId: USER_ID,
+      canModerate: false,
+    });
+    expect(logAuditMock).toHaveBeenCalledWith({
+      actorId: USER_ID,
+      action: "comment:delete",
+      targetType: "comment",
+      targetId: String(COMMENT_ID),
+      meta: { postId: POST_ID, previousStatus: CommentStatus.APPROVED },
+    });
+    expect(invalidatePendingCommentsMock).toHaveBeenCalledTimes(1);
+    expect(revalidatePathMock).toHaveBeenCalledWith("/dashboard/admin/comments");
+  });
+
+  it("lets a moderator delete any comment", async () => {
+    hasPermissionMock.mockResolvedValue(true);
+
+    await expect(deleteComment({ commentId: COMMENT_ID })).resolves.toEqual({
+      ok: true,
+      rootId: NEW_COMMENT_ID,
+      thread: THREAD,
+    });
+
+    expect(softDeleteCommentMock).toHaveBeenCalledWith({
+      commentId: COMMENT_ID,
+      actorId: USER_ID,
+      canModerate: true,
+    });
   });
 });
 

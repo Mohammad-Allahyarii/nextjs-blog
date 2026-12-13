@@ -3,6 +3,10 @@ import { POST_EXCERPT_MAX_LENGTH } from "@/src/lib/constants/post-content.consta
 const ELLIPSIS = "…";
 // A cut at a word boundary is used only if it keeps at least this share of the limit.
 const MIN_WORD_BOUNDARY_RATIO = 0.6;
+const READING_WORDS_PER_MINUTE = 200;
+// A counted word has at least one letter or digit, so a token of only Markdown
+// punctuation is skipped.
+const WORD_CHARACTER = /[\p{L}\p{N}]/u;
 
 /**
  * Turns Markdown into a short plain-text excerpt.
@@ -36,4 +40,30 @@ export function buildExcerpt(
   const lastSpace = cut.lastIndexOf(" ");
   const base = lastSpace > maxLength * MIN_WORD_BOUNDARY_RATIO ? cut.slice(0, lastSpace) : cut;
   return `${base.trimEnd()}${ELLIPSIS}`;
+}
+
+/**
+ * Counts the words a reader really reads, then rounds them up to whole minutes.
+ * Images and bare URLs are not read, a link is read by its text, and code is
+ * read because the reader sees it.
+ */
+export function calculateReadingTime(markdown: string): number {
+  const readable = markdown
+    // Images come first: their syntax also matches the link pattern below.
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    // A link keeps its text and drops the target.
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    // Fence lines carry the marker and the language name; the code under them stays.
+    .replace(/^[ \t]*(?:`{3,}|~{3,})[^\n]*$/gm, " ")
+    // A tag is markup, not text.
+    .replace(/<[^>]*>/g, " ")
+    // A bare URL is not a word the reader reads.
+    .replace(/https?:\/\/\S+/g, " ");
+
+  const words = readable
+    .split(/\s+/)
+    .filter((token) => WORD_CHARACTER.test(token)).length;
+
+  // A short post still takes a minute to open and read.
+  return Math.max(1, Math.ceil(words / READING_WORDS_PER_MINUTE));
 }

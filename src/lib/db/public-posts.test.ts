@@ -53,6 +53,7 @@ const LIST_ROW = {
   publishedAt: PUBLISHED_AT,
   author: { firstName: "سارا", lastName: "احمدی" },
   category: { name: "React", slug: "react" },
+  readingTimeMinutes: 3,
 };
 
 const DETAIL_ROW = {
@@ -171,6 +172,7 @@ describe("listPublishedPosts", () => {
         authorName: "سارا احمدی",
         categoryName: "React",
         categorySlug: "react",
+        readingTimeMinutes: 3,
       },
     ]);
   });
@@ -271,6 +273,7 @@ describe("getPublishedPostBySlug", () => {
       authorName: "سارا احمدی",
       categoryName: "React",
       categorySlug: "react",
+      readingTimeMinutes: 3,
       content: "# متن مقاله",
       updatedAt: DETAIL_ROW.updatedAt,
       tags: DETAIL_ROW.tags,

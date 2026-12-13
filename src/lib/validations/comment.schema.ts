@@ -36,5 +36,12 @@ export const loadCommentsInputSchema = z.object({
   cursor: commentIdSchema.nullable().optional(),
 });
 
+// A delete carries one id and nothing else: the row itself is re-read on the
+// server, so the browser can never choose the author or the post.
+export const deleteCommentInputSchema = z.object({
+  commentId: commentIdSchema,
+});
+
 export type CreateCommentInput = z.infer<typeof createCommentInputSchema>;
 export type LoadCommentsInput = z.infer<typeof loadCommentsInputSchema>;
+export type DeleteCommentInput = z.infer<typeof deleteCommentInputSchema>;
