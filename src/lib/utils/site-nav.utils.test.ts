@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { getNavActiveState } from "@/src/lib/utils/site-nav.utils";
+import {
+  getActiveCategorySlug,
+  getNavActiveState,
+} from "@/src/lib/utils/site-nav.utils";
 
 describe("getNavActiveState", () => {
   it("marks the home link active on the home page only", () => {
@@ -27,5 +30,27 @@ describe("getNavActiveState", () => {
   it("marks no link active on an unrelated page", () => {
     expect(getNavActiveState("/auth", "/blog")).toBeNull();
     expect(getNavActiveState("/auth", "/")).toBeNull();
+  });
+});
+
+describe("getActiveCategorySlug", () => {
+  it("reads the filter of the blog list", () => {
+    expect(getActiveCategorySlug("/blog", "category=react")).toBe("react");
+  });
+
+  it("decodes a slug with reserved characters", () => {
+    expect(getActiveCategorySlug("/blog", "category=a%26b")).toBe("a&b");
+  });
+
+  it("ignores a missing, empty or unrelated query", () => {
+    expect(getActiveCategorySlug("/blog", "")).toBeNull();
+    expect(getActiveCategorySlug("/blog", "category=")).toBeNull();
+    expect(getActiveCategorySlug("/blog", "page=2")).toBeNull();
+  });
+
+  it("ignores the filter outside the blog list", () => {
+    expect(getActiveCategorySlug("/blog/my-post", "category=react")).toBeNull();
+    expect(getActiveCategorySlug("/categories", "category=react")).toBeNull();
+    expect(getActiveCategorySlug("/", "category=react")).toBeNull();
   });
 });

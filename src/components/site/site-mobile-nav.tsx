@@ -1,12 +1,16 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type RefObject } from "react";
 
 import CloseIcon from "@/src/components/icons/close-icon";
 import MenuIcon from "@/src/components/icons/menu-icon";
+import SiteMobileCategories from "@/src/components/site/site-mobile-categories";
 import SiteNavLink from "@/src/components/site/site-nav-link";
-import { SITE_NAV_ITEMS } from "@/src/lib/constants/site-nav.constants";
+import {
+  SITE_NAV_ITEMS,
+  type SiteNavCategory,
+} from "@/src/lib/constants/site-nav.constants";
 import { cn } from "@/src/lib/utils/ui.utils";
 
 const PANEL_ID = "site-mobile-nav";
@@ -51,7 +55,10 @@ function MenuButton({ isOpen, onClick, buttonRef }: MenuButtonProps) {
 }
 
 type MenuPanelProps = {
+  categories: readonly SiteNavCategory[];
   pathname: string | null;
+  search: string;
+  session: number;
   isOpen: boolean;
   onNavigate?: () => void;
   panelRef?: RefObject<HTMLDivElement | null>;
@@ -62,7 +69,10 @@ type MenuPanelProps = {
  * without a mount change that would cut the CSS transition short.
  */
 function MenuPanel({
+  categories,
   pathname,
+  search,
+  session,
   isOpen,
   onNavigate,
   panelRef,
@@ -79,28 +89,46 @@ function MenuPanel({
       )}
     >
       <nav aria-label="ناوبری موبایل" className={PANEL_NAV_CLASS}>
-        {SITE_NAV_ITEMS.map((item) => (
-          <SiteNavLink
-            key={item.href}
-            item={item}
-            pathname={pathname}
-            block
-            onNavigate={onNavigate}
-          />
-        ))}
+        {SITE_NAV_ITEMS.map((item) =>
+          item.menu === "categories" && categories.length > 0 ? (
+            // A new session remounts the list, so every open starts collapsed.
+            <SiteMobileCategories
+              key={`${item.href}-${session}`}
+              item={item}
+              categories={categories}
+              pathname={pathname}
+              search={search}
+              onNavigate={onNavigate}
+            />
+          ) : (
+            <SiteNavLink
+              key={item.href}
+              item={item}
+              pathname={pathname}
+              block
+              onNavigate={onNavigate}
+            />
+          ),
+        )}
       </nav>
     </div>
   );
 }
 
-export default function SiteMobileNav() {
+type SiteMobileNavProps = {
+  categories: readonly SiteNavCategory[];
+};
+
+export default function SiteMobileNav({ categories }: SiteMobileNavProps) {
   const pathname = usePathname();
+  const search = useSearchParams().toString();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
   // The menu remembers the page it was opened on, so a route change (a link, the
   // back button) closes it without an effect of its own.
   const [openPath, setOpenPath] = useState<string | null>(null);
+  const [session, setSession] = useState(0);
   const isOpen = openPath === pathname;
 
   useEffect(() => {
@@ -132,15 +160,24 @@ export default function SiteMobileNav() {
   }, [isOpen]);
 
   function handleToggle() {
-    setOpenPath(isOpen ? null : pathname);
+    if (isOpen) {
+      setOpenPath(null);
+      return;
+    }
+
+    setSession(session + 1);
+    setOpenPath(pathname);
   }
 
   return (
     <>
       <MenuButton isOpen={isOpen} buttonRef={buttonRef} onClick={handleToggle} />
       <MenuPanel
+        categories={categories}
         panelRef={panelRef}
         pathname={pathname}
+        search={search}
+        session={session}
         isOpen={isOpen}
         onNavigate={() => setOpenPath(null)}
       />
@@ -152,11 +189,17 @@ export default function SiteMobileNav() {
  * The prerendered stand-in: a closed menu with the same links and no active
  * state, so nothing moves when the real menu streams in.
  */
-export function SiteMobileNavFallback() {
+export function SiteMobileNavFallback({ categories }: SiteMobileNavProps) {
   return (
     <>
       <MenuButton isOpen={false} />
-      <MenuPanel pathname={null} isOpen={false} />
+      <MenuPanel
+        categories={categories}
+        pathname={null}
+        search=""
+        session={0}
+        isOpen={false}
+      />
     </>
   );
 }
