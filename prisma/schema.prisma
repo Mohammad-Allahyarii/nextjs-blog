@@ -71,6 +71,9 @@ model Post {
   slug            String     @unique
   excerpt         String?
   content         String
+  // Computed on the server from `content` on every save, so the public card and
+  // the article header never parse the body to show it.
+  readingTimeMinutes Int     @default(1)
   coverImage      String?
   // Flow: DRAFT -> PUBLISHED (approval off, or author has post:publish)
   //       DRAFT -> PENDING -> PUBLISHED | REJECTED (approval on)
