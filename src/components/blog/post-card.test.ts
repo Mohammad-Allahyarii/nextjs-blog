@@ -40,6 +40,7 @@ const POST: PublicPostListItem = {
   authorName: "سارا احمدی",
   categoryName: "React",
   categorySlug: "react",
+  readingTimeMinutes: 5,
 };
 
 function render(props: Partial<CardProps> = {}): string {

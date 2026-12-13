@@ -10,6 +10,7 @@ type ArticleHeaderProps = {
   categorySlug: string | null;
   authorName: string | null;
   publishedAt: Date;
+  readingTimeMinutes: number;
 };
 
 export default function ArticleHeader({
@@ -18,6 +19,7 @@ export default function ArticleHeader({
   categorySlug,
   authorName,
   publishedAt,
+  readingTimeMinutes,
 }: ArticleHeaderProps) {
   const categoryLink =
     categoryName !== null && categorySlug !== null ? (
@@ -39,7 +41,11 @@ export default function ArticleHeader({
         {title}
       </h1>
 
-      <ArticleMeta authorName={authorName} publishedAt={publishedAt} />
+      <ArticleMeta
+        authorName={authorName}
+        publishedAt={publishedAt}
+        readingTimeMinutes={readingTimeMinutes}
+      />
     </header>
   );
 }

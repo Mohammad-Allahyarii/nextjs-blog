@@ -25,6 +25,7 @@ const publicPostListSelect = {
   excerpt: true,
   coverImage: true,
   publishedAt: true,
+  readingTimeMinutes: true,
   author: { select: { firstName: true, lastName: true } },
   category: { select: { name: true, slug: true } },
 } satisfies Prisma.PostSelect;
@@ -71,6 +72,7 @@ function toListItem(row: PublicPostListRow): PublicPostListItem | null {
     authorName: buildAuthorName(row.author),
     categoryName: row.category?.name ?? null,
     categorySlug: row.category?.slug ?? null,
+    readingTimeMinutes: row.readingTimeMinutes,
   };
 }
 

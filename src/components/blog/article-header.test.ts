@@ -29,6 +29,7 @@ const HEADER: HeaderProps = {
   categorySlug: "react",
   authorName: "سارا احمدی",
   publishedAt: new Date("2026-02-01T00:00:00.000Z"),
+  readingTimeMinutes: 4,
 };
 
 function render(props: Partial<HeaderProps> = {}): string {

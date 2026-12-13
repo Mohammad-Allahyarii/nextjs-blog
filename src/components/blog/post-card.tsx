@@ -8,6 +8,7 @@ import {
 import type { PublicPostListItem } from "@/src/lib/types/public-post.types";
 import { buildCoverImageUrl } from "@/src/lib/utils/cloudinary.utils";
 import { formatDate } from "@/src/lib/utils/format-date";
+import { formatReadingTime } from "@/src/lib/utils/format-reading-time";
 
 type PostCardProps = {
   post: PublicPostListItem;
@@ -101,7 +102,8 @@ export default function PostCard({
               </>
             ) : null}
             <time dateTime={publishedIso}>{formatDate(publishedIso)}</time>
-            {/* TODO(logic): reading time from a stored field */}
+            <span aria-hidden="true">·</span>
+            <span>{formatReadingTime(post.readingTimeMinutes)}</span>
           </div>
         </div>
       </article>
@@ -159,7 +161,8 @@ export default function PostCard({
             </>
           ) : null}
           <time dateTime={publishedIso}>{formatDate(publishedIso)}</time>
-          {/* TODO(logic): reading time from a stored field */}
+          <span aria-hidden="true">·</span>
+          <span>{formatReadingTime(post.readingTimeMinutes)}</span>
         </div>
       </div>
     </article>

@@ -79,6 +79,7 @@ async function BlogPostContent({ params }: BlogPostPageProps) {
         categorySlug={post.categorySlug}
         authorName={post.authorName}
         publishedAt={post.publishedAt}
+        readingTimeMinutes={post.readingTimeMinutes}
       />
 
       <ArticleCover

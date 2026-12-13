@@ -8,6 +8,7 @@ export type PublicPostListItem = {
   authorName: string | null;
   categoryName: string | null;
   categorySlug: string | null;
+  readingTimeMinutes: number;
 };
 
 export type PublicPostDetail = PublicPostListItem & {

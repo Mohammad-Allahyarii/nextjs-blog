@@ -69,6 +69,7 @@ const POST: PublicPostDetail = {
   authorName: null,
   categoryName: null,
   categorySlug: null,
+  readingTimeMinutes: 1,
   content: "متن مقاله",
   updatedAt: new Date("2026-02-02T00:00:00.000Z"),
   tags: [],
