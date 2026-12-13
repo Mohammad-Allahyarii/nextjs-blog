@@ -25,6 +25,12 @@ export default async function SiteHeader() {
     <SiteHeaderScroll>
       <div className="mx-auto flex h-16 w-full max-w-canvas items-center justify-between px-gutter md:h-18">
         <div className="flex items-center">
+          {/* First in the row, so in a right-to-left page the phone toggle sits
+              at the far right, just before the blog name. */}
+          <Suspense fallback={<SiteMobileNavFallback />}>
+            <SiteMobileNav categories={categories} />
+          </Suspense>
+
           <Link
             href="/"
             className="focus-ring motion-fast rounded-control text-headline-sm text-foreground hover:text-primary"
@@ -42,9 +48,6 @@ export default async function SiteHeader() {
 
         <div className="flex items-center gap-1 md:gap-4">
           <ThemeToggle />
-          <Suspense fallback={<SiteMobileNavFallback categories={categories} />}>
-            <SiteMobileNav categories={categories} />
-          </Suspense>
           <HeaderUserMenu />
         </div>
       </div>
