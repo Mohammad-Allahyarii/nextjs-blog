@@ -7,6 +7,7 @@ import ArticleActionBar from "@/src/components/blog/article-action-bar";
 import ArticleBody from "@/src/components/blog/article-body";
 import ArticleCover from "@/src/components/blog/article-cover";
 import ArticleHeader from "@/src/components/blog/article-header";
+import ArticleTags from "@/src/components/blog/article-tags";
 import CommentSection, {
   CommentSectionSkeleton,
 } from "@/src/components/blog/comments/comment-section";
@@ -89,6 +90,8 @@ async function BlogPostContent({ params }: BlogPostPageProps) {
       />
 
       <ArticleBody source={post.content} cloudName={cloudName} />
+
+      <ArticleTags tags={post.tags} />
 
       <ArticleActionBar postId={post.id} title={post.title} />
 
