@@ -16,6 +16,7 @@ export const RATE_LIMIT_ACTIONS = {
   privileged: "admin",
   commentsPage: "comments:page",
   postLike: "post:like",
+  postSearch: "post:search",
   avatarUpdate: "avatar:update",
   avatarRemove: "avatar:remove",
 } as const;
@@ -32,6 +33,8 @@ export const RATE_LIMITS = {
   commentsPage: { limit: 60, windowMs: MINUTE_MS },
   // A like or an unlike is one request; a real reader never clicks 30 times a minute.
   postLike: { limit: 30, windowMs: MINUTE_MS },
+  // One search is one page load; a reader never loads 30 pages a minute.
+  postSearch: { limit: 30, windowMs: MINUTE_MS },
   // One avatar change every 5 seconds: a real person never needs more.
   avatarUpdate: { limit: 1, windowMs: 5 * 1000 },
   avatarRemove: { limit: 1, windowMs: 5 * 1000 },
