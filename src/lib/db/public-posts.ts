@@ -130,6 +130,162 @@ export async function listPublishedPosts(input: {
   return { items, total, page, pageCount };
 }
 
+type SearchCountRow = { total: number | bigint };
+type SearchIdRow = { id: number };
+
+/**
+ * Searches the published posts by words. Every word must appear in the title, the
+ * excerpt, a tag name, an alias key or the category name, and the comparison
+ * runs on search_normalize, so both Persian spellings match.
+ *
+ * One word scores 3 for the title, 2 for a tag, an alias or a category and 1 for
+ * the excerpt; the post sum is the score of the row. The `words` CTE keeps the
+ * statement identical whatever the number of words, and every value stays a
+ * bound parameter of the tagged template.
+ */
+export async function searchPublishedPosts(input: {
+  page: number;
+  words: readonly string[];
+}): Promise<PublicPostListResult> {
+  const words = [...input.words];
+
+  const countRows = await db.$queryRaw<SearchCountRow[]>`
+    WITH "words" AS (
+      SELECT DISTINCT search_normalize("input"."word") AS "word"
+      FROM unnest(${words}::text[]) AS "input"("word")
+      WHERE search_normalize("input"."word") <> ''
+    ),
+    "matched" AS (
+      SELECT
+        "post"."id" AS "id",
+        max("post"."publishedAt") AS "publishedAt",
+        sum(
+          CASE
+            WHEN strpos(search_normalize("post"."title"), "words"."word") > 0 THEN 3
+            WHEN strpos(search_normalize(coalesce("post"."excerpt", '')), "words"."word") > 0 THEN 1
+            ELSE 2
+          END
+        )::int AS "score",
+        count(*)::int AS "wordCount"
+      FROM "Post" AS "post"
+      CROSS JOIN "words"
+      WHERE "post"."status" = ${PostStatus.PUBLISHED}::"PostStatus"
+        AND "post"."publishedAt" IS NOT NULL
+        AND (
+          strpos(search_normalize("post"."title"), "words"."word") > 0
+          OR strpos(search_normalize(coalesce("post"."excerpt", '')), "words"."word") > 0
+          OR EXISTS (
+            SELECT 1
+            FROM "Category" AS "category"
+            WHERE "category"."id" = "post"."categoryId"
+              AND strpos(search_normalize("category"."name"), "words"."word") > 0
+          )
+          OR EXISTS (
+            SELECT 1
+            FROM "_PostToTag" AS "postTag"
+            JOIN "Tag" AS "tag" ON "tag"."id" = "postTag"."B"
+            LEFT JOIN "TagAlias" AS "alias" ON "alias"."tagId" = "tag"."id"
+            WHERE "postTag"."A" = "post"."id"
+              AND (
+                strpos(search_normalize("tag"."name"), "words"."word") > 0
+                OR (
+                  "alias"."key" IS NOT NULL
+                  AND strpos(search_normalize("alias"."key"), "words"."word") > 0
+                )
+              )
+          )
+        )
+      GROUP BY "post"."id"
+    )
+    SELECT count(*)::int AS "total"
+    FROM "matched"
+    WHERE "matched"."score" >= "matched"."wordCount"
+  `;
+
+  // The count runs first, so an out-of-range page is clamped like the list.
+  const total = Number(countRows[0]?.total ?? 0);
+  const pageCount = Math.max(1, Math.ceil(total / PUBLIC_POSTS_PAGE_SIZE));
+  const page = Math.min(Math.max(1, input.page), pageCount);
+
+  const idRows = await db.$queryRaw<SearchIdRow[]>`
+    WITH "words" AS (
+      SELECT DISTINCT search_normalize("input"."word") AS "word"
+      FROM unnest(${words}::text[]) AS "input"("word")
+      WHERE search_normalize("input"."word") <> ''
+    ),
+    "matched" AS (
+      SELECT
+        "post"."id" AS "id",
+        max("post"."publishedAt") AS "publishedAt",
+        sum(
+          CASE
+            WHEN strpos(search_normalize("post"."title"), "words"."word") > 0 THEN 3
+            WHEN strpos(search_normalize(coalesce("post"."excerpt", '')), "words"."word") > 0 THEN 1
+            ELSE 2
+          END
+        )::int AS "score",
+        count(*)::int AS "wordCount"
+      FROM "Post" AS "post"
+      CROSS JOIN "words"
+      WHERE "post"."status" = ${PostStatus.PUBLISHED}::"PostStatus"
+        AND "post"."publishedAt" IS NOT NULL
+        AND (
+          strpos(search_normalize("post"."title"), "words"."word") > 0
+          OR strpos(search_normalize(coalesce("post"."excerpt", '')), "words"."word") > 0
+          OR EXISTS (
+            SELECT 1
+            FROM "Category" AS "category"
+            WHERE "category"."id" = "post"."categoryId"
+              AND strpos(search_normalize("category"."name"), "words"."word") > 0
+          )
+          OR EXISTS (
+            SELECT 1
+            FROM "_PostToTag" AS "postTag"
+            JOIN "Tag" AS "tag" ON "tag"."id" = "postTag"."B"
+            LEFT JOIN "TagAlias" AS "alias" ON "alias"."tagId" = "tag"."id"
+            WHERE "postTag"."A" = "post"."id"
+              AND (
+                strpos(search_normalize("tag"."name"), "words"."word") > 0
+                OR (
+                  "alias"."key" IS NOT NULL
+                  AND strpos(search_normalize("alias"."key"), "words"."word") > 0
+                )
+              )
+          )
+        )
+      GROUP BY "post"."id"
+    )
+    SELECT "matched"."id" AS "id"
+    FROM "matched"
+    WHERE "matched"."score" >= "matched"."wordCount"
+    ORDER BY "matched"."score" DESC, "matched"."publishedAt" DESC, "matched"."id" DESC
+    LIMIT ${PUBLIC_POSTS_PAGE_SIZE} OFFSET ${(page - 1) * PUBLIC_POSTS_PAGE_SIZE}
+  `;
+
+  const ids = idRows.map((row) => row.id);
+
+  if (ids.length === 0) {
+    return { items: [], total, page, pageCount };
+  }
+
+  // The cards come from the same select as the plain list, then the rows are
+  // put back in the scored order the search already decided.
+  const rows = await db.post.findMany({
+    where: { ...publishedPostWhere, id: { in: ids } },
+    select: publicPostListSelect,
+  });
+
+  const rowsById = new Map(rows.map((row) => [row.id, row]));
+
+  const items = ids
+    .map((id) => rowsById.get(id))
+    .filter((row): row is PublicPostListRow => row !== undefined)
+    .map(toListItem)
+    .filter((item): item is PublicPostListItem => item !== null);
+
+  return { items, total, page, pageCount };
+}
+
 // The sitemap needs every published slug, which the paginated list never returns.
 const publicPostSitemapSelect = {
   slug: true,
