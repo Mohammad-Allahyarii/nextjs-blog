@@ -2,6 +2,9 @@ import { z } from "zod";
 
 import { POST_SLUG_MAX_LENGTH } from "@/src/lib/constants/post.constants";
 import { SLUG_PATTERN } from "@/src/lib/utils/slug";
+import { TAG_KEY_MAX_LENGTH } from "@/src/lib/utils/tag-key";
+
+const TAG_KEY_INVALID = "برچسب انتخاب‌شده معتبر نیست.";
 
 // A repeated query parameter (?page=1&page=2) resolves to its first value.
 const firstValue = (value: unknown): string | undefined => {
@@ -31,7 +34,24 @@ export const publicPostListParamsSchema = z.object({
         .catch(() => undefined),
     )
     .transform((value) => (value === undefined || value === "" ? undefined : value)),
+  tag: z
+    .preprocess(
+      firstValue,
+      z
+        .string()
+        .trim()
+        .optional()
+        .catch(() => undefined),
+    )
+    .transform((value) => (value === undefined || value === "" ? undefined : value)),
 });
+
+// A tag key is not a slug: "c#" and ".net" are keys too. Only its length is
+// limited here, so a hand-written key never reaches the tag list.
+export const publicTagKeySchema = z
+  .string({ error: TAG_KEY_INVALID })
+  .min(1, TAG_KEY_INVALID)
+  .max(TAG_KEY_MAX_LENGTH, TAG_KEY_INVALID);
 
 // Route slugs are parsed exactly as they arrive, never normalized: an uppercase
 // or non-Latin address must not resolve to an existing article.

@@ -6,6 +6,8 @@
 
 export const TAG_NAME_MIN_LENGTH = 1;
 export const TAG_NAME_MAX_LENGTH = 40;
+// A key is the lowercased name, so it can never be longer than the name.
+export const TAG_KEY_MAX_LENGTH = TAG_NAME_MAX_LENGTH;
 
 // Control characters and bidi marks can reorder or hide text, so they never
 // reach a display name. The half-space (U+200C) is not in this set.

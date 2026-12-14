@@ -13,7 +13,9 @@ import {
   listPublishedPosts,
   type PublicPostSitemapItem,
 } from "@/src/lib/db/public-posts";
+import { getPublicTags } from "@/src/lib/db/public-tags";
 import type { PublicCategory } from "@/src/lib/types/public-category.types";
+import type { PublicTag } from "@/src/lib/types/public-tag.types";
 import type {
   PublicPostDetail,
   PublicPostListResult,
@@ -24,12 +26,13 @@ import type {
 export async function getCachedPublishedPosts(
   page: number,
   categorySlug: string | null = null,
+  tagSlug: string | null = null,
 ): Promise<PublicPostListResult> {
   "use cache";
   cacheTag(PUBLIC_POSTS_CACHE_TAG);
   cacheLife("hours");
 
-  return listPublishedPosts({ page, categorySlug });
+  return listPublishedPosts({ page, categorySlug, tagSlug });
 }
 
 // One short list feeds the blog chips and the category grid, so it is cached as
@@ -40,6 +43,16 @@ export async function getCachedPublicCategories(): Promise<PublicCategory[]> {
   cacheLife("hours");
 
   return getPublicCategories();
+}
+
+// The tag filter resolves a key against this list before it reads the posts, so
+// only a known key can ever become a cache key of the posts entry.
+export async function getCachedPublicTags(): Promise<PublicTag[]> {
+  "use cache";
+  cacheTag(PUBLIC_POSTS_CACHE_TAG);
+  cacheLife("hours");
+
+  return getPublicTags();
 }
 
 export async function getCachedPublishedPost(
@@ -76,10 +89,11 @@ export async function getCachedPublishedPostSlugs(): Promise<
 export async function getPublishedPostsPage(
   page: number,
   categorySlug: string | null = null,
+  tagSlug: string | null = null,
 ): Promise<PublicPostListResult> {
   if (page > PUBLIC_POSTS_CACHE_MAX_PAGE) {
-    return listPublishedPosts({ page, categorySlug });
+    return listPublishedPosts({ page, categorySlug, tagSlug });
   }
 
-  return getCachedPublishedPosts(page, categorySlug);
+  return getCachedPublishedPosts(page, categorySlug, tagSlug);
 }

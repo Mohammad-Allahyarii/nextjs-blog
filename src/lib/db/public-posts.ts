@@ -34,7 +34,10 @@ const publicPostDetailSelect = {
   ...publicPostListSelect,
   content: true,
   updatedAt: true,
-  tags: { select: { id: true, name: true }, orderBy: { name: "asc" } },
+  tags: {
+    select: { id: true, name: true, slug: true },
+    orderBy: { name: "asc" },
+  },
 } satisfies Prisma.PostSelect;
 
 type PublicPostListRow = Prisma.PostGetPayload<{
@@ -94,13 +97,17 @@ function toDetail(row: PublicPostDetailRow): PublicPostDetail | null {
 export async function listPublishedPosts(input: {
   page: number;
   categorySlug?: string | null;
+  tagSlug?: string | null;
 }): Promise<PublicPostListResult> {
   // The count and the rows share one filter, so the page count always matches
-  // the rows the reader gets.
-  const where: Prisma.PostWhereInput =
-    input.categorySlug === undefined || input.categorySlug === null
-      ? publishedPostWhere
-      : { ...publishedPostWhere, category: { slug: input.categorySlug } };
+  // the rows the reader gets. A tag wins over a category when both arrive.
+  let where: Prisma.PostWhereInput = publishedPostWhere;
+
+  if (input.tagSlug !== undefined && input.tagSlug !== null) {
+    where = { ...publishedPostWhere, tags: { some: { slug: input.tagSlug } } };
+  } else if (input.categorySlug !== undefined && input.categorySlug !== null) {
+    where = { ...publishedPostWhere, category: { slug: input.categorySlug } };
+  }
 
   // The count runs first so an out-of-range page can be clamped before the
   // rows are read, instead of showing an empty page.

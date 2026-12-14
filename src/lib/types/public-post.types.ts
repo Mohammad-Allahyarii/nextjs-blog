@@ -14,7 +14,8 @@ export type PublicPostListItem = {
 export type PublicPostDetail = PublicPostListItem & {
   content: string;
   updatedAt: Date;
-  tags: readonly { id: number; name: string }[];
+  /** `slug` is the stored key that the tag filter links to. */
+  tags: readonly { id: number; name: string; slug: string }[];
 };
 
 // Mirrors PostListResult: `pageCount` is the real field of the existing list result.

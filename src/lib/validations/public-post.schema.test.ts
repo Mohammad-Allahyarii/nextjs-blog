@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   publicPostListParamsSchema,
   publicPostSlugSchema,
+  publicTagKeySchema,
 } from "@/src/lib/validations/public-post.schema";
 
 const VALID_SLUGS = ["a", "my-post-1"];
@@ -81,6 +82,32 @@ describe("publicPostListParamsSchema", () => {
   it("keeps the page number and the category together", () => {
     expect(
       publicPostListParamsSchema.parse({ page: "2", category: "react" }),
-    ).toEqual({ page: 2, category: "react" });
+    ).toEqual({ page: 2, category: "react", tag: undefined });
+  });
+
+  it("reads a trimmed tag key and drops an empty one", () => {
+    expect(publicPostListParamsSchema.parse({ tag: " c# " }).tag).toBe("c#");
+    expect(publicPostListParamsSchema.parse({ tag: "" }).tag).toBeUndefined();
+    expect(publicPostListParamsSchema.parse({}).tag).toBeUndefined();
+  });
+
+  it("accepts the first value of a repeated tag parameter", () => {
+    expect(
+      publicPostListParamsSchema.parse({ tag: ["c#", "css"] }).tag,
+    ).toBe("c#");
+  });
+});
+
+describe("publicTagKeySchema", () => {
+  it("accepts keys that are not slugs", () => {
+    expect(publicTagKeySchema.safeParse("c#").success).toBe(true);
+    expect(publicTagKeySchema.safeParse("c++").success).toBe(true);
+    expect(publicTagKeySchema.safeParse("ری-اکت").success).toBe(true);
+  });
+
+  it("rejects an empty or too long key", () => {
+    expect(publicTagKeySchema.safeParse("").success).toBe(false);
+    expect(publicTagKeySchema.safeParse("a".repeat(41)).success).toBe(false);
+    expect(publicTagKeySchema.safeParse(undefined).success).toBe(false);
   });
 });
