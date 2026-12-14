@@ -1,6 +1,10 @@
 import { z } from "zod";
 
 import { POST_SLUG_MAX_LENGTH } from "@/src/lib/constants/post.constants";
+import {
+  SEARCH_QUERY_MAX_LENGTH,
+  SEARCH_QUERY_MIN_LENGTH,
+} from "@/src/lib/constants/public-post.constants";
 import { SLUG_PATTERN } from "@/src/lib/utils/slug";
 import { TAG_KEY_MAX_LENGTH } from "@/src/lib/utils/tag-key";
 
@@ -14,6 +18,20 @@ const firstValue = (value: unknown): string | undefined => {
   }
 
   return typeof value === "string" ? value : undefined;
+};
+
+/**
+ * The search text of one address. The address may hold anything, so the value
+ * is trimmed and cut instead of rejected, and a query shorter than two letters
+ * is treated as no search at all.
+ */
+const toSearchQuery = (value: unknown): string | undefined => {
+  const raw = firstValue(value);
+  if (raw === undefined) return undefined;
+
+  const query = raw.trim().slice(0, SEARCH_QUERY_MAX_LENGTH).trim();
+
+  return query.length < SEARCH_QUERY_MIN_LENGTH ? undefined : query;
 };
 
 // A hand-written query string must never throw: an invalid page falls back to 1
@@ -44,6 +62,7 @@ export const publicPostListParamsSchema = z.object({
         .catch(() => undefined),
     )
     .transform((value) => (value === undefined || value === "" ? undefined : value)),
+  q: z.preprocess(toSearchQuery, z.string().optional()),
 });
 
 // A tag key is not a slug: "c#" and ".net" are keys too. Only its length is

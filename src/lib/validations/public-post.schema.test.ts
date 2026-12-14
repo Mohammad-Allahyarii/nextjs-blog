@@ -82,7 +82,7 @@ describe("publicPostListParamsSchema", () => {
   it("keeps the page number and the category together", () => {
     expect(
       publicPostListParamsSchema.parse({ page: "2", category: "react" }),
-    ).toEqual({ page: 2, category: "react", tag: undefined });
+    ).toEqual({ page: 2, category: "react", tag: undefined, q: undefined });
   });
 
   it("reads a trimmed tag key and drops an empty one", () => {
@@ -95,6 +95,39 @@ describe("publicPostListParamsSchema", () => {
     expect(
       publicPostListParamsSchema.parse({ tag: ["c#", "css"] }).tag,
     ).toBe("c#");
+  });
+});
+
+describe("search query", () => {
+  it("trims the query", () => {
+    expect(publicPostListParamsSchema.parse({ q: "  ری‌اکت  " }).q).toBe(
+      "ری‌اکت",
+    );
+  });
+
+  it("cuts the query to 60 characters", () => {
+    const long = "a".repeat(80);
+
+    expect(publicPostListParamsSchema.parse({ q: long }).q).toBe("a".repeat(60));
+  });
+
+  it("treats a query shorter than two letters as absent", () => {
+    expect(publicPostListParamsSchema.parse({ q: "a" }).q).toBeUndefined();
+    expect(publicPostListParamsSchema.parse({ q: "  a  " }).q).toBeUndefined();
+    expect(publicPostListParamsSchema.parse({ q: "" }).q).toBeUndefined();
+    expect(publicPostListParamsSchema.parse({}).q).toBeUndefined();
+  });
+
+  it("accepts the first value of a repeated query parameter", () => {
+    expect(
+      publicPostListParamsSchema.parse({ q: ["ری‌اکت", "css"] }).q,
+    ).toBe("ری‌اکت");
+  });
+
+  it("keeps the tag and the category that the page will ignore", () => {
+    expect(
+      publicPostListParamsSchema.parse({ q: "react", tag: "c#", category: "css" }),
+    ).toEqual({ page: 1, category: "css", tag: "c#", q: "react" });
   });
 });
 
