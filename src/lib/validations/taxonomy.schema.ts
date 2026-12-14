@@ -11,6 +11,11 @@ import {
 } from "@/src/lib/constants/taxonomy.constants";
 import { isImageUrlInFolder } from "@/src/lib/utils/cloudinary.utils";
 import { normalizeSlug, SLUG_PATTERN } from "@/src/lib/utils/slug";
+import {
+  isValidTagName,
+  normalizeTagName,
+  TAG_NAME_MAX_LENGTH,
+} from "@/src/lib/utils/tag-key";
 import type {
   TaxonomyFieldName,
 } from "@/src/lib/types/taxonomy.types";
@@ -109,6 +114,38 @@ export const updateCategorySchema = categoryInputSchema.extend({
 
 export const deleteTaxonomySchema = z.object({
   id: taxonomyIdSchema,
+});
+
+// A tag form has only a name: its key and its slug come from that name.
+const TAG_NAME_INVALID = "نام برچسب باید دست‌کم یک حرف یا عدد داشته باشد.";
+
+export const tagNameSchema = z
+  .string({ error: "نام را وارد کنید." })
+  .transform(normalizeTagName)
+  .pipe(
+    z
+      .string()
+      .min(1, { error: "نام را وارد کنید." })
+      .max(TAG_NAME_MAX_LENGTH, {
+        error: "نام نمی‌تواند بیشتر از ۴۰ حرف باشد.",
+      })
+      .refine(isValidTagName, { error: TAG_NAME_INVALID }),
+  );
+
+export const tagInputSchema = z.object({
+  name: tagNameSchema,
+});
+
+export const updateTagSchema = tagInputSchema.extend({
+  id: taxonomyIdSchema,
+});
+
+// A switch submits "true" or "false" from a hidden field.
+export const tagSuggestedSchema = z.object({
+  id: taxonomyIdSchema,
+  isSuggested: z
+    .enum(["true", "false"], { error: "وضعیت پیشنهاد معتبر نیست." })
+    .transform((value) => value === "true"),
 });
 
 export const mergeTagsSchema = z.object({
