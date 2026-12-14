@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import TagSuggestedFilter from "@/src/components/dashboard/taxonomy/tag-suggested-filter";
 import CreateTaxonomyButton from "@/src/components/dashboard/taxonomy/create-taxonomy-button";
 import TaxonomyList from "@/src/components/dashboard/taxonomy/taxonomy-list";
 import TaxonomyToolbar from "@/src/components/dashboard/taxonomy/taxonomy-toolbar";
@@ -14,6 +15,7 @@ import {
   createTagAction,
   deleteTagAction,
   mergeTagsAction,
+  setTagSuggestedAction,
   updateTagAction,
 } from "./actions";
 
@@ -21,12 +23,14 @@ type TagsPageProps = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
-// Pagination must carry the search term; `page` only appears when it matters.
+// Pagination must carry the search term and the suggested filter; `page` only
+// appears when it matters.
 function buildHref(params: TaxonomyListParams) {
   return (page: number) => {
     const search = new URLSearchParams();
 
     if (params.q) search.set("q", params.q);
+    if (params.suggested !== "all") search.set("suggested", params.suggested);
     if (page > 1) search.set("page", String(page));
 
     const query = search.toString();
@@ -39,7 +43,7 @@ const TagsPage = ({ searchParams }: TagsPageProps) => {
     <div className="flex flex-col gap-section-dashboard px-gutter py-section-dashboard">
       <PageHeader
         title="برچسب‌ها"
-        description="برچسب‌های مقاله‌ها را مدیریت کنید و برچسب‌های تکراری را ادغام کنید."
+        description="برچسب‌های مقاله‌ها را مدیریت کنید، پیشنهادها را تعیین کنید و برچسب‌های تکراری را ادغام کنید."
       />
       <Suspense fallback={null}>
         <TagsContent searchParams={searchParams} />
@@ -58,7 +62,11 @@ async function TagsContent({ searchParams }: TagsPageProps) {
   const params = taxonomyListParamsSchema.parse(await searchParams);
 
   const [result, mergeOptions] = await Promise.all([
-    listTags(params),
+    listTags({
+      q: params.q,
+      page: params.page,
+      suggested: params.suggested,
+    }),
     listTagMergeOptions(),
   ]);
 
@@ -68,6 +76,9 @@ async function TagsContent({ searchParams }: TagsPageProps) {
         action="/dashboard/admin/tags"
         searchLabel="جستجوی برچسب"
         defaultQuery={params.q}
+        preservedParams={{
+          suggested: params.suggested === "all" ? undefined : params.suggested,
+        }}
         createSlot={
           <CreateTaxonomyButton
             label="افزودن برچسب"
@@ -77,6 +88,7 @@ async function TagsContent({ searchParams }: TagsPageProps) {
           />
         }
       />
+      <TagSuggestedFilter current={params.suggested} query={params.q} />
       <TaxonomyList
         kind="tag"
         items={result.items}
@@ -85,6 +97,7 @@ async function TagsContent({ searchParams }: TagsPageProps) {
         deleteAction={deleteTagAction}
         mergeAction={mergeTagsAction}
         mergeOptions={mergeOptions}
+        suggestedAction={setTagSuggestedAction}
       />
       <Pagination
         page={result.page}

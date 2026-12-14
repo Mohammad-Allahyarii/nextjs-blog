@@ -111,6 +111,8 @@ export async function createTagAction(
   });
 
   revalidatePath(TAXONOMY_PATH);
+  // The public tag list and the post filter read the new tag from the cache.
+  invalidatePublicPosts();
   return { status: "success", message: "برچسب ساخته شد." };
 }
 
@@ -391,5 +393,7 @@ export async function setTagSuggestedAction(
   });
 
   revalidatePath(TAXONOMY_PATH);
+  // The post editor reads the suggestions from the cached tag list.
+  invalidatePublicPosts();
   return { status: "success", message: "وضعیت پیشنهاد برچسب ذخیره شد." };
 }

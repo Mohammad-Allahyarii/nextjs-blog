@@ -28,12 +28,30 @@ const kindLabels: Record<TaxonomyKind, string> = {
 
 type DeleteDialogProps = {
   item: TaxonomyItem;
+  kind: TaxonomyKind;
   label: string;
   action: TaxonomyAction;
   onClose: () => void;
 };
 
-function DeleteDialog({ item, label, action, onClose }: DeleteDialogProps) {
+// A tag can be removed while posts use it, so the dialog says what those posts
+// lose before the admin confirms.
+function deleteDescription(item: TaxonomyItem, kind: TaxonomyKind): string {
+  const lostTag =
+    kind === "tag" && item.postCount > 0
+      ? ` و ${item.postCount.toLocaleString("fa-IR")} مقاله این برچسب را از دست می‌دهند`
+      : "";
+
+  return `«${item.name}» حذف می‌شود${lostTag}. این کار قابل بازگشت نیست.`;
+}
+
+function DeleteDialog({
+  item,
+  kind,
+  label,
+  action,
+  onClose,
+}: DeleteDialogProps) {
   const { toast } = useToast();
 
   const [state, formAction, pending] = useActionState(
@@ -59,7 +77,7 @@ function DeleteDialog({ item, label, action, onClose }: DeleteDialogProps) {
       open
       onClose={onClose}
       title={`حذف ${label}`}
-      description={`«${item.name}» حذف می‌شود. این کار قابل بازگشت نیست.`}
+      description={deleteDescription(item, kind)}
       confirmLabel="حذف"
       variant="danger"
       action={formAction}
@@ -145,6 +163,7 @@ export default function TaxonomyRowActions({
       {activeDialog === "delete" ? (
         <DeleteDialog
           item={item}
+          kind={kind}
           label={label}
           action={deleteAction}
           onClose={() => setActiveDialog(null)}

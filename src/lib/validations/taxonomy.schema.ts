@@ -166,6 +166,9 @@ const firstValue = (value: unknown): string | undefined => {
 const emptyToUndefined = (value: string | undefined): string | undefined =>
   value ? value : undefined;
 
+// The tag list filters by the suggested flag; an unknown value shows every tag.
+const SUGGESTED_FILTERS = ["all", "yes", "no"] as const;
+
 export const taxonomyListParamsSchema = z.object({
   q: z
     .preprocess(
@@ -176,6 +179,10 @@ export const taxonomyListParamsSchema = z.object({
   page: z.preprocess(
     firstValue,
     z.coerce.number().int().min(1).max(10000).catch(1),
+  ),
+  suggested: z.preprocess(
+    firstValue,
+    z.enum(SUGGESTED_FILTERS).catch("all"),
   ),
 });
 

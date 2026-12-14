@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { categoryInputSchema } from "@/src/lib/validations/taxonomy.schema";
+import {
+  categoryInputSchema,
+  taxonomyListParamsSchema,
+} from "@/src/lib/validations/taxonomy.schema";
 
 const CATEGORY_COVER =
   "https://res.cloudinary.com/demo/image/upload/v1700000000/blog/categories/cover.jpg";
@@ -88,5 +91,32 @@ describe("categoryInputSchema", () => {
     expect(
       categoryInputSchema.parse(input({ showInFilter: "on" })).showInFilter,
     ).toBe(true);
+  });
+});
+
+describe("taxonomyListParamsSchema", () => {
+  it("shows every tag when the filter is missing", () => {
+    expect(taxonomyListParamsSchema.parse({}).suggested).toBe("all");
+  });
+
+  it("reads both suggested states", () => {
+    expect(taxonomyListParamsSchema.parse({ suggested: "yes" }).suggested).toBe(
+      "yes",
+    );
+    expect(taxonomyListParamsSchema.parse({ suggested: "no" }).suggested).toBe(
+      "no",
+    );
+  });
+
+  it("falls back to every tag for an unknown value", () => {
+    expect(
+      taxonomyListParamsSchema.parse({ suggested: "maybe" }).suggested,
+    ).toBe("all");
+  });
+
+  it("keeps the search and the suggested filter together", () => {
+    expect(
+      taxonomyListParamsSchema.parse({ q: "ری", suggested: "no", page: "2" }),
+    ).toEqual({ q: "ری", page: 2, suggested: "no" });
   });
 });

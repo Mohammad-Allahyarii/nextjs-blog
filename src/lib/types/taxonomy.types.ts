@@ -10,6 +10,8 @@ export type TaxonomyItem = {
   showInFilter: boolean;
   coverImage: string | null;
   description: string | null;
+  /** Tags only: whether the post editor offers this tag. */
+  isSuggested: boolean;
 };
 
 export type TaxonomyOption = {

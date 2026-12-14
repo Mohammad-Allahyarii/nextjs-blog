@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import FilterForm from "@/src/components/ui/filter-form";
+import FilterForm, {
+  type PreservedParams,
+} from "@/src/components/ui/filter-form";
 import SearchBox from "@/src/components/ui/search-box";
 import { cn } from "@/src/lib/utils/ui.utils";
 
@@ -9,6 +11,8 @@ type TaxonomyToolbarProps = {
   searchLabel: string;
   createSlot: ReactNode;
   defaultQuery?: string;
+  /** Other list filters that must survive a new search. */
+  preservedParams?: PreservedParams;
   className?: string;
 };
 
@@ -17,6 +21,7 @@ export default function TaxonomyToolbar({
   searchLabel,
   createSlot,
   defaultQuery,
+  preservedParams,
   className,
 }: TaxonomyToolbarProps) {
   const query = defaultQuery ?? "";
@@ -30,7 +35,8 @@ export default function TaxonomyToolbar({
     >
       <FilterForm
         action={action}
-        stateKey={JSON.stringify([query])}
+        stateKey={JSON.stringify([query, preservedParams ?? {}])}
+        preservedParams={preservedParams}
         className="w-full md:max-w-sm"
       >
         <SearchBox

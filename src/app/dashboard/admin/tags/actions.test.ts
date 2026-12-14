@@ -124,6 +124,7 @@ function tagItem(overrides: Partial<TaxonomyItem> = {}): TaxonomyItem {
     showInFilter: false,
     coverImage: null,
     description: null,
+    isSuggested: false,
     ...overrides,
   };
 }
