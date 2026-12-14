@@ -4,6 +4,7 @@ import {
   getCachedPublishedPost,
   getCachedPublishedPosts,
   getCachedPublicCategories,
+  getCachedPublicTags,
   getPublishedPostsPage,
 } from "@/src/lib/cache/public-posts.cache";
 import {
@@ -11,6 +12,7 @@ import {
   PUBLIC_POSTS_CACHE_TAG,
 } from "@/src/lib/constants/cache-tags.constants";
 import type { PublicCategory } from "@/src/lib/types/public-category.types";
+import type { PublicTag } from "@/src/lib/types/public-tag.types";
 import type {
   PublicPostDetail,
   PublicPostListResult,
@@ -22,16 +24,22 @@ const {
   listPublishedPostsMock,
   getPublishedPostBySlugMock,
   getPublicCategoriesMock,
+  getPublicTagsMock,
 } = vi.hoisted(() => ({
   cacheTagMock: vi.fn<(tag: string) => void>(),
   cacheLifeMock: vi.fn<(profile: string) => void>(),
   listPublishedPostsMock:
     vi.fn<
-      (input: { page: number; categorySlug?: string | null }) => Promise<PublicPostListResult>
+      (input: {
+        page: number;
+        categorySlug?: string | null;
+        tagSlug?: string | null;
+      }) => Promise<PublicPostListResult>
     >(),
   getPublishedPostBySlugMock:
     vi.fn<(slug: string) => Promise<PublicPostDetail | null>>(),
   getPublicCategoriesMock: vi.fn<() => Promise<PublicCategory[]>>(),
+  getPublicTagsMock: vi.fn<() => Promise<PublicTag[]>>(),
 }));
 
 vi.mock("next/cache", () => ({
@@ -46,6 +54,10 @@ vi.mock("@/src/lib/db/public-posts", () => ({
 
 vi.mock("@/src/lib/db/public-categories", () => ({
   getPublicCategories: getPublicCategoriesMock,
+}));
+
+vi.mock("@/src/lib/db/public-tags", () => ({
+  getPublicTags: getPublicTagsMock,
 }));
 
 // The marker package throws outside the react-server condition, which the test
@@ -75,6 +87,10 @@ const POST: PublicPostDetail = {
   tags: [],
 };
 
+const TAGS: PublicTag[] = [
+  { id: 3, name: "ری‌اکت", slug: "ری-اکت", aliasKeys: ["react"] },
+];
+
 const CATEGORIES: PublicCategory[] = [
   {
     id: 1,
@@ -93,6 +109,7 @@ beforeEach(() => {
   listPublishedPostsMock.mockResolvedValue(PAGE_RESULT);
   getPublishedPostBySlugMock.mockResolvedValue(POST);
   getPublicCategoriesMock.mockResolvedValue(CATEGORIES);
+  getPublicTagsMock.mockResolvedValue(TAGS);
 });
 
 describe("getCachedPublishedPosts", () => {
@@ -102,6 +119,7 @@ describe("getCachedPublishedPosts", () => {
     expect(listPublishedPostsMock).toHaveBeenCalledWith({
       page: 2,
       categorySlug: null,
+      tagSlug: null,
     });
     expect(cacheTagMock).toHaveBeenCalledWith(PUBLIC_POSTS_CACHE_TAG);
     expect(cacheLifeMock).toHaveBeenCalledWith("hours");
@@ -113,7 +131,28 @@ describe("getCachedPublishedPosts", () => {
     expect(listPublishedPostsMock).toHaveBeenCalledWith({
       page: 1,
       categorySlug: "react",
+      tagSlug: null,
     });
+  });
+
+  it("passes the tag key to the query", async () => {
+    await getCachedPublishedPosts(1, null, "ری-اکت");
+
+    expect(listPublishedPostsMock).toHaveBeenCalledWith({
+      page: 1,
+      categorySlug: null,
+      tagSlug: "ری-اکت",
+    });
+  });
+});
+
+describe("getCachedPublicTags", () => {
+  it("reads the tags and the aliases under the public cache tag", async () => {
+    await expect(getCachedPublicTags()).resolves.toBe(TAGS);
+
+    expect(getPublicTagsMock).toHaveBeenCalledTimes(1);
+    expect(cacheTagMock).toHaveBeenCalledWith(PUBLIC_POSTS_CACHE_TAG);
+    expect(cacheLifeMock).toHaveBeenCalledWith("hours");
   });
 });
 
@@ -155,6 +194,7 @@ describe("getPublishedPostsPage", () => {
     expect(listPublishedPostsMock).toHaveBeenCalledWith({
       page: 1,
       categorySlug: null,
+      tagSlug: null,
     });
     expect(cacheTagMock).toHaveBeenCalledWith(PUBLIC_POSTS_CACHE_TAG);
     expect(cacheLifeMock).toHaveBeenCalledWith("hours");
@@ -166,6 +206,7 @@ describe("getPublishedPostsPage", () => {
     expect(listPublishedPostsMock).toHaveBeenCalledWith({
       page: PUBLIC_POSTS_CACHE_MAX_PAGE,
       categorySlug: null,
+      tagSlug: null,
     });
     expect(cacheTagMock).toHaveBeenCalledWith(PUBLIC_POSTS_CACHE_TAG);
   });
@@ -178,6 +219,7 @@ describe("getPublishedPostsPage", () => {
     expect(listPublishedPostsMock).toHaveBeenCalledWith({
       page,
       categorySlug: null,
+      tagSlug: null,
     });
     expect(cacheTagMock).not.toHaveBeenCalled();
     expect(cacheLifeMock).not.toHaveBeenCalled();
@@ -191,6 +233,7 @@ describe("getPublishedPostsPage", () => {
     expect(listPublishedPostsMock).toHaveBeenCalledWith({
       page,
       categorySlug: "react",
+      tagSlug: null,
     });
     expect(cacheTagMock).not.toHaveBeenCalled();
     expect(cacheLifeMock).not.toHaveBeenCalled();

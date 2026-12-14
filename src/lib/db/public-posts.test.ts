@@ -61,8 +61,8 @@ const DETAIL_ROW = {
   content: "# متن مقاله",
   updatedAt: new Date("2026-02-02T00:00:00.000Z"),
   tags: [
-    { id: 2, name: "Next.js" },
-    { id: 5, name: "CSS" },
+    { id: 2, name: "Next.js", slug: "next-js" },
+    { id: 5, name: "CSS", slug: "css" },
   ],
 };
 
@@ -218,6 +218,30 @@ describe("listPublishedPosts", () => {
     );
   });
 
+  it("filters the rows and the count by one tag", async () => {
+    postCountMock.mockResolvedValue(0);
+    postFindManyMock.mockResolvedValue([]);
+
+    await listPublishedPosts({ page: 1, tagSlug: "next-js" });
+
+    const filtered = { ...VISIBILITY, tags: { some: { slug: "next-js" } } };
+
+    expect(postCountMock.mock.calls[0]?.[0]?.where).toEqual(filtered);
+    expect(postFindManyMock.mock.calls[0]?.[0]?.where).toEqual(filtered);
+  });
+
+  it("lets the tag win over a category in the same address", async () => {
+    postCountMock.mockResolvedValue(0);
+    postFindManyMock.mockResolvedValue([]);
+
+    await listPublishedPosts({ page: 1, categorySlug: "react", tagSlug: "css" });
+
+    expect(postCountMock.mock.calls[0]?.[0]?.where).toEqual({
+      ...VISIBILITY,
+      tags: { some: { slug: "css" } },
+    });
+  });
+
   it("filters the rows and the count by one category", async () => {
     postCountMock.mockResolvedValue(0);
     postFindManyMock.mockResolvedValue([]);
@@ -280,14 +304,17 @@ describe("getPublishedPostBySlug", () => {
     });
   });
 
-  it("orders the tags by name", async () => {
+  it("orders the tags by name and selects their keys", async () => {
     postFindFirstMock.mockResolvedValue(DETAIL_ROW);
 
     await getPublishedPostBySlug("my-post");
 
     expect(postFindFirstMock.mock.calls[0]?.[0]?.select).toHaveProperty(
       "tags",
-      { select: { id: true, name: true }, orderBy: { name: "asc" } },
+      {
+        select: { id: true, name: true, slug: true },
+        orderBy: { name: "asc" },
+      },
     );
   });
 

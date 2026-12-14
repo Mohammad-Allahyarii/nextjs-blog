@@ -7,7 +7,7 @@ export type PostFieldName =
   | "content"
   | "coverImage"
   | "categoryId"
-  | "tagIds";
+  | "tagNames";
 
 export type PostFieldErrors = Partial<Record<PostFieldName, string>>;
 
@@ -48,11 +48,13 @@ export type PostEditorData = {
   coverImage: string | null;
   status: PostStatus;
   categoryId: number | null;
-  tagIds: number[];
+  /** Display names of the tags of this post, suggested or not. */
+  tags: string[];
   publishedAt: Date | null;
   rejectionReason: string | null;
 };
 
 export type PostOption = { id: number; name: string };
 
+// Only suggested tags are offered; the editor also shows the ones already on the post.
 export type PostFormOptions = { categories: PostOption[]; tags: PostOption[] };

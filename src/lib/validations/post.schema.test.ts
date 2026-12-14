@@ -19,7 +19,7 @@ import {
   postIntentSchema,
   postListParamsSchema,
   postSlugSchema,
-  postTagIdsSchema,
+  postTagNamesSchema,
   postTitleSchema,
 } from "@/src/lib/validations/post.schema";
 
@@ -33,7 +33,7 @@ const SLUG_PATTERN_MESSAGE =
 const EXCERPT_MAX = "خلاصه‌ی مقاله نباید بیشتر از ۳۰۰ نویسه باشد.";
 const CATEGORY_INVALID = "دسته‌بندی انتخاب‌شده معتبر نیست.";
 const TAGS_INVALID = "برچسب‌های انتخاب‌شده معتبر نیستند.";
-const TAGS_MAX = "حداکثر ۱۰ برچسب می‌توانید انتخاب کنید.";
+const TAGS_MAX = "حداکثر ۸ برچسب می‌توانید انتخاب کنید.";
 const INTENT_INVALID = "عملیات درخواستی معتبر نیست.";
 const COVER_INVALID = "تصویر شاخص معتبر نیست. لطفاً دوباره آپلود کنید.";
 const COVER_URL =
@@ -57,7 +57,7 @@ describe("post constants", () => {
     expect(POST_TITLE_MAX_LENGTH).toBe(120);
     expect(POST_SLUG_MAX_LENGTH).toBe(80);
     expect(POST_EXCERPT_INPUT_MAX_LENGTH).toBe(300);
-    expect(POST_MAX_TAGS).toBe(10);
+    expect(POST_MAX_TAGS).toBe(8);
   });
 });
 
@@ -179,25 +179,39 @@ describe("postCategoryIdSchema", () => {
   });
 });
 
-describe("postTagIdsSchema", () => {
-  it("parses numeric strings and removes duplicates", () => {
-    expect(postTagIdsSchema.parse(["1", "2", "2"])).toEqual([1, 2]);
+describe("postTagNamesSchema", () => {
+  it("normalizes the names and keeps one per key", () => {
+    expect(
+      postTagNamesSchema.parse(["  React ", "react", "Next.js"]),
+    ).toEqual([
+      { key: "react", name: "React" },
+      { key: "next.js", name: "Next.js" },
+    ]);
+  });
+
+  it("uses the Persian letters and the Latin digits of the key", () => {
+    expect(postTagNamesSchema.parse(["كوكو ۲"])).toEqual([
+      { key: "کوکو-2", name: "کوکو ۲" },
+    ]);
   });
 
   it("accepts an empty selection", () => {
-    expect(postTagIdsSchema.parse([])).toEqual([]);
+    expect(postTagNamesSchema.parse([])).toEqual([]);
   });
 
   it("rejects more than the maximum number of tags", () => {
-    const ids = Array.from({ length: POST_MAX_TAGS + 1 }, (_, index) =>
-      String(index + 1),
+    const names = Array.from(
+      { length: POST_MAX_TAGS + 1 },
+      (_, index) => `برچسب ${index + 1}`,
     );
 
-    expect(failureMessage(postTagIdsSchema.safeParse(ids))).toBe(TAGS_MAX);
+    expect(failureMessage(postTagNamesSchema.safeParse(names))).toBe(TAGS_MAX);
   });
 
-  it("rejects an id that is not a number", () => {
-    expect(failureMessage(postTagIdsSchema.safeParse(["x"]))).toBe(TAGS_INVALID);
+  it("rejects a name without a letter or a digit", () => {
+    expect(failureMessage(postTagNamesSchema.safeParse(["!!!"]))).toBe(
+      TAGS_INVALID,
+    );
   });
 });
 
@@ -237,7 +251,7 @@ describe("postInputSchema", () => {
     excerpt: "خلاصه‌ی مقاله",
     content: "متن مقاله",
     categoryId: "5",
-    tagIds: ["1", "2"],
+    tagNames: ["React", "Next.js"],
     intent: "submit",
   };
 
@@ -251,7 +265,10 @@ describe("postInputSchema", () => {
       content: "متن مقاله",
       coverImage: COVER_URL,
       categoryId: 5,
-      tagIds: [1, 2],
+      tagNames: [
+        { key: "react", name: "React" },
+        { key: "next.js", name: "Next.js" },
+      ],
       intent: "submit",
     });
   });
@@ -263,7 +280,10 @@ describe("postInputSchema", () => {
       excerpt: "خلاصه‌ی مقاله",
       content: "متن مقاله",
       categoryId: 5,
-      tagIds: [1, 2],
+      tagNames: [
+        { key: "react", name: "React" },
+        { key: "next.js", name: "Next.js" },
+      ],
       intent: "submit",
     });
   });
@@ -275,7 +295,7 @@ describe("postInputSchema", () => {
       excerpt: "a".repeat(POST_EXCERPT_INPUT_MAX_LENGTH + 1),
       content: "",
       categoryId: "abc",
-      tagIds: ["x"],
+      tagNames: ["!!!"],
       intent: "publish",
     });
 
@@ -294,7 +314,7 @@ describe("postInputSchema", () => {
         "excerpt",
         "content",
         "categoryId",
-        "tagIds",
+        "tagNames",
         "intent",
       ]),
     );

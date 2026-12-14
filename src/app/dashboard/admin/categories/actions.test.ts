@@ -132,6 +132,7 @@ const CATEGORY: TaxonomyItem = {
   name: "فناوری",
   slug: "tech",
   postCount: 0,
+  isSuggested: false,
   showInFilter: true,
   coverImage: null,
   description: null,

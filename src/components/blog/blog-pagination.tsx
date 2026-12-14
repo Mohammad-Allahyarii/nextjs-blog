@@ -5,14 +5,25 @@ type BlogPaginationProps = {
   page: number;
   pageCount: number;
   categorySlug?: string | null;
+  tagSlug?: string | null;
 };
 
 // A parameter only appears when it changes the list, so page 1 of the whole list
-// keeps the clean address.
-function getPageHref(page: number, categorySlug: string): string {
+// keeps the clean address. A tag filter is carried on its own, without the
+// category the page ignored.
+function getPageHref(
+  page: number,
+  categorySlug: string | null,
+  tagSlug: string | null,
+): string {
   const params = new URLSearchParams();
 
-  if (categorySlug !== "") params.set("category", categorySlug);
+  if (tagSlug !== null) {
+    params.set("tag", tagSlug);
+  } else if (categorySlug !== null) {
+    params.set("category", categorySlug);
+  }
+
   if (page > 1) params.set("page", String(page));
 
   const query = params.toString();
@@ -24,8 +35,8 @@ export default function BlogPagination({
   page,
   pageCount,
   categorySlug = null,
+  tagSlug = null,
 }: BlogPaginationProps) {
-  const slug = categorySlug ?? "";
 
   // The shared pagination already handles links, aria-current, disabled states
   // and the ellipsis, so it only needs the URLs of this route.
@@ -33,7 +44,7 @@ export default function BlogPagination({
     <Pagination
       page={page}
       pageCount={pageCount}
-      getHref={(target) => getPageHref(target, slug)}
+      getHref={(target) => getPageHref(target, categorySlug, tagSlug)}
       className="pt-4"
     />
   );

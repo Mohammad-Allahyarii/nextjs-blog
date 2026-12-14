@@ -61,4 +61,21 @@ describe("BlogPagination", () => {
 
     expect(html).toContain("category=a%26page%3D9");
   });
+
+  it("keeps the tag on every page link", () => {
+    const html = render({ page: 2, tagSlug: "ری-اکت" });
+
+    expect(html).toContain("?tag=%D8%B1%DB%8C-%D8%A7%DA%A9%D8%AA&amp;page=2");
+  });
+
+  it("drops the category when a tag is set", () => {
+    const html = render({ page: 2, categorySlug: "react", tagSlug: "css" });
+
+    expect(html).toContain("?tag=css&amp;page=2");
+    expect(html).not.toContain("category=");
+  });
+
+  it("encodes a tag key with symbols", () => {
+    expect(render({ tagSlug: "c#" })).toContain("tag=c%23");
+  });
 });

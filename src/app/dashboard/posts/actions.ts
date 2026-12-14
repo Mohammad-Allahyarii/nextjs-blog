@@ -20,11 +20,11 @@ import {
 import { db } from "@/src/lib/db";
 import { getPrismaErrorCode } from "@/src/lib/db/errors";
 import {
-  allTagsExist,
   categoryExists,
   getOwnPostForEdit,
 } from "@/src/lib/db/posts";
 import { getSiteSettings } from "@/src/lib/db/settings";
+import { resolveTagIds } from "@/src/lib/db/tags";
 import {
   buildStatusFields,
   canAuthorEdit,
@@ -90,24 +90,12 @@ async function getPublishContext(
   return { canPublish, requireApproval: settings.requirePostApproval };
 }
 
-/** Checks the chosen relations against the database; one message per invalid field. */
-async function validateRelations({
-  categoryId,
-  tagIds,
-}: {
-  categoryId: number | null;
-  tagIds: readonly number[];
-}): Promise<PostFieldErrors> {
-  const [categoryIsValid, tagsAreValid] = await Promise.all([
-    categoryId === null ? true : categoryExists(categoryId),
-    tagIds.length === 0 ? true : allTagsExist(tagIds),
-  ]);
+/** Checks the chosen category; a tag is not checked, a missing one is created. */
+async function validateCategory(categoryId: number | null): Promise<PostFieldErrors> {
+  if (categoryId === null) return {};
 
-  const fieldErrors: PostFieldErrors = {};
-  if (!categoryIsValid) fieldErrors.categoryId = POST_MESSAGES.categoryInvalid;
-  if (!tagsAreValid) fieldErrors.tagIds = POST_MESSAGES.tagsInvalid;
-
-  return fieldErrors;
+  const isValid = await categoryExists(categoryId);
+  return isValid ? {} : { categoryId: POST_MESSAGES.categoryInvalid };
 }
 
 /** Checks that a provided cover image is one of our own uploads; a missing value means no cover. */
@@ -169,7 +157,7 @@ export async function createPostAction(
 
   const fieldErrors = {
     ...validateCoverImage(input.coverImage),
-    ...(await validateRelations(input)),
+    ...(await validateCategory(input.categoryId)),
   };
   if (Object.keys(fieldErrors).length > 0) {
     return errorState(POST_MESSAGES.invalidInput, fieldErrors);
@@ -211,7 +199,6 @@ export async function createPostAction(
       coverImage: input.coverImage ?? null,
       categoryId: input.categoryId,
       authorId: userId,
-      tags: { connect: input.tagIds.map((id) => ({ id })) },
       ...statusFields,
     };
 
@@ -221,9 +208,19 @@ export async function createPostAction(
 
     for (let attempt = 1; ; attempt += 1) {
       try {
-        const created = await db.post.create({
-          data: { ...fields, slug },
-          select: { id: true },
+        // The tags and the post are written together: a missing tag is created
+        // first, so two users who type the same new tag never make two rows.
+        const created = await db.$transaction(async (tx) => {
+          const tagIds = await resolveTagIds(input.tagNames, tx);
+
+          return tx.post.create({
+            data: {
+              ...fields,
+              tags: { connect: tagIds.map((id) => ({ id })) },
+              slug,
+            },
+            select: { id: true },
+          });
         });
 
         await logAudit({
@@ -311,7 +308,7 @@ export async function updatePostAction(
 
     const fieldErrors = {
       ...validateCoverImage(input.coverImage),
-      ...(await validateRelations(input)),
+      ...(await validateCategory(input.categoryId)),
     };
     if (Object.keys(fieldErrors).length > 0) {
       return errorState(POST_MESSAGES.invalidInput, fieldErrors);
@@ -351,19 +348,23 @@ export async function updatePostAction(
 
     // The current status is part of the where on purpose: if the status changed
     // in the meantime, nothing is updated and the author is asked to reload.
-    await db.post.update({
-      where: { id: input.id, authorId: userId, status: current.status },
-      data: {
-        title: input.title,
-        content: input.content,
-        readingTimeMinutes: calculateReadingTime(input.content),
-        excerpt,
-        coverImage: input.coverImage ?? null,
-        categoryId: input.categoryId,
-        tags: { set: input.tagIds.map((id) => ({ id })) },
-        ...(slugChanged ? { slug: input.slug } : {}),
-        ...statusFields,
-      },
+    await db.$transaction(async (tx) => {
+      const tagIds = await resolveTagIds(input.tagNames, tx);
+
+      await tx.post.update({
+        where: { id: input.id, authorId: userId, status: current.status },
+        data: {
+          title: input.title,
+          content: input.content,
+          readingTimeMinutes: calculateReadingTime(input.content),
+          excerpt,
+          coverImage: input.coverImage ?? null,
+          categoryId: input.categoryId,
+          tags: { set: tagIds.map((id) => ({ id })) },
+          ...(slugChanged ? { slug: input.slug } : {}),
+          ...statusFields,
+        },
+      });
     });
 
     // Only after the row is saved, so an asset the save kept is never deleted.

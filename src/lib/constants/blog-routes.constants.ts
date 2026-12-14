@@ -9,3 +9,8 @@ export function getBlogPostPath(slug: string): string {
 export function getBlogCategoryPath(slug: string): string {
   return `${BLOG_PATH}?category=${encodeURIComponent(slug)}`;
 }
+
+// A tag key may hold "#" or "+", so it is encoded like a category slug.
+export function getBlogTagPath(key: string): string {
+  return `${BLOG_PATH}?tag=${encodeURIComponent(key)}`;
+}

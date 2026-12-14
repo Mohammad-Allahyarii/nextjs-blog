@@ -52,7 +52,7 @@ const BASE_POST: PostEditorData = {
   coverImage: null,
   status: PostStatus.DRAFT,
   categoryId: 3,
-  tagIds: [7],
+  tags: ["برچسب نمونه"],
   publishedAt: null,
   rejectionReason: null,
 };
@@ -226,11 +226,11 @@ describe("PostForm edit mode", () => {
     expect(html).toContain("اگر خالی بماند، آدرس تغییر نمی‌کند.");
   });
 
-  it("submits the selected tags through hidden tagIds inputs", () => {
+  it("submits the selected tags through hidden tagNames inputs", () => {
     const html = renderEdit(post({ status: PostStatus.DRAFT }));
 
-    expect(html).toContain('name="tagIds"');
-    expect(html).toContain('value="7"');
+    expect(html).toContain('name="tagNames"');
+    expect(html).toContain('value="برچسب نمونه"');
     expect(html).toContain("حذف برچسب برچسب نمونه");
   });
 

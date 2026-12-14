@@ -1,3 +1,4 @@
+import TagSuggestedToggle from "@/src/components/dashboard/taxonomy/tag-suggested-toggle";
 import TaxonomyRowActions from "@/src/components/dashboard/taxonomy/taxonomy-row-actions";
 import BookmarkIcon from "@/src/components/icons/bookmark-icon";
 import EditNoteIcon from "@/src/components/icons/edit-note-icon";
@@ -38,6 +39,8 @@ type TaxonomyListProps = {
   deleteAction: TaxonomyAction;
   mergeAction?: TaxonomyAction;
   mergeOptions?: TaxonomyOption[];
+  /** Tags only: the action that switches the suggestion flag of a row. */
+  suggestedAction?: TaxonomyAction;
   cloudName?: string;
   className?: string;
 };
@@ -50,10 +53,12 @@ export default function TaxonomyList({
   deleteAction,
   mergeAction,
   mergeOptions,
+  suggestedAction,
   cloudName,
   className,
 }: TaxonomyListProps) {
   const labels = kindLabels[kind];
+  const showsSuggested = kind === "tag" && suggestedAction !== undefined;
   const emptyIcon =
     kind === "category" ? (
       <EditNoteIcon className="size-6" />
@@ -90,6 +95,7 @@ export default function TaxonomyList({
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead className="w-[40%]">نام</TableHead>
+              {showsSuggested ? <TableHead>پیشنهاد</TableHead> : null}
               <TableHead>نشانه‌ی آدرس</TableHead>
               <TableHead>تعداد مقاله</TableHead>
               <TableHead className="text-end">
@@ -108,6 +114,16 @@ export default function TaxonomyList({
                     <Badge className="mt-1">در فیلتر</Badge>
                   ) : null}
                 </TableCell>
+                {showsSuggested ? (
+                  <TableCell>
+                    <TagSuggestedToggle
+                      id={item.id}
+                      name={item.name}
+                      isSuggested={item.isSuggested}
+                      action={suggestedAction}
+                    />
+                  </TableCell>
+                ) : null}
                 <TableCell>
                   <span
                     dir="ltr"
@@ -149,6 +165,20 @@ export default function TaxonomyList({
                 </div>
                 {renderActions(item)}
               </div>
+
+              {showsSuggested ? (
+                <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-3">
+                  <span className="text-label text-muted-foreground">
+                    پیشنهاد در ویرایشگر
+                  </span>
+                  <TagSuggestedToggle
+                    id={item.id}
+                    name={item.name}
+                    isSuggested={item.isSuggested}
+                    action={suggestedAction}
+                  />
+                </div>
+              ) : null}
 
               <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-3">
                 <span className="text-label text-muted-foreground">

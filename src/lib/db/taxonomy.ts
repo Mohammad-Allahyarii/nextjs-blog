@@ -11,9 +11,13 @@ import type {
   TaxonomyOption,
 } from "@/src/lib/types/taxonomy.types";
 
+export type TaxonomyTagSuggestedFilter = "all" | "yes" | "no";
+
 export type TaxonomyListFilters = {
   q?: string;
   page: number;
+  /** Tags only: the suggested-state filter of the list. */
+  suggested?: TaxonomyTagSuggestedFilter;
 };
 
 export type TaxonomyListResult = {
@@ -43,6 +47,7 @@ const tagSelect = {
   id: true,
   name: true,
   slug: true,
+  isSuggested: true,
   _count: { select: { posts: true } },
 } satisfies Prisma.TagSelect;
 
@@ -59,6 +64,8 @@ type CategoryRow = TaxonomyRow & {
   description: string | null;
 };
 
+type TagRow = TaxonomyRow & { isSuggested: boolean };
+
 const toItem = (row: TaxonomyRow): TaxonomyItem => ({
   id: row.id,
   name: row.name,
@@ -68,6 +75,7 @@ const toItem = (row: TaxonomyRow): TaxonomyItem => ({
   showInFilter: false,
   coverImage: null,
   description: null,
+  isSuggested: false,
 });
 
 const toCategoryItem = (row: CategoryRow): TaxonomyItem => ({
@@ -75,6 +83,12 @@ const toCategoryItem = (row: CategoryRow): TaxonomyItem => ({
   showInFilter: row.showInFilter,
   coverImage: row.coverImage,
   description: row.description,
+  isSuggested: false,
+});
+
+const toTagItem = (row: TagRow): TaxonomyItem => ({
+  ...toItem(row),
+  isSuggested: row.isSuggested,
 });
 
 export async function listCategories(
@@ -109,14 +123,22 @@ export async function listCategories(
 export async function listTags(
   filters: TaxonomyListFilters,
 ): Promise<TaxonomyListResult> {
-  const where: Prisma.TagWhereInput = filters.q
-    ? {
-        OR: [
-          { name: { contains: filters.q, mode: "insensitive" } },
-          { slug: { contains: filters.q, mode: "insensitive" } },
-        ],
-      }
-    : {};
+  // The search and the suggested-state filter always apply together.
+  const where: Prisma.TagWhereInput = {
+    ...(filters.suggested === "yes"
+      ? { isSuggested: true }
+      : filters.suggested === "no"
+        ? { isSuggested: false }
+        : {}),
+    ...(filters.q
+      ? {
+          OR: [
+            { name: { contains: filters.q, mode: "insensitive" } },
+            { slug: { contains: filters.q, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  };
 
   const total = await db.tag.count({ where });
   const pageCount = Math.max(1, Math.ceil(total / TAXONOMY_PAGE_SIZE));
@@ -130,7 +152,7 @@ export async function listTags(
     select: tagSelect,
   });
 
-  return { items: rows.map(toItem), total, page, pageCount };
+  return { items: rows.map(toTagItem), total, page, pageCount };
 }
 
 export async function getCategoryById(id: number): Promise<TaxonomyItem | null> {
@@ -158,7 +180,7 @@ export async function countFilterCategories(
 export async function getTagById(id: number): Promise<TaxonomyItem | null> {
   const row = await db.tag.findUnique({ where: { id }, select: tagSelect });
 
-  return row ? toItem(row) : null;
+  return row ? toTagItem(row) : null;
 }
 
 type ConflictInput = {

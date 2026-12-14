@@ -11,11 +11,18 @@ import {
   POST_TITLE_MIN_LENGTH,
 } from "@/src/lib/constants/post.constants";
 import { normalizeSlug, SLUG_PATTERN } from "@/src/lib/utils/slug";
+import {
+  dedupeTagNames,
+  isValidTagName,
+  normalizeTagName,
+} from "@/src/lib/utils/tag-key";
 import { postContentSchema } from "@/src/lib/validations/post-content.schema";
 
 const CONTROL_CHARS = /\p{Cc}/u;
 const NUMERIC_ID = /^\d{1,10}$/;
 const MAX_INT32 = 2147483647;
+const TAG_INVALID = "برچسب‌های انتخاب‌شده معتبر نیستند.";
+const TAG_MAX = "حداکثر ۸ برچسب می‌توانید انتخاب کنید.";
 
 // Missing form fields and empty strings both mean "not provided".
 const emptyToUndefined = (value: unknown): unknown =>
@@ -86,12 +93,17 @@ export const postCategoryIdSchema = z
   .preprocess(emptyToUndefined, numericId("دسته‌بندی انتخاب‌شده معتبر نیست.").optional())
   .transform((value) => value ?? null);
 
-export const postTagIdsSchema = z
-  .array(numericId("برچسب‌های انتخاب‌شده معتبر نیستند."), {
-    error: "برچسب‌های انتخاب‌شده معتبر نیستند.",
-  })
-  .transform((ids) => [...new Set(ids)])
-  .refine((ids) => ids.length <= POST_MAX_TAGS, "حداکثر ۱۰ برچسب می‌توانید انتخاب کنید.");
+// One typed tag. The display name is stored; the server resolves its key.
+const postTagNameSchema = z
+  .string({ error: TAG_INVALID })
+  .transform(normalizeTagName)
+  .refine(isValidTagName, { error: TAG_INVALID });
+
+// Two spellings of one key are one tag, so the list is deduped before the cap.
+export const postTagNamesSchema = z
+  .array(postTagNameSchema, { error: TAG_INVALID })
+  .transform(dedupeTagNames)
+  .refine((tags) => tags.length <= POST_MAX_TAGS, TAG_MAX);
 
 export const postIntentSchema = z.enum(["draft", "submit"], {
   error: "عملیات درخواستی معتبر نیست.",
@@ -106,7 +118,7 @@ export const postInputSchema = z.object({
   content: postContentSchema,
   coverImage: postCoverImageSchema,
   categoryId: postCategoryIdSchema,
-  tagIds: postTagIdsSchema,
+  tagNames: postTagNamesSchema,
   intent: postIntentSchema,
 });
 

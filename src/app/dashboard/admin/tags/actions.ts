@@ -12,18 +12,17 @@ import {
 import { requirePermission } from "@/src/lib/dal";
 import { db } from "@/src/lib/db";
 import { getPrismaErrorCode } from "@/src/lib/db/errors";
+import { findTagKeyOwner } from "@/src/lib/db/tags";
+import { getTagById } from "@/src/lib/db/taxonomy";
 import { checkRateLimit, userRateLimitKey } from "@/src/lib/rate-limit";
-import {
-  findTagConflicts,
-  getTagById,
-  type TaxonomyConflicts,
-} from "@/src/lib/db/taxonomy";
 import type { TaxonomyActionState } from "@/src/lib/types/taxonomy.types";
+import { tagKey } from "@/src/lib/utils/tag-key";
 import {
   deleteTaxonomySchema,
   mergeTagsSchema,
-  taxonomyInputSchema,
-  updateTaxonomySchema,
+  tagInputSchema,
+  tagSuggestedSchema,
+  updateTagSchema,
 } from "@/src/lib/validations/taxonomy.schema";
 
 const GENERIC_ERROR = "انجام عملیات ممکن نشد. لطفاً دوباره تلاش کنید.";
@@ -32,12 +31,14 @@ const NOT_FOUND = "برچسب پیدا نشد.";
 const TARGET_NOT_FOUND = "برچسب مقصد پیدا نشد.";
 const SAME_TAG = "نمی‌توان یک برچسب را در خودش ادغام کرد.";
 const NAME_TAKEN = "این نام قبلاً استفاده شده است.";
-const SLUG_TAKEN = "این نشانه‌ی آدرس قبلاً استفاده شده است.";
-const DUPLICATE = "این نام یا نشانه‌ی آدرس قبلاً استفاده شده است.";
+const MERGE_SUGGESTION =
+  "این نام به برچسب دیگری تعلق دارد. برای یکی‌کردن آن‌ها از ادغام برچسب‌ها استفاده کنید.";
+const NAME_INVALID = "نام برچسب معتبر نیست.";
+const DUPLICATE = "این نام قبلاً استفاده شده است.";
 const TAG_NOT_FOUND = "TAG_NOT_FOUND";
 const TAXONOMY_PATH = "/dashboard/admin/tags";
 
-type TaxonomyFieldErrors = Partial<Record<"name" | "slug", string[]>>;
+type TaxonomyFieldErrors = Partial<Record<"name", string[]>>;
 
 function invalidInput(fieldErrors: TaxonomyFieldErrors): TaxonomyActionState {
   const hasFieldError = Object.values(fieldErrors).some(
@@ -57,16 +58,7 @@ function internalFailure(scope: string, error: unknown): TaxonomyActionState {
   return { status: "error", message: GENERIC_ERROR };
 }
 
-function conflictErrors(conflicts: TaxonomyConflicts): TaxonomyActionState {
-  return {
-    status: "error",
-    fieldErrors: {
-      ...(conflicts.nameTaken ? { name: [NAME_TAKEN] } : {}),
-      ...(conflicts.slugTaken ? { slug: [SLUG_TAKEN] } : {}),
-    },
-  };
-}
-
+/** A new tag is a suggestion until someone decides otherwise. */
 export async function createTagAction(
   _previousState: TaxonomyActionState,
   formData: FormData,
@@ -79,29 +71,26 @@ export async function createTagAction(
   );
   if (!rateLimit.ok) return { status: "error", message: RATE_LIMITED_MESSAGE };
 
-  const parsed = taxonomyInputSchema.safeParse({
-    name: formData.get("name"),
-    slug: formData.get("slug"),
-  });
+  const parsed = tagInputSchema.safeParse({ name: formData.get("name") });
   if (!parsed.success) {
     const { fieldErrors } = z.flattenError(parsed.error);
-    return invalidInput({
-      name: fieldErrors.name,
-      slug: fieldErrors.slug,
-    });
+    return invalidInput({ name: fieldErrors.name });
   }
 
-  const { name, slug } = parsed.data;
+  const { name } = parsed.data;
+  const key = tagKey(name);
+  if (key === "") return invalidInput({ name: [NAME_INVALID] });
 
-  const conflicts = await findTagConflicts({ name, slug });
-  if (conflicts.nameTaken || conflicts.slugTaken) {
-    return conflictErrors(conflicts);
+  // The key is shared with the aliases, so one lookup covers both.
+  const owner = await findTagKeyOwner(key);
+  if (owner !== null) {
+    return { status: "error", fieldErrors: { name: [NAME_TAKEN] } };
   }
 
   let createdId: number;
   try {
     const created = await db.tag.create({
-      data: { name, slug },
+      data: { name, slug: key, isSuggested: true },
       select: { id: true },
     });
     createdId = created.id;
@@ -118,10 +107,12 @@ export async function createTagAction(
     action: "tag:create",
     targetType: "tag",
     targetId: String(createdId),
-    meta: { name, slug },
+    meta: { name, slug: key, isSuggested: true },
   });
 
   revalidatePath(TAXONOMY_PATH);
+  // The public tag list and the post filter read the new tag from the cache.
+  invalidatePublicPosts();
   return { status: "success", message: "برچسب ساخته شد." };
 }
 
@@ -137,35 +128,48 @@ export async function updateTagAction(
   );
   if (!rateLimit.ok) return { status: "error", message: RATE_LIMITED_MESSAGE };
 
-  const parsed = updateTaxonomySchema.safeParse({
+  const parsed = updateTagSchema.safeParse({
     id: formData.get("id"),
     name: formData.get("name"),
-    slug: formData.get("slug"),
   });
   if (!parsed.success) {
     const { fieldErrors } = z.flattenError(parsed.error);
-    return invalidInput({
-      name: fieldErrors.name,
-      slug: fieldErrors.slug,
-    });
+    return invalidInput({ name: fieldErrors.name });
   }
 
-  const { id, name, slug } = parsed.data;
+  const { id, name } = parsed.data;
+  const key = tagKey(name);
+  if (key === "") return invalidInput({ name: [NAME_INVALID] });
 
   const current = await getTagById(id);
   if (!current) return { status: "error", message: NOT_FOUND };
 
-  if (current.name === name && current.slug === slug) {
+  if (current.name === name && current.slug === key) {
     return { status: "success", message: "تغییری برای ذخیره وجود نداشت." };
   }
 
-  const conflicts = await findTagConflicts({ name, slug, excludeId: id });
-  if (conflicts.nameTaken || conflicts.slugTaken) {
-    return conflictErrors(conflicts);
+  // A key of another tag can only be settled by a merge.
+  const owner = await findTagKeyOwner(key);
+  if (owner !== null && owner !== id) {
+    return { status: "error", fieldErrors: { name: [MERGE_SUGGESTION] } };
   }
 
   try {
-    await db.tag.update({ where: { id }, data: { name, slug } });
+    await db.$transaction(async (tx) => {
+      await tx.tag.update({ where: { id }, data: { name, slug: key } });
+
+      // The old key keeps resolving to this tag, unless it was never used.
+      if (current.slug !== key) {
+        await tx.tagAlias.upsert({
+          where: { key: current.slug },
+          create: { key: current.slug, tagId: id },
+          update: { tagId: id },
+        });
+      }
+
+      // The new key was an alias of this tag; the slug replaces it.
+      await tx.tagAlias.deleteMany({ where: { key, tagId: id } });
+    });
   } catch (error) {
     const code = getPrismaErrorCode(error);
     if (code === "P2002") return { status: "error", message: DUPLICATE };
@@ -180,7 +184,7 @@ export async function updateTagAction(
     targetId: String(id),
     meta: {
       before: { name: current.name, slug: current.slug },
-      after: { name, slug },
+      after: { name, slug: key },
     },
   });
 
@@ -189,6 +193,7 @@ export async function updateTagAction(
   return { status: "success", message: "برچسب ویرایش شد." };
 }
 
+/** A tag can be removed even when posts use it: only the tag itself goes. */
 export async function deleteTagAction(
   _previousState: TaxonomyActionState,
   formData: FormData,
@@ -209,33 +214,14 @@ export async function deleteTagAction(
   const current = await getTagById(id);
   if (!current) return { status: "error", message: NOT_FOUND };
 
-  let removed: number;
   try {
-    // deleteMany keeps the "has no posts" test and the delete in one statement.
-    const result = await db.tag.deleteMany({
-      where: { id, posts: { none: {} } },
-    });
-    removed = result.count;
+    // The join rows and the aliases are removed by their cascade rules.
+    await db.tag.delete({ where: { id } });
   } catch (error) {
+    if (getPrismaErrorCode(error) === "P2025") {
+      return { status: "error", message: NOT_FOUND };
+    }
     return internalFailure("delete", error);
-  }
-
-  if (removed === 0) {
-    let postCount = 0;
-    try {
-      postCount = await db.post.count({ where: { tags: { some: { id } } } });
-    } catch (error) {
-      return internalFailure("delete-count", error);
-    }
-
-    if (postCount > 0) {
-      return {
-        status: "error",
-        message: `این برچسب ${postCount.toLocaleString("fa-IR")} مقاله دارد. برای حذف، آن را در برچسب دیگری ادغام کنید.`,
-      };
-    }
-
-    return { status: "error", message: NOT_FOUND };
   }
 
   await logAudit({
@@ -310,6 +296,17 @@ export async function mergeTagsAction(
         });
       }
 
+      // Every old key of the source now points at the target.
+      await tx.tagAlias.updateMany({
+        where: { tagId: sourceId },
+        data: { tagId: targetId },
+      });
+      await tx.tagAlias.upsert({
+        where: { key: source.slug },
+        create: { key: source.slug, tagId: targetId },
+        update: { tagId: targetId },
+      });
+
       // Deleting the source tag also removes its remaining join rows.
       await tx.tag.delete({ where: { id: sourceId } });
 
@@ -338,4 +335,65 @@ export async function mergeTagsAction(
   revalidatePath(TAXONOMY_PATH);
   invalidatePublicPosts();
   return { status: "success", message: "برچسب‌ها ادغام شدند." };
+}
+
+/**
+ * Turns the suggestion flag on or off. The action has no screen yet, so a
+ * caller passes the flag as a form field.
+ */
+export async function setTagSuggestedAction(
+  _previousState: TaxonomyActionState,
+  formData: FormData,
+): Promise<TaxonomyActionState> {
+  const session = await requirePermission({ tag: ["manage"] });
+
+  const rateLimit = await checkRateLimit(
+    userRateLimitKey(RATE_LIMIT_ACTIONS.privileged, session.user.id),
+    RATE_LIMITS.privileged,
+  );
+  if (!rateLimit.ok) return { status: "error", message: RATE_LIMITED_MESSAGE };
+
+  const parsed = tagSuggestedSchema.safeParse({
+    id: formData.get("id"),
+    isSuggested: formData.get("isSuggested"),
+  });
+  if (!parsed.success) return invalidInput({});
+
+  const { id, isSuggested } = parsed.data;
+
+  const current = await db.tag.findUnique({
+    where: { id },
+    select: { id: true, name: true, isSuggested: true },
+  });
+  if (!current) return { status: "error", message: NOT_FOUND };
+
+  if (current.isSuggested === isSuggested) {
+    return { status: "success", message: "تغییری برای ذخیره وجود نداشت." };
+  }
+
+  try {
+    await db.tag.update({ where: { id }, data: { isSuggested } });
+  } catch (error) {
+    if (getPrismaErrorCode(error) === "P2025") {
+      return { status: "error", message: NOT_FOUND };
+    }
+    return internalFailure("suggested", error);
+  }
+
+  await logAudit({
+    actorId: session.user.id,
+    action: "tag:update",
+    targetType: "tag",
+    targetId: String(id),
+    meta: {
+      name: current.name,
+      before: { isSuggested: current.isSuggested },
+      after: { isSuggested },
+    },
+  });
+
+  revalidatePath(TAXONOMY_PATH);
+  // The post editor reads the suggestions from the cached tag list.
+  invalidatePublicPosts();
+  return { status: "success", message: "وضعیت پیشنهاد برچسب ذخیره شد." };
 }

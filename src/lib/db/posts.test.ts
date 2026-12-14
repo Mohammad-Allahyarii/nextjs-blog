@@ -6,7 +6,6 @@ import {
   POSTS_PAGE_SIZE,
 } from "@/src/lib/constants/post.constants";
 import {
-  allTagsExist,
   categoryExists,
   getOwnPostForEdit,
   isImagePathReferenced,
@@ -35,7 +34,6 @@ const {
   categoryFindManyMock,
   categoryCountMock,
   tagFindManyMock,
-  tagCountMock,
 } = vi.hoisted(() => ({
   postCountMock: vi.fn<(args: PostQueryArgs) => Promise<number>>(),
   postFindManyMock: vi.fn<(args: PostQueryArgs) => Promise<unknown[]>>(),
@@ -43,7 +41,6 @@ const {
   categoryFindManyMock: vi.fn<(args: PostQueryArgs) => Promise<unknown[]>>(),
   categoryCountMock: vi.fn<(args: PostQueryArgs) => Promise<number>>(),
   tagFindManyMock: vi.fn<(args: PostQueryArgs) => Promise<unknown[]>>(),
-  tagCountMock: vi.fn<(args: PostQueryArgs) => Promise<number>>(),
 }));
 
 vi.mock("@/src/lib/db", () => ({
@@ -54,7 +51,7 @@ vi.mock("@/src/lib/db", () => ({
       findFirst: postFindFirstMock,
     },
     category: { findMany: categoryFindManyMock, count: categoryCountMock },
-    tag: { findMany: tagFindManyMock, count: tagCountMock },
+    tag: { findMany: tagFindManyMock },
   },
 }));
 
@@ -232,7 +229,7 @@ describe("getOwnPostForEdit", () => {
       categoryId: null,
       publishedAt: null,
       rejectionReason: null,
-      tags: [{ id: 2 }, { id: 5 }],
+      tags: [{ name: "ری‌اکت" }, { name: "نکست" }],
     });
 
     await expect(getOwnPostForEdit(USER_ID, POST_ID)).resolves.toEqual({
@@ -244,13 +241,13 @@ describe("getOwnPostForEdit", () => {
       coverImage: null,
       status: PostStatus.DRAFT,
       categoryId: null,
-      tagIds: [2, 5],
+      tags: ["ری‌اکت", "نکست"],
       publishedAt: null,
       rejectionReason: null,
     });
   });
 
-  it("returns the tag ids in the order the query returns them", async () => {
+  it("returns the tag names in the order the query returns them", async () => {
     postFindFirstMock.mockResolvedValue({
       id: POST_ID,
       title: "عنوان",
@@ -262,12 +259,12 @@ describe("getOwnPostForEdit", () => {
       categoryId: 3,
       publishedAt: null,
       rejectionReason: null,
-      tags: [{ id: 1 }, { id: 3 }],
+      tags: [{ name: "ری‌اکت" }, { name: "ویو" }],
     });
 
     const post = await getOwnPostForEdit(USER_ID, POST_ID);
 
-    expect(post?.tagIds).toEqual([1, 3]);
+    expect(post?.tags).toEqual(["ری‌اکت", "ویو"]);
     expect(post?.excerpt).toBe("خلاصه");
     expect(post?.categoryId).toBe(3);
   });
@@ -310,13 +307,17 @@ describe("listPostFormOptions", () => {
       tags: [{ id: 2, name: "برچسب" }],
     });
 
-    for (const mock of [categoryFindManyMock, tagFindManyMock]) {
-      expect(mock).toHaveBeenCalledWith({
-        select: { id: true, name: true },
-        orderBy: { name: "asc" },
-        take: POST_FORM_OPTIONS_LIMIT,
-      });
-    }
+    expect(categoryFindManyMock).toHaveBeenCalledWith({
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+      take: POST_FORM_OPTIONS_LIMIT,
+    });
+    expect(tagFindManyMock).toHaveBeenCalledWith({
+      where: { isSuggested: true },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+      take: POST_FORM_OPTIONS_LIMIT,
+    });
   });
 });
 
@@ -332,28 +333,6 @@ describe("categoryExists", () => {
     categoryCountMock.mockResolvedValue(0);
 
     await expect(categoryExists(3)).resolves.toBe(false);
-  });
-});
-
-describe("allTagsExist", () => {
-  it("is true for an empty list without querying the database", async () => {
-    await expect(allTagsExist([])).resolves.toBe(true);
-    expect(tagCountMock).not.toHaveBeenCalled();
-  });
-
-  it("is true when every tag is counted", async () => {
-    tagCountMock.mockResolvedValue(2);
-
-    await expect(allTagsExist([1, 2])).resolves.toBe(true);
-    expect(tagCountMock).toHaveBeenCalledWith({
-      where: { id: { in: [1, 2] } },
-    });
-  });
-
-  it("is false when one tag is missing", async () => {
-    tagCountMock.mockResolvedValue(1);
-
-    await expect(allTagsExist([1, 2])).resolves.toBe(false);
   });
 });
 

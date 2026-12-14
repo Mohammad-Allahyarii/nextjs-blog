@@ -38,7 +38,8 @@ const {
   postDeleteManyMock,
   getOwnPostForEditMock,
   categoryExistsMock,
-  allTagsExistMock,
+  resolveTagIdsMock,
+  transactionMock,
   getSiteSettingsMock,
   generatePostSlugMock,
   revalidatePathMock,
@@ -60,7 +61,9 @@ const {
   getOwnPostForEditMock:
     vi.fn<(userId: string, id: number) => Promise<PostEditorData | null>>(),
   categoryExistsMock: vi.fn<(id: number) => Promise<boolean>>(),
-  allTagsExistMock: vi.fn<(ids: readonly number[]) => Promise<boolean>>(),
+  resolveTagIdsMock: vi.fn<(tags: unknown, client: unknown) => Promise<number[]>>(),
+  transactionMock:
+    vi.fn<(callback: (tx: unknown) => Promise<unknown>) => Promise<unknown>>(),
   getSiteSettingsMock:
     vi.fn<() => Promise<{ requirePostApproval: boolean }>>(),
   generatePostSlugMock: vi.fn<() => string>(),
@@ -105,13 +108,17 @@ vi.mock("@/src/lib/db", () => ({
       update: postUpdateMock,
       deleteMany: postDeleteManyMock,
     },
+    $transaction: transactionMock,
   },
 }));
 
 vi.mock("@/src/lib/db/posts", () => ({
   getOwnPostForEdit: getOwnPostForEditMock,
   categoryExists: categoryExistsMock,
-  allTagsExist: allTagsExistMock,
+}));
+
+vi.mock("@/src/lib/db/tags", () => ({
+  resolveTagIds: resolveTagIdsMock,
 }));
 
 vi.mock("@/src/lib/db/settings", () => ({
@@ -149,7 +156,7 @@ const POST_FIELDS = {
   title: "عنوان مقاله",
   content: "متن کافی برای مقاله",
   categoryId: "3",
-  tagIds: ["1", "2"],
+  tagNames: ["ری‌اکت", "نکست"],
   intent: "draft",
 };
 
@@ -173,7 +180,7 @@ function currentPost(overrides: Partial<PostEditorData> = {}): PostEditorData {
     coverImage: null,
     status: PostStatus.DRAFT,
     categoryId: null,
-    tagIds: [],
+    tags: [],
     publishedAt: null,
     rejectionReason: null,
     ...overrides,
@@ -227,7 +234,10 @@ beforeEach(() => {
   postDeleteManyMock.mockResolvedValue({ count: 1 });
   getOwnPostForEditMock.mockResolvedValue(currentPost());
   categoryExistsMock.mockResolvedValue(true);
-  allTagsExistMock.mockResolvedValue(true);
+  resolveTagIdsMock.mockResolvedValue([1, 2]);
+  transactionMock.mockImplementation(async (callback) =>
+    callback({ post: { create: postCreateMock, update: postUpdateMock } }),
+  );
   getSiteSettingsMock.mockResolvedValue({ requirePostApproval: true });
   generatePostSlugMock.mockReturnValue(GENERATED_SLUG);
   vi.stubEnv("CLOUDINARY_CLOUD_NAME", "demo");
@@ -296,7 +306,7 @@ describe("createPostAction", () => {
       "عنوان مقاله باید دست‌کم ۳ نویسه باشد.",
     );
     expect(categoryExistsMock).not.toHaveBeenCalled();
-    expect(allTagsExistMock).not.toHaveBeenCalled();
+    expect(resolveTagIdsMock).not.toHaveBeenCalled();
     expect(postCreateMock).not.toHaveBeenCalled();
   });
 
@@ -307,31 +317,32 @@ describe("createPostAction", () => {
     const fieldErrors = fieldErrorsOf(result);
 
     expect(fieldErrors.categoryId).toBe(POST_MESSAGES.categoryInvalid);
-    expect(fieldErrors.tagIds).toBeUndefined();
+    expect(fieldErrors.tagNames).toBeUndefined();
     expect(postCreateMock).not.toHaveBeenCalled();
   });
 
-  it("reports invalid tags without writing", async () => {
-    allTagsExistMock.mockResolvedValue(false);
+  it("rejects a tag name that has no letter or digit", async () => {
+    const result = await createPostAction(
+      { status: "idle" },
+      postForm({ tagNames: ["!!!"] }),
+    );
 
-    const result = await createPostAction({ status: "idle" }, postForm());
-    const fieldErrors = fieldErrorsOf(result);
-
-    expect(fieldErrors.tagIds).toBe(POST_MESSAGES.tagsInvalid);
-    expect(fieldErrors.categoryId).toBeUndefined();
+    expect(fieldErrorsOf(result).tagNames).toBe(POST_MESSAGES.tagsInvalid);
     expect(postCreateMock).not.toHaveBeenCalled();
   });
 
-  it("reports both invalid relations at once", async () => {
-    categoryExistsMock.mockResolvedValue(false);
-    allTagsExistMock.mockResolvedValue(false);
+  it("resolves the typed tag names inside the post transaction", async () => {
+    await createPostAction({ status: "idle" }, postForm());
 
-    const result = await createPostAction({ status: "idle" }, postForm());
-    const fieldErrors = fieldErrorsOf(result);
-
-    expect(fieldErrors.categoryId).toBe(POST_MESSAGES.categoryInvalid);
-    expect(fieldErrors.tagIds).toBe(POST_MESSAGES.tagsInvalid);
-    expect(postCreateMock).not.toHaveBeenCalled();
+    expect(transactionMock).toHaveBeenCalledTimes(1);
+    expect(resolveTagIdsMock).toHaveBeenCalledWith(
+      [
+        { key: "ری-اکت", name: "ری‌اکت" },
+        { key: "نکست", name: "نکست" },
+      ],
+      expect.anything(),
+    );
+    expect(createData()?.tags).toEqual({ connect: [{ id: 1 }, { id: 2 }] });
   });
 
   it("stores a valid cover image", async () => {
@@ -807,9 +818,11 @@ describe("updatePostAction", () => {
   });
 
   it("replaces the tags and clears the category", async () => {
+    resolveTagIdsMock.mockResolvedValue([4, 5]);
+
     await updatePostAction(
       { status: "idle" },
-      updateForm({ categoryId: "", tagIds: ["4", "5"] }),
+      updateForm({ categoryId: "", tagNames: ["ویو", "نکست"] }),
     );
 
     const data = updateArgs()?.data;

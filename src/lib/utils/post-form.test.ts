@@ -32,7 +32,7 @@ const VALID_INPUT = {
   excerpt: "خلاصه‌ی مقاله",
   content: "متن مقاله",
   categoryId: "3",
-  tagIds: ["1", "2"],
+  tagNames: ["ری‌اکت", "نکست"],
   intent: "draft",
 };
 
@@ -45,7 +45,7 @@ describe("formDataToPostInput", () => {
       content: "متن مقاله",
       coverImage: COVER_URL,
       categoryId: "3",
-      tagIds: ["1", "2"],
+      tagNames: ["ری‌اکت", "نکست"],
       intent: "submit",
       id: "9",
     });
@@ -57,7 +57,7 @@ describe("formDataToPostInput", () => {
       content: "متن مقاله",
       coverImage: COVER_URL,
       categoryId: "3",
-      tagIds: ["1", "2"],
+      tagNames: ["ری‌اکت", "نکست"],
       intent: "submit",
     });
   });
@@ -70,15 +70,19 @@ describe("formDataToPostInput", () => {
       content: "",
       coverImage: null,
       categoryId: null,
-      tagIds: [],
+      tagNames: [],
       intent: null,
     });
   });
 
-  it("keeps every tag id in the submitted order", () => {
-    const formData = buildFormData({ tagIds: ["5", "2", "9", "2"] });
+  it("keeps every tag name in the submitted order", () => {
+    const formData = buildFormData({ tagNames: ["ویو", "نکست", "ری‌اکت"] });
 
-    expect(formDataToPostInput(formData).tagIds).toEqual(["5", "2", "9", "2"]);
+    expect(formDataToPostInput(formData).tagNames).toEqual([
+      "ویو",
+      "نکست",
+      "ری‌اکت",
+    ]);
   });
 });
 
@@ -89,7 +93,17 @@ describe("mapPostFieldErrors", () => {
       title: "",
       excerpt: "a".repeat(301),
       categoryId: "abc",
-      tagIds: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"],
+      tagNames: [
+        "یک",
+        "دو",
+        "سه",
+        "چهار",
+        "پنج",
+        "شش",
+        "هفت",
+        "هشت",
+        "نه",
+      ],
     });
 
     if (result.success) throw new Error("expected the input to be invalid");
@@ -103,11 +117,11 @@ describe("mapPostFieldErrors", () => {
       "خلاصه‌ی مقاله نباید بیشتر از ۳۰۰ نویسه باشد.",
     );
     expect(fieldErrors.categoryId).toBe(POST_MESSAGES.categoryInvalid);
-    expect(fieldErrors.tagIds).toBe("حداکثر ۱۰ برچسب می‌توانید انتخاب کنید.");
+    expect(fieldErrors.tagNames).toBe("حداکثر ۸ برچسب می‌توانید انتخاب کنید.");
     expect(Object.keys(fieldErrors).sort()).toEqual([
       "categoryId",
       "excerpt",
-      "tagIds",
+      "tagNames",
       "title",
     ]);
   });

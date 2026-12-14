@@ -19,7 +19,7 @@ import {
 import {
   categoryInputSchema,
   mapTaxonomyFieldErrors,
-  taxonomyInputSchema,
+  tagInputSchema,
 } from "@/src/lib/validations/taxonomy.schema";
 
 type TaxonomyFieldErrors = Partial<Record<TaxonomyFieldName, string[]>>;
@@ -101,7 +101,7 @@ export default function TaxonomyFormDialog({
           coverImage: new FormData(event.currentTarget).get("coverImage") ?? "",
           showInFilter,
         })
-      : taxonomyInputSchema.safeParse({ name, slug });
+      : tagInputSchema.safeParse({ name });
 
     if (!parsed.success) {
       event.preventDefault();
@@ -155,19 +155,19 @@ export default function TaxonomyFormDialog({
           error={fieldErrors.name?.[0]}
         />
 
-        <Input
-          name="slug"
-          label="نشانه‌ی آدرس"
-          dir="ltr"
-          autoComplete="off"
-          value={slug}
-          onChange={(event) => setSlug(event.target.value)}
-          hint={showSlugChangeWarning ? SLUG_CHANGE_HINT : SLUG_HINT}
-          error={fieldErrors.slug?.[0]}
-        />
-
         {isCategory ? (
           <>
+            <Input
+              name="slug"
+              label="نشانه‌ی آدرس"
+              dir="ltr"
+              autoComplete="off"
+              value={slug}
+              onChange={(event) => setSlug(event.target.value)}
+              hint={showSlugChangeWarning ? SLUG_CHANGE_HINT : SLUG_HINT}
+              error={fieldErrors.slug?.[0]}
+            />
+
             <Textarea
               name="description"
               label={DESCRIPTION_LABEL}

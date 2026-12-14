@@ -1,104 +1,283 @@
 "use client";
 
-import { useId, useMemo, useState, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 
+import { Button } from "@/src/components/common/Button";
 import FormError from "@/src/components/common/form-error";
 import CloseIcon from "@/src/components/icons/close-icon";
+import {
+  isValidTagName,
+  normalizeTagName,
+  parseTagInput,
+  tagKey,
+} from "@/src/lib/utils/tag-key";
 import { cn } from "@/src/lib/utils/ui.utils";
 
 const LEGEND = "برچسب‌ها";
-const EMPTY_OPTIONS_MESSAGE = "هنوز برچسبی تعریف نشده است.";
 const ADD_PLACEHOLDER = "افزودن برچسب...";
-const NO_MATCH_MESSAGE = "برچسبی پیدا نشد.";
+const ADD_LABEL = "افزودن";
+const HELPER_TEXT =
+  "برچسب دلخواهت را بنویس و Enter بزن. پیشنهادها اختیاری‌اند.";
+const NO_MATCH_MESSAGE = "برچسبی پیدا نشد. با Enter ساخته می‌شود.";
 const REMOVE_LABEL_PREFIX = "حذف برچسب";
 
-type TagOption = { id: number; name: string };
+export const TAG_INVALID_MESSAGE = "این برچسب معتبر نیست.";
+export const TAG_DUPLICATE_MESSAGE = "این برچسب قبلاً انتخاب شده است.";
 
-/** Unselected options whose name contains the query, compared case-insensitively. */
+type TagOption = { name: string };
+
+export type SelectedTag = { key: string; name: string };
+
+type ListRow = { name: string; isNew: boolean };
+
+/** Unselected suggestions whose key contains the key of the query. */
 export function filterTagOptions(
   options: readonly TagOption[],
-  selectedIds: ReadonlySet<number>,
+  selectedKeys: ReadonlySet<string>,
   query: string,
 ): TagOption[] {
-  const normalizedQuery = query.trim().toLowerCase();
+  const queryKey = tagKey(normalizeTagName(query));
 
   return options.filter((option) => {
-    if (selectedIds.has(option.id)) {
+    const key = tagKey(option.name);
+    if (selectedKeys.has(key)) {
       return false;
     }
 
-    if (normalizedQuery === "") {
+    if (queryKey === "") {
       return true;
     }
 
-    return option.name.trim().toLowerCase().includes(normalizedQuery);
+    return key.includes(queryKey);
   });
 }
 
+/**
+ * Adds typed names to the selection. Each name is normalized, an invalid or
+ * repeated key is skipped, and the cap is respected.
+ */
+export function addTypedTags(
+  selected: readonly SelectedTag[],
+  names: readonly string[],
+  maxSelected: number,
+): SelectedTag[] {
+  const next = [...selected];
+  const keys = new Set(next.map((tag) => tag.key));
+
+  for (const raw of names) {
+    if (next.length >= maxSelected) break;
+
+    const name = normalizeTagName(raw);
+    if (!isValidTagName(name)) continue;
+
+    const key = tagKey(name);
+    if (key === "" || keys.has(key)) continue;
+
+    keys.add(key);
+    next.push({ key, name });
+  }
+
+  return next;
+}
+
+/** True for typed text that can never become a tag; an empty field is fine. */
+export function isTagQueryInvalid(query: string): boolean {
+  const name = normalizeTagName(query);
+  return name !== "" && !isValidTagName(name);
+}
+
+/**
+ * Why the typed text cannot become another tag, or null when it can or the
+ * field is empty. A repeated tag is reported but never added.
+ */
+export function getTagInputProblem(
+  selected: readonly SelectedTag[],
+  query: string,
+): string | null {
+  if (isTagQueryInvalid(query)) {
+    return TAG_INVALID_MESSAGE;
+  }
+
+  const key = tagKey(normalizeTagName(query));
+  if (key === "") {
+    return null;
+  }
+
+  return selected.some((tag) => tag.key === key)
+    ? TAG_DUPLICATE_MESSAGE
+    : null;
+}
+
+/**
+ * The typed name that a submit still carries as a tag: it is valid, not
+ * selected yet, and the selection is below the cap.
+ */
+export function getPendingTag(
+  selected: readonly SelectedTag[],
+  query: string,
+  maxSelected: number,
+): string | null {
+  if (selected.length >= maxSelected) return null;
+  if (getTagInputProblem(selected, query) !== null) return null;
+
+  const name = normalizeTagName(query);
+  return name === "" ? null : name;
+}
+
 type TagPickerProps = {
+  /** Suggested tags only; a tag already on the post is added by the caller. */
   options: readonly TagOption[];
-  defaultSelectedIds: readonly number[];
+  /** Display names of the tags the post already has. */
+  defaultSelected: readonly string[];
   maxSelected: number;
   error?: string;
 };
 
 export default function TagPicker({
   options,
-  defaultSelectedIds,
+  defaultSelected,
   maxSelected,
   error,
 }: TagPickerProps) {
   const listboxId = useId();
-  const [selectedIds, setSelectedIds] = useState<ReadonlySet<number>>(
-    () => new Set(defaultSelectedIds),
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [selected, setSelected] = useState<SelectedTag[]>(() =>
+    addTypedTags([], defaultSelected, maxSelected),
   );
   const [query, setQuery] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  // An input method owns the keys until it finishes the composition.
+  const isComposing = useRef(false);
 
-  const hasOptions = options.length > 0;
-  const isAtLimit = selectedIds.size >= maxSelected;
-
-  const selectedOptions = options.filter((option) => selectedIds.has(option.id));
+  const selectedKeys = useMemo(
+    () => new Set(selected.map((tag) => tag.key)),
+    [selected],
+  );
   const matches = useMemo(
-    () => filterTagOptions(options, selectedIds, query),
-    [options, selectedIds, query],
+    () => filterTagOptions(options, selectedKeys, query),
+    [options, selectedKeys, query],
   );
 
-  const isListVisible = hasOptions && !isAtLimit && isOpen;
-  const activeOption = isListVisible ? matches[activeIndex] : undefined;
+  const isAtLimit = selected.length >= maxSelected;
+  // A valid name still in the field travels with the form, so a submit keeps it.
+  const pendingName = getPendingTag(selected, query, maxSelected);
 
-  function selectOption(id: number) {
-    setSelectedIds((current) => {
-      if (current.has(id) || current.size >= maxSelected) {
-        return current;
-      }
+  // The typed name is offered as a new tag when no suggestion has its key.
+  const rows = useMemo<ListRow[]>(() => {
+    const list: ListRow[] = matches.map((option) => ({
+      name: option.name,
+      isNew: false,
+    }));
 
-      const next = new Set(current);
-      next.add(id);
-      return next;
+    if (isAtLimit) return list;
+
+    const typed = parseTagInput(query).find((name) => {
+      const key = tagKey(name);
+      return (
+        !selectedKeys.has(key) &&
+        !options.some((option) => tagKey(option.name) === key)
+      );
     });
+
+    return typed === undefined ? list : [{ name: typed, isNew: true }, ...list];
+  }, [matches, isAtLimit, options, query, selectedKeys]);
+
+  const isListVisible = isOpen && !isAtLimit;
+  const activeRow = isListVisible ? rows[activeIndex] : undefined;
+
+  // Invalid text blocks the submit of the post form, not only the add button.
+  useEffect(() => {
+    const form = inputRef.current?.closest("form");
+    if (!form) return;
+
+    function handleSubmit(event: Event) {
+      if (!isTagQueryInvalid(query)) return;
+
+      // The post form dispatches its action by hand, so the event must not
+      // reach it, and the browser must not submit either.
+      event.preventDefault();
+      event.stopPropagation();
+      setProblem(TAG_INVALID_MESSAGE);
+    }
+
+    form.addEventListener("submit", handleSubmit, true);
+    return () => form.removeEventListener("submit", handleSubmit, true);
+  }, [query]);
+
+  function commit(names: readonly string[]) {
+    setSelected((current) => addTypedTags(current, names, maxSelected));
     setQuery("");
+    setProblem(null);
     setActiveIndex(0);
   }
 
-  function removeOption(id: number) {
-    setSelectedIds((current) => {
-      const next = new Set(current);
-      next.delete(id);
-      return next;
-    });
+  /** The add button and Enter share this path. */
+  function addTyped() {
+    const issue = getTagInputProblem(selected, query);
+    if (issue !== null) {
+      setProblem(issue);
+      inputRef.current?.focus();
+      return;
+    }
+
+    if (!isAtLimit) {
+      commit([query]);
+    }
+
+    // The field keeps the focus, so the next tag can be typed right away.
+    inputRef.current?.focus();
+  }
+
+  function removeTag(key: string) {
+    setSelected((current) => current.filter((tag) => tag.key !== key));
+  }
+
+  function handleChange(value: string) {
+    setProblem(null);
+
+    if (/[,،]/u.test(value)) {
+      const parts = value.split(/[,،]/u);
+      const rest = parts.pop() ?? "";
+
+      commit(parts.flatMap((part) => parseTagInput(part)));
+      setQuery(rest);
+      setIsOpen(true);
+      return;
+    }
+
+    setQuery(value);
+    setActiveIndex(0);
+    setIsOpen(true);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Enter") {
-      // The field lives inside the post form: Enter must never submit it.
+    if (event.nativeEvent.isComposing || isComposing.current) return;
+
+    if (event.key === "Enter" || event.key === "," || event.key === "،") {
+      // The field lives inside the post form: this key must never submit it.
       event.preventDefault();
 
-      if (activeOption !== undefined) {
-        selectOption(activeOption.id);
+      if (event.key === "Enter" && activeRow !== undefined) {
+        commit([activeRow.name]);
+        return;
       }
 
+      const issue = getTagInputProblem(selected, query);
+      if (issue !== null) {
+        setProblem(issue);
+        return;
+      }
+
+      commit([query]);
       return;
     }
 
@@ -115,12 +294,12 @@ export default function TagPicker({
         return;
       }
 
-      if (matches.length === 0) {
+      if (rows.length === 0) {
         return;
       }
 
       const step = event.key === "ArrowDown" ? 1 : -1;
-      setActiveIndex((current) => (current + step + matches.length) % matches.length);
+      setActiveIndex((current) => (current + step + rows.length) % rows.length);
     }
   }
 
@@ -128,39 +307,43 @@ export default function TagPicker({
     <fieldset className="flex flex-col gap-2">
       <legend className="flex w-full items-baseline justify-between gap-3 text-body-sm font-medium text-foreground">
         <span>{LEGEND}</span>
-        {hasOptions ? (
-          <span dir="ltr" className="text-label font-normal text-muted-foreground">
-            {`${selectedIds.size} / ${maxSelected}`}
-          </span>
-        ) : null}
+        <span dir="ltr" className="text-label font-normal text-muted-foreground">
+          {`${selected.length} / ${maxSelected}`}
+        </span>
       </legend>
 
-      {hasOptions ? (
-        <div className="flex flex-col gap-2">
-          {selectedOptions.length > 0 ? (
-            <ul className="flex flex-wrap gap-1.5">
-              {selectedOptions.map((option) => (
-                <li
-                  key={option.id}
-                  className="inline-flex items-center gap-1 rounded-chip bg-surface-muted py-1 pe-1.5 ps-3 text-body-sm text-muted-foreground"
+      <div className="flex flex-col gap-2">
+        {selected.length > 0 ? (
+          <ul className="flex flex-wrap gap-1.5">
+            {selected.map((tag) => (
+              <li
+                key={tag.key}
+                className="inline-flex items-center gap-1 rounded-chip bg-surface-muted py-1 pe-1.5 ps-3 text-body-sm text-muted-foreground"
+              >
+                <input type="hidden" name="tagNames" value={tag.name} />
+                <span>{tag.name}</span>
+                <button
+                  type="button"
+                  aria-label={`${REMOVE_LABEL_PREFIX} ${tag.name}`}
+                  onClick={() => removeTag(tag.key)}
+                  className="flex items-center rounded-chip p-0.5 text-muted-foreground motion-fast hover:text-danger focus-ring"
                 >
-                  <input type="hidden" name="tagIds" value={option.id} />
-                  <span>{option.name}</span>
-                  <button
-                    type="button"
-                    aria-label={`${REMOVE_LABEL_PREFIX} ${option.name}`}
-                    onClick={() => removeOption(option.id)}
-                    className="flex items-center rounded-chip p-0.5 text-muted-foreground motion-fast hover:text-danger focus-ring"
-                  >
-                    <CloseIcon className="size-3.5" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
+                  <CloseIcon className="size-3.5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
 
-          <div className="relative">
+        {/* The name still in the field is part of the payload of a submit. */}
+        {pendingName === null ? null : (
+          <input type="hidden" name="tagNames" value={pendingName} />
+        )}
+
+        <div className="relative">
+          <div className="flex items-center gap-2">
             <input
+              ref={inputRef}
               type="text"
               role="combobox"
               aria-label={LEGEND}
@@ -168,67 +351,84 @@ export default function TagPicker({
               aria-expanded={isListVisible}
               aria-controls={listboxId}
               aria-activedescendant={
-                activeOption === undefined
+                activeRow === undefined
                   ? undefined
-                  : `${listboxId}-${activeOption.id}`
+                  : `${listboxId}-${activeIndex}`
               }
+              aria-invalid={problem === null ? undefined : true}
               placeholder={ADD_PLACEHOLDER}
               value={query}
               disabled={isAtLimit}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setActiveIndex(0);
-                setIsOpen(true);
-              }}
+              onChange={(event) => handleChange(event.target.value)}
               onFocus={() => setIsOpen(true)}
               onBlur={() => setIsOpen(false)}
               onKeyDown={handleKeyDown}
-              className="w-full rounded-control border border-border bg-surface px-3.5 py-2.5 text-body-sm text-foreground motion-fast placeholder:text-subtle-foreground focus-ring-soft disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-subtle-foreground disabled:opacity-60"
+              onCompositionStart={() => {
+                isComposing.current = true;
+              }}
+              onCompositionEnd={(event) => {
+                isComposing.current = false;
+                setQuery(event.currentTarget.value);
+              }}
+              className={cn(
+                "min-w-0 flex-1 rounded-control border bg-surface px-3.5 py-2.5 text-body-sm text-foreground motion-fast placeholder:text-subtle-foreground focus-ring-soft disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-subtle-foreground disabled:opacity-60",
+                problem === null ? "border-border" : "border-danger",
+              )}
             />
 
-            {isListVisible ? (
-              <ul
-                id={listboxId}
-                role="listbox"
-                className="absolute inset-x-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-control border border-border bg-surface p-1 shadow-card"
-              >
-                {matches.length === 0 ? (
-                  <li
-                    role="presentation"
-                    className="px-3 py-2 text-body-sm text-muted-foreground"
-                  >
-                    {NO_MATCH_MESSAGE}
-                  </li>
-                ) : (
-                  matches.map((option, index) => (
-                    <li
-                      key={option.id}
-                      id={`${listboxId}-${option.id}`}
-                      role="option"
-                      aria-selected={index === activeIndex}
-                      onMouseDown={(event) => {
-                        // Selecting must not blur the field first.
-                        event.preventDefault();
-                        selectOption(option.id);
-                      }}
-                      className={cn(
-                        "cursor-pointer rounded-control px-3 py-2 text-body-sm text-foreground motion-fast hover:bg-surface-muted",
-                        index === activeIndex && "bg-surface-muted",
-                      )}
-                    >
-                      {option.name}
-                    </li>
-                  ))
-                )}
-              </ul>
-            ) : null}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={addTyped}
+              disabled={normalizeTagName(query) === "" || isAtLimit}
+            >
+              {ADD_LABEL}
+            </Button>
           </div>
+
+          {isListVisible ? (
+            <ul
+              id={listboxId}
+              role="listbox"
+              className="absolute inset-x-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-control border border-border bg-surface p-1 shadow-card"
+            >
+              {rows.length === 0 ? (
+                <li
+                  role="presentation"
+                  className="px-3 py-2 text-body-sm text-muted-foreground"
+                >
+                  {NO_MATCH_MESSAGE}
+                </li>
+              ) : (
+                rows.map((row, index) => (
+                  <li
+                    key={`${row.isNew ? "new" : "option"}-${row.name}`}
+                    id={`${listboxId}-${index}`}
+                    role="option"
+                    aria-selected={index === activeIndex}
+                    onMouseDown={(event) => {
+                      // Selecting must not blur the field first.
+                      event.preventDefault();
+                      commit([row.name]);
+                    }}
+                    className={cn(
+                      "cursor-pointer rounded-control px-3 py-2 text-body-sm text-foreground motion-fast hover:bg-surface-muted",
+                      index === activeIndex && "bg-surface-muted",
+                    )}
+                  >
+                    {row.isNew ? `افزودن «${row.name}»` : row.name}
+                  </li>
+                ))
+              )}
+            </ul>
+          ) : null}
         </div>
-      ) : (
-        <p className="text-body-sm text-muted-foreground">
-          {EMPTY_OPTIONS_MESSAGE}
-        </p>
-      )}
+
+        <p className="text-body-sm text-muted-foreground">{HELPER_TEXT}</p>
+
+        {problem === null ? null : <FormError>{problem}</FormError>}
+      </div>
 
       {error ? <FormError>{error}</FormError> : null}
     </fieldset>

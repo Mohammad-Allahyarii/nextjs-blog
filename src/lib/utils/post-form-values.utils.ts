@@ -1,6 +1,8 @@
 // Pure helpers behind the unsaved-changes guard. They are kept free of React so
 // the dirty decision can be unit tested without mounting the post form.
 
+import { normalizeTagName, tagKey } from "@/src/lib/utils/tag-key";
+
 export type PostFormValues = {
   title: string;
   slug: string;
@@ -8,7 +10,7 @@ export type PostFormValues = {
   content: string;
   categoryId: string;
   coverImage: string;
-  tagIds: readonly number[];
+  tagNames: readonly string[];
 };
 
 /**
@@ -16,10 +18,10 @@ export type PostFormValues = {
  * coerced to a string so the helper never has to trust FormData types.
  */
 export function readPostFormValues(formData: FormData): PostFormValues {
-  const tagIds: number[] = [];
-  for (const value of formData.getAll("tagIds")) {
-    if (typeof value === "string" && /^\d+$/.test(value)) {
-      tagIds.push(Number(value));
+  const tagNames: string[] = [];
+  for (const value of formData.getAll("tagNames")) {
+    if (typeof value === "string") {
+      tagNames.push(value);
     }
   }
 
@@ -30,7 +32,7 @@ export function readPostFormValues(formData: FormData): PostFormValues {
     content: readString(formData, "content"),
     categoryId: readString(formData, "categoryId"),
     coverImage: readString(formData, "coverImage"),
-    tagIds,
+    tagNames,
   };
 }
 
@@ -52,9 +54,9 @@ export function normalizePostFormText(value: string): string {
 }
 
 /**
- * Compares two snapshots field by field. Tags are compared as sets, so the order
- * in which they were added does not matter, and reverting a change makes the
- * form clean again.
+ * Compares two snapshots field by field. Tags are compared as sets of keys, so
+ * the order and the spelling of a tag do not matter, and reverting a change
+ * makes the form clean again.
  */
 export function isPostFormDirty(
   current: PostFormValues,
@@ -87,11 +89,15 @@ export function isPostFormDirty(
   if (current.categoryId !== initial.categoryId) return true;
   if (current.coverImage !== initial.coverImage) return true;
 
-  const currentTags = new Set(current.tagIds);
-  const initialTags = new Set(initial.tagIds);
+  const currentTags = new Set(
+    current.tagNames.map((name) => tagKey(normalizeTagName(name))),
+  );
+  const initialTags = new Set(
+    initial.tagNames.map((name) => tagKey(normalizeTagName(name))),
+  );
   if (currentTags.size !== initialTags.size) return true;
-  for (const tagId of currentTags) {
-    if (!initialTags.has(tagId)) return true;
+  for (const tag of currentTags) {
+    if (!initialTags.has(tag)) return true;
   }
 
   return false;

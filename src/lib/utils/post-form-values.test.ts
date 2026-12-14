@@ -15,7 +15,7 @@ function values(overrides: Partial<PostFormValues> = {}): PostFormValues {
     content: "متن",
     categoryId: "1",
     coverImage: "https://res.cloudinary.com/demo/image/upload/v1/blog/u/cover.jpg",
-    tagIds: [2, 3],
+    tagNames: ["ری‌اکت", "نکست"],
     ...overrides,
   };
 }
@@ -27,13 +27,13 @@ describe("normalizePostFormText", () => {
 });
 
 describe("readPostFormValues", () => {
-  it("coerces tags and ignores non-numeric values", () => {
+  it("reads the tag names and ignores non-string values", () => {
     const formData = new FormData();
     formData.append("title", "t");
-    formData.append("tagIds", "2");
-    formData.append("tagIds", "x");
+    formData.append("tagNames", "ری‌اکت");
+    formData.append("tagNames", "نکست");
 
-    expect(readPostFormValues(formData).tagIds).toEqual([2]);
+    expect(readPostFormValues(formData).tagNames).toEqual(["ری‌اکت", "نکست"]);
   });
 });
 
@@ -61,20 +61,38 @@ describe("isPostFormDirty", () => {
 
   it("is false when tags are reordered", () => {
     expect(
-      isPostFormDirty(values({ tagIds: [3, 2] }), values({ tagIds: [2, 3] })),
+      isPostFormDirty(
+        values({ tagNames: ["نکست", "ری‌اکت"] }),
+        values({ tagNames: ["ری‌اکت", "نکست"] }),
+      ),
+    ).toBe(false);
+  });
+
+  it("is false when a tag is typed with another spelling", () => {
+    expect(
+      isPostFormDirty(
+        values({ tagNames: ["  React  "] }),
+        values({ tagNames: ["react"] }),
+      ),
     ).toBe(false);
   });
 
   it("is true when a tag is added", () => {
     expect(
-      isPostFormDirty(values({ tagIds: [2, 3, 4] }), values({ tagIds: [2, 3] })),
+      isPostFormDirty(
+        values({ tagNames: ["ری‌اکت", "نکست", "ویو"] }),
+        values({ tagNames: ["ری‌اکت", "نکست"] }),
+      ),
     ).toBe(true);
   });
 
   it("is true when the cover changes", () => {
     expect(
       isPostFormDirty(
-        values({ coverImage: "https://res.cloudinary.com/demo/image/upload/v1/blog/u/other.jpg" }),
+        values({
+          coverImage:
+            "https://res.cloudinary.com/demo/image/upload/v1/blog/u/other.jpg",
+        }),
         values(),
       ),
     ).toBe(true);
