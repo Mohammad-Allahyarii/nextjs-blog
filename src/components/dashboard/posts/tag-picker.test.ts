@@ -5,6 +5,11 @@ import { describe, expect, it } from "vitest";
 import TagPicker, {
   addTypedTags,
   filterTagOptions,
+  getPendingTag,
+  getTagInputProblem,
+  isTagQueryInvalid,
+  TAG_DUPLICATE_MESSAGE,
+  TAG_INVALID_MESSAGE,
   type SelectedTag,
 } from "@/src/components/dashboard/posts/tag-picker";
 
@@ -107,6 +112,84 @@ describe("TagPicker", () => {
     const html = render(OPTIONS, ["React"]);
 
     expect(html.match(/name="tagNames"/g)).toHaveLength(1);
+  });
+
+  it("shows the add button next to the field", () => {
+    const html = render();
+
+    expect(html).toContain('type="button"');
+    expect(html).toContain("افزودن</button>");
+    // The button must not submit the post form on its own.
+    expect(html).not.toContain('type="submit"');
+  });
+
+  it("disables the add button while the field is empty", () => {
+    const html = render();
+    const button = /<button[^>]*>افزودن<\/button>/.exec(html)?.[0] ?? "";
+
+    expect(button).toContain(' disabled=""');
+  });
+
+  it("shows the helper text under the field", () => {
+    expect(render()).toContain(
+      "برچسب دلخواهت را بنویس و Enter بزن. پیشنهادها اختیاری‌اند.",
+    );
+  });
+
+  it("disables the add button at the limit", () => {
+    const html = render(OPTIONS, ["ری‌اکت"], 1);
+    const button = /<button[^>]*>افزودن<\/button>/.exec(html)?.[0] ?? "";
+
+    expect(button).toContain(' disabled=""');
+  });
+});
+
+describe("isTagQueryInvalid", () => {
+  it("accepts an empty field", () => {
+    expect(isTagQueryInvalid("  ")).toBe(false);
+  });
+
+  it("accepts a usable name", () => {
+    expect(isTagQueryInvalid("ری‌اکت")).toBe(false);
+  });
+
+  it("rejects text without a letter or a digit", () => {
+    expect(isTagQueryInvalid("!!!")).toBe(true);
+  });
+});
+
+describe("getTagInputProblem", () => {
+  const none: SelectedTag[] = [];
+
+  it("reports nothing for an empty field", () => {
+    expect(getTagInputProblem(none, "")).toBeNull();
+  });
+
+  it("reports an invalid name", () => {
+    expect(getTagInputProblem(none, "...")).toBe(TAG_INVALID_MESSAGE);
+  });
+
+  it("reports a name that is already selected", () => {
+    expect(getTagInputProblem(addTypedTags(none, ["React"], 8), "react")).toBe(
+      TAG_DUPLICATE_MESSAGE,
+    );
+  });
+});
+
+describe("getPendingTag", () => {
+  const none: SelectedTag[] = [];
+
+  it("keeps a valid name for the submit", () => {
+    expect(getPendingTag(none, " برچسب تازه ", 8)).toBe("برچسب تازه");
+  });
+
+  it("drops an invalid or repeated name", () => {
+    expect(getPendingTag(none, "!!!", 8)).toBeNull();
+    expect(getPendingTag(addTypedTags(none, ["React"], 8), "react", 8)).toBeNull();
+  });
+
+  it("drops the name at the limit", () => {
+    expect(getPendingTag(addTypedTags(none, ["React"], 1), "CSS", 1)).toBeNull();
   });
 });
 

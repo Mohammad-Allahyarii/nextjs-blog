@@ -1,7 +1,15 @@
 "use client";
 
-import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 
+import { Button } from "@/src/components/common/Button";
 import FormError from "@/src/components/common/form-error";
 import CloseIcon from "@/src/components/icons/close-icon";
 import {
@@ -14,8 +22,14 @@ import { cn } from "@/src/lib/utils/ui.utils";
 
 const LEGEND = "برچسب‌ها";
 const ADD_PLACEHOLDER = "افزودن برچسب...";
+const ADD_LABEL = "افزودن";
+const HELPER_TEXT =
+  "برچسب دلخواهت را بنویس و Enter بزن. پیشنهادها اختیاری‌اند.";
 const NO_MATCH_MESSAGE = "برچسبی پیدا نشد. با Enter ساخته می‌شود.";
 const REMOVE_LABEL_PREFIX = "حذف برچسب";
+
+export const TAG_INVALID_MESSAGE = "این برچسب معتبر نیست.";
+export const TAG_DUPLICATE_MESSAGE = "این برچسب قبلاً انتخاب شده است.";
 
 type TagOption = { name: string };
 
@@ -73,6 +87,50 @@ export function addTypedTags(
   return next;
 }
 
+/** True for typed text that can never become a tag; an empty field is fine. */
+export function isTagQueryInvalid(query: string): boolean {
+  const name = normalizeTagName(query);
+  return name !== "" && !isValidTagName(name);
+}
+
+/**
+ * Why the typed text cannot become another tag, or null when it can or the
+ * field is empty. A repeated tag is reported but never added.
+ */
+export function getTagInputProblem(
+  selected: readonly SelectedTag[],
+  query: string,
+): string | null {
+  if (isTagQueryInvalid(query)) {
+    return TAG_INVALID_MESSAGE;
+  }
+
+  const key = tagKey(normalizeTagName(query));
+  if (key === "") {
+    return null;
+  }
+
+  return selected.some((tag) => tag.key === key)
+    ? TAG_DUPLICATE_MESSAGE
+    : null;
+}
+
+/**
+ * The typed name that a submit still carries as a tag: it is valid, not
+ * selected yet, and the selection is below the cap.
+ */
+export function getPendingTag(
+  selected: readonly SelectedTag[],
+  query: string,
+  maxSelected: number,
+): string | null {
+  if (selected.length >= maxSelected) return null;
+  if (getTagInputProblem(selected, query) !== null) return null;
+
+  const name = normalizeTagName(query);
+  return name === "" ? null : name;
+}
+
 type TagPickerProps = {
   /** Suggested tags only; a tag already on the post is added by the caller. */
   options: readonly TagOption[];
@@ -89,10 +147,12 @@ export default function TagPicker({
   error,
 }: TagPickerProps) {
   const listboxId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
   const [selected, setSelected] = useState<SelectedTag[]>(() =>
     addTypedTags([], defaultSelected, maxSelected),
   );
   const [query, setQuery] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   // An input method owns the keys until it finishes the composition.
@@ -108,6 +168,8 @@ export default function TagPicker({
   );
 
   const isAtLimit = selected.length >= maxSelected;
+  // A valid name still in the field travels with the form, so a submit keeps it.
+  const pendingName = getPendingTag(selected, query, maxSelected);
 
   // The typed name is offered as a new tag when no suggestion has its key.
   const rows = useMemo<ListRow[]>(() => {
@@ -132,10 +194,47 @@ export default function TagPicker({
   const isListVisible = isOpen && !isAtLimit;
   const activeRow = isListVisible ? rows[activeIndex] : undefined;
 
+  // Invalid text blocks the submit of the post form, not only the add button.
+  useEffect(() => {
+    const form = inputRef.current?.closest("form");
+    if (!form) return;
+
+    function handleSubmit(event: Event) {
+      if (!isTagQueryInvalid(query)) return;
+
+      // The post form dispatches its action by hand, so the event must not
+      // reach it, and the browser must not submit either.
+      event.preventDefault();
+      event.stopPropagation();
+      setProblem(TAG_INVALID_MESSAGE);
+    }
+
+    form.addEventListener("submit", handleSubmit, true);
+    return () => form.removeEventListener("submit", handleSubmit, true);
+  }, [query]);
+
   function commit(names: readonly string[]) {
     setSelected((current) => addTypedTags(current, names, maxSelected));
     setQuery("");
+    setProblem(null);
     setActiveIndex(0);
+  }
+
+  /** The add button and Enter share this path. */
+  function addTyped() {
+    const issue = getTagInputProblem(selected, query);
+    if (issue !== null) {
+      setProblem(issue);
+      inputRef.current?.focus();
+      return;
+    }
+
+    if (!isAtLimit) {
+      commit([query]);
+    }
+
+    // The field keeps the focus, so the next tag can be typed right away.
+    inputRef.current?.focus();
   }
 
   function removeTag(key: string) {
@@ -143,6 +242,8 @@ export default function TagPicker({
   }
 
   function handleChange(value: string) {
+    setProblem(null);
+
     if (/[,،]/u.test(value)) {
       const parts = value.split(/[,،]/u);
       const rest = parts.pop() ?? "";
@@ -167,6 +268,12 @@ export default function TagPicker({
 
       if (event.key === "Enter" && activeRow !== undefined) {
         commit([activeRow.name]);
+        return;
+      }
+
+      const issue = getTagInputProblem(selected, query);
+      if (issue !== null) {
+        setProblem(issue);
         return;
       }
 
@@ -228,35 +335,57 @@ export default function TagPicker({
           </ul>
         ) : null}
 
+        {/* The name still in the field is part of the payload of a submit. */}
+        {pendingName === null ? null : (
+          <input type="hidden" name="tagNames" value={pendingName} />
+        )}
+
         <div className="relative">
-          <input
-            type="text"
-            role="combobox"
-            aria-label={LEGEND}
-            aria-autocomplete="list"
-            aria-expanded={isListVisible}
-            aria-controls={listboxId}
-            aria-activedescendant={
-              activeRow === undefined
-                ? undefined
-                : `${listboxId}-${activeIndex}`
-            }
-            placeholder={ADD_PLACEHOLDER}
-            value={query}
-            disabled={isAtLimit}
-            onChange={(event) => handleChange(event.target.value)}
-            onFocus={() => setIsOpen(true)}
-            onBlur={() => setIsOpen(false)}
-            onKeyDown={handleKeyDown}
-            onCompositionStart={() => {
-              isComposing.current = true;
-            }}
-            onCompositionEnd={(event) => {
-              isComposing.current = false;
-              setQuery(event.currentTarget.value);
-            }}
-            className="w-full rounded-control border border-border bg-surface px-3.5 py-2.5 text-body-sm text-foreground motion-fast placeholder:text-subtle-foreground focus-ring-soft disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-subtle-foreground disabled:opacity-60"
-          />
+          <div className="flex items-center gap-2">
+            <input
+              ref={inputRef}
+              type="text"
+              role="combobox"
+              aria-label={LEGEND}
+              aria-autocomplete="list"
+              aria-expanded={isListVisible}
+              aria-controls={listboxId}
+              aria-activedescendant={
+                activeRow === undefined
+                  ? undefined
+                  : `${listboxId}-${activeIndex}`
+              }
+              aria-invalid={problem === null ? undefined : true}
+              placeholder={ADD_PLACEHOLDER}
+              value={query}
+              disabled={isAtLimit}
+              onChange={(event) => handleChange(event.target.value)}
+              onFocus={() => setIsOpen(true)}
+              onBlur={() => setIsOpen(false)}
+              onKeyDown={handleKeyDown}
+              onCompositionStart={() => {
+                isComposing.current = true;
+              }}
+              onCompositionEnd={(event) => {
+                isComposing.current = false;
+                setQuery(event.currentTarget.value);
+              }}
+              className={cn(
+                "min-w-0 flex-1 rounded-control border bg-surface px-3.5 py-2.5 text-body-sm text-foreground motion-fast placeholder:text-subtle-foreground focus-ring-soft disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-subtle-foreground disabled:opacity-60",
+                problem === null ? "border-border" : "border-danger",
+              )}
+            />
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={addTyped}
+              disabled={normalizeTagName(query) === "" || isAtLimit}
+            >
+              {ADD_LABEL}
+            </Button>
+          </div>
 
           {isListVisible ? (
             <ul
@@ -295,6 +424,10 @@ export default function TagPicker({
             </ul>
           ) : null}
         </div>
+
+        <p className="text-body-sm text-muted-foreground">{HELPER_TEXT}</p>
+
+        {problem === null ? null : <FormError>{problem}</FormError>}
       </div>
 
       {error ? <FormError>{error}</FormError> : null}
