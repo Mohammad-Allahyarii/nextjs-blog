@@ -285,9 +285,9 @@ export default function PostForm(props: PostFormProps) {
 
               <TagPicker
                 options={options.tags}
-                defaultSelectedIds={post?.tagIds ?? []}
+                defaultSelected={post?.tags ?? []}
                 maxSelected={POST_MAX_TAGS}
-                error={fieldErrors.tagIds}
+                error={fieldErrors.tagNames}
               />
 
               {post ? (

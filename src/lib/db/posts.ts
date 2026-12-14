@@ -45,7 +45,7 @@ const postEditorSelect = {
   categoryId: true,
   publishedAt: true,
   rejectionReason: true,
-  tags: { select: { id: true }, orderBy: { id: "asc" } },
+  tags: { select: { name: true }, orderBy: { name: "asc" } },
 } satisfies Prisma.PostSelect;
 
 type PostListRow = Prisma.PostGetPayload<{ select: typeof postListSelect }>;
@@ -110,7 +110,7 @@ export async function getOwnPostForEdit(
     coverImage: row.coverImage,
     status: row.status,
     categoryId: row.categoryId,
-    tagIds: row.tags.map((tag) => tag.id),
+    tags: row.tags.map((tag) => tag.name),
     publishedAt: row.publishedAt,
     rejectionReason: row.rejectionReason,
   };
@@ -144,7 +144,10 @@ export async function listPostFormOptions(): Promise<PostFormOptions> {
       orderBy: { name: "asc" },
       take: POST_FORM_OPTIONS_LIMIT,
     }),
+    // Only suggested tags are offered. A tag the author already used is added
+    // by the editor itself, so an unsuggested one still shows on its post.
     db.tag.findMany({
+      where: { isSuggested: true },
       select: { id: true, name: true },
       orderBy: { name: "asc" },
       take: POST_FORM_OPTIONS_LIMIT,
@@ -156,12 +159,4 @@ export async function listPostFormOptions(): Promise<PostFormOptions> {
 
 export async function categoryExists(id: number): Promise<boolean> {
   return (await db.category.count({ where: { id } })) > 0;
-}
-
-export async function allTagsExist(ids: readonly number[]): Promise<boolean> {
-  if (ids.length === 0) {
-    return true;
-  }
-
-  return (await db.tag.count({ where: { id: { in: [...ids] } } })) === ids.length;
 }

@@ -9,7 +9,7 @@ const POST_FIELD_NAMES: readonly PostFieldName[] = [
   "content",
   "coverImage",
   "categoryId",
-  "tagIds",
+  "tagNames",
 ];
 
 /** Reads the post editor fields from a form. Values are untrusted and are validated later by Zod. */
@@ -21,7 +21,7 @@ export function formDataToPostInput(formData: FormData) {
     content: formData.get("content") ?? "",
     coverImage: formData.get("coverImage"),
     categoryId: formData.get("categoryId"),
-    tagIds: formData.getAll("tagIds"),
+    tagNames: formData.getAll("tagNames"),
     intent: formData.get("intent"),
   };
 }
