@@ -60,9 +60,27 @@ model Category {
 model Tag {
   id    Int    @id @default(autoincrement())
   name  String
+  // The normalized key of the name (see src/lib/utils/tag-key.ts).
   slug  String @unique
+  // Only a suggested tag is offered in the post editor. Tags created by an
+  // author while saving a post stay out of that list.
+  isSuggested Boolean @default(false)
   // Implicit many-to-many: Prisma creates the join table itself.
   posts Post[]
+  // Older keys that still resolve to this tag.
+  aliases TagAlias[]
+}
+
+// A key that was used for this tag before it was renamed or merged. The key is
+// unique across all tags, so it resolves to exactly one tag.
+model TagAlias {
+  id    Int    @id @default(autoincrement())
+  key   String @unique
+  tagId Int
+
+  tag Tag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@index([tagId])
 }
 
 model Post {
