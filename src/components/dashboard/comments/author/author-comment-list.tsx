@@ -8,7 +8,11 @@ type AuthorCommentListProps = {
   items: AuthorCommentItem[];
 };
 
-function displayName(item: AuthorCommentItem): string {
+/**
+ * The name a comment shows. Exported because the home page shows the same
+ * author on its own shorter list.
+ */
+export function getAuthorDisplayName(item: AuthorCommentItem): string {
   const name = item.author.name.trim();
   if (name !== "") return name;
 
@@ -29,7 +33,7 @@ export default function AuthorCommentList({ items }: AuthorCommentListProps) {
             <div className="flex flex-col gap-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-body-sm font-medium text-foreground">
-                  {displayName(item)}
+                  {getAuthorDisplayName(item)}
                 </span>
                 <span className="text-label text-muted-foreground">
                   {formatDate(item.createdAt.toISOString())}
