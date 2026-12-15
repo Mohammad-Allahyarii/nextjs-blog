@@ -7,4 +7,8 @@ export type PublicTag = {
   slug: string;
   /** Older keys that still point at this tag. */
   aliasKeys: string[];
+  /** Only a suggested tag is offered by the search dialog. */
+  isSuggested: boolean;
+  /** The count of the published posts of this tag. */
+  publishedPostCount: number;
 };
