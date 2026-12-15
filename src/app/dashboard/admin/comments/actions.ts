@@ -12,7 +12,7 @@ import {
   RATE_LIMIT_ACTIONS,
   RATE_LIMITS,
 } from "@/src/lib/constants/rate-limit.constants";
-import { requirePermission } from "@/src/lib/dal";
+import { requireActiveUser, requirePermission } from "@/src/lib/dal";
 import { db } from "@/src/lib/db";
 import { checkRateLimit, userRateLimitKey } from "@/src/lib/rate-limit";
 import {
@@ -52,6 +52,9 @@ export async function moderateComments(
 ): Promise<ModerateCommentsResult> {
   // Guests and users without comment:moderate are stopped before any input read.
   const session = await requirePermission({ comment: ["moderate"] });
+
+  const activeUser = await requireActiveUser(session.user.id);
+  if (!activeUser.ok) return failure("generic");
 
   // One bulk call counts as one request, whatever the number of ids.
   const rateLimit = await checkRateLimit(

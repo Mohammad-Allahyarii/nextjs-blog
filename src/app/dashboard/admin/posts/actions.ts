@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { logAudit } from "@/src/lib/audit";
 import { invalidatePostCaches } from "@/src/lib/cache/invalidate";
+import { BANNED_USER_MESSAGE } from "@/src/lib/constants/ban.constants";
 import { POST_MESSAGES } from "@/src/lib/constants/post-messages.constants";
 import { POST_REVIEW_MESSAGES } from "@/src/lib/constants/post-review-messages.constants";
 import {
@@ -17,7 +18,7 @@ import {
   STAFF_POSTS_PATH,
   getStaffPostPath,
 } from "@/src/lib/constants/staff-post-routes.constants";
-import { requirePermission } from "@/src/lib/dal";
+import { requireActiveUser, requirePermission } from "@/src/lib/dal";
 import { db } from "@/src/lib/db";
 import { buildReviewNotificationData } from "@/src/lib/notification";
 import { checkRateLimit, userRateLimitKey } from "@/src/lib/rate-limit";
@@ -52,6 +53,9 @@ async function runReview(
 ): Promise<PostReviewState> {
   const session = await requirePermission({ post: ["review"] });
   const reviewerId = session.user.id;
+
+  const activeUser = await requireActiveUser(reviewerId);
+  if (!activeUser.ok) return failure(BANNED_USER_MESSAGE);
 
   const rateLimit = await checkRateLimit(
     userRateLimitKey(RATE_LIMIT_ACTIONS.privileged, reviewerId),

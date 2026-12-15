@@ -5,13 +5,14 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/src/lib/auth";
 import { logAudit } from "@/src/lib/audit";
+import { BANNED_USER_MESSAGE } from "@/src/lib/constants/ban.constants";
 import {
   RATE_LIMIT_ACTIONS,
   RATE_LIMITED_MESSAGE,
   RATE_LIMITS,
 } from "@/src/lib/constants/rate-limit.constants";
 import { BAN_DURATION_SECONDS } from "@/src/lib/constants/user-management.constants";
-import { requirePermission } from "@/src/lib/dal";
+import { requireActiveUser, requirePermission } from "@/src/lib/dal";
 import { countAdmins, getUserById } from "@/src/lib/db/users";
 import type { Role } from "@/src/lib/permissions";
 import { checkRateLimit, userRateLimitKey } from "@/src/lib/rate-limit";
@@ -90,6 +91,9 @@ export async function banUserAction(
 ): Promise<UserActionState> {
   const session = await requirePermission({ user: ["ban"] });
 
+  const activeUser = await requireActiveUser(session.user.id);
+  if (!activeUser.ok) return { status: "error", message: BANNED_USER_MESSAGE };
+
   const rateLimit = await checkRateLimit(
     userRateLimitKey(RATE_LIMIT_ACTIONS.privileged, session.user.id),
     RATE_LIMITS.privileged,
@@ -151,6 +155,9 @@ export async function unbanUserAction(
 ): Promise<UserActionState> {
   const session = await requirePermission({ user: ["ban"] });
 
+  const activeUser = await requireActiveUser(session.user.id);
+  if (!activeUser.ok) return { status: "error", message: BANNED_USER_MESSAGE };
+
   const rateLimit = await checkRateLimit(
     userRateLimitKey(RATE_LIMIT_ACTIONS.privileged, session.user.id),
     RATE_LIMITS.privileged,
@@ -193,6 +200,9 @@ export async function setUserRoleAction(
   formData: FormData,
 ): Promise<UserActionState> {
   const session = await requirePermission({ user: ["set-role"] });
+
+  const activeUser = await requireActiveUser(session.user.id);
+  if (!activeUser.ok) return { status: "error", message: BANNED_USER_MESSAGE };
 
   const rateLimit = await checkRateLimit(
     userRateLimitKey(RATE_LIMIT_ACTIONS.privileged, session.user.id),
@@ -240,6 +250,9 @@ export async function revokeUserSessionsAction(
   formData: FormData,
 ): Promise<UserActionState> {
   const session = await requirePermission({ session: ["revoke"] });
+
+  const activeUser = await requireActiveUser(session.user.id);
+  if (!activeUser.ok) return { status: "error", message: BANNED_USER_MESSAGE };
 
   const rateLimit = await checkRateLimit(
     userRateLimitKey(RATE_LIMIT_ACTIONS.privileged, session.user.id),

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { BANNED_USER_MESSAGE } from "@/src/lib/constants/ban.constants";
 import {
   AVATAR_CONFIRM_FAILED_MESSAGE,
   AVATAR_CONFIRM_INVALID_MESSAGE,
@@ -23,7 +24,7 @@ import {
   signAvatarUpload,
   verifyAvatarAsset,
 } from "@/src/lib/avatar-storage";
-import { requireUser } from "@/src/lib/dal";
+import { requireActiveUser, requireUser } from "@/src/lib/dal";
 import { db } from "@/src/lib/db";
 import { checkRateLimit, userRateLimitKey } from "@/src/lib/rate-limit";
 import type {
@@ -53,6 +54,9 @@ export async function updateProfileNameAction(
 ): Promise<ProfileNameFormState> {
   // The id always comes from the session, never from the form.
   const user = await requireUser();
+
+  const activeUser = await requireActiveUser(user.id);
+  if (!activeUser.ok) return { status: "error", message: BANNED_USER_MESSAGE };
 
   const parsed = profileSchema.safeParse({
     firstName: formData.get("firstName"),
@@ -102,6 +106,9 @@ export async function updateProfileNameAction(
 export async function getAvatarUploadSignatureAction(): Promise<AvatarUploadSignatureResult> {
   const user = await requireUser();
 
+  const activeUser = await requireActiveUser(user.id);
+  if (!activeUser.ok) return { status: "error", message: BANNED_USER_MESSAGE };
+
   const rateLimit = await checkRateLimit(
     userRateLimitKey(RATE_LIMIT_ACTIONS.avatarUpdate, user.id),
     RATE_LIMITS.avatarUpdate,
@@ -121,6 +128,9 @@ export async function getAvatarUploadSignatureAction(): Promise<AvatarUploadSign
 // the real asset of the session user and only then writes the URL.
 export async function confirmAvatarUploadAction(): Promise<AvatarFormState> {
   const user = await requireUser();
+
+  const activeUser = await requireActiveUser(user.id);
+  if (!activeUser.ok) return { status: "error", message: BANNED_USER_MESSAGE };
 
   const asset = await verifyAvatarAsset(user.id);
   if (!asset.ok) {
@@ -158,6 +168,9 @@ export async function confirmAvatarUploadAction(): Promise<AvatarFormState> {
 // No form fields: the only input is the session, so there is nothing to read.
 export async function removeAvatarAction(): Promise<AvatarFormState> {
   const user = await requireUser();
+
+  const activeUser = await requireActiveUser(user.id);
+  if (!activeUser.ok) return { status: "error", message: BANNED_USER_MESSAGE };
 
   const rateLimit = await checkRateLimit(
     userRateLimitKey(RATE_LIMIT_ACTIONS.avatarRemove, user.id),

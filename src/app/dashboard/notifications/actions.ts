@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 
-import { requireUser } from "@/src/lib/dal";
+import { BANNED_USER_MESSAGE } from "@/src/lib/constants/ban.constants";
+import { requireActiveUser, requireUser } from "@/src/lib/dal";
 import {
   deleteExpiredNotifications,
   markAllNotificationsRead,
@@ -22,6 +23,9 @@ export async function markNotificationReadAction(
 ): Promise<NotificationActionResult> {
   // requireUser throws a redirect, so it stays outside the try block.
   const user = await requireUser();
+
+  const activeUser = await requireActiveUser(user.id);
+  if (!activeUser.ok) return { ok: false, error: BANNED_USER_MESSAGE };
 
   // Nothing reaches the database before the untrusted id is validated.
   const parsed = notificationIdSchema.safeParse(id);
@@ -49,6 +53,10 @@ export async function markNotificationReadAction(
 
 export async function markAllNotificationsReadAction(): Promise<NotificationActionResult> {
   const user = await requireUser();
+
+  const activeUser = await requireActiveUser(user.id);
+  if (!activeUser.ok) return { ok: false, error: BANNED_USER_MESSAGE };
+
   const now = Date.now();
 
   try {

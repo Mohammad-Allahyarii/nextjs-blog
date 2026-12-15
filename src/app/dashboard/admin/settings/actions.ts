@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { BANNED_USER_MESSAGE } from "@/src/lib/constants/ban.constants";
 import {
   RATE_LIMIT_ACTIONS,
   RATE_LIMITED_MESSAGE,
@@ -8,7 +9,7 @@ import {
 } from "@/src/lib/constants/rate-limit.constants";
 import { SITE_SETTINGS_ID } from "@/src/lib/constants/settings.constants";
 import { logAudit } from "@/src/lib/audit";
-import { requirePermission } from "@/src/lib/dal";
+import { requireActiveUser, requirePermission } from "@/src/lib/dal";
 import { db } from "@/src/lib/db";
 import { getSiteSettings } from "@/src/lib/db/settings";
 import { checkRateLimit, userRateLimitKey } from "@/src/lib/rate-limit";
@@ -26,6 +27,9 @@ export async function updateSiteSettingsAction(
 ): Promise<SettingsActionState> {
   // Permission is checked before anything coming from the browser is read.
   const session = await requirePermission({ settings: ["manage"] });
+
+  const activeUser = await requireActiveUser(session.user.id);
+  if (!activeUser.ok) return { status: "error", message: BANNED_USER_MESSAGE };
 
   const rateLimit = await checkRateLimit(
     userRateLimitKey(RATE_LIMIT_ACTIONS.privileged, session.user.id),

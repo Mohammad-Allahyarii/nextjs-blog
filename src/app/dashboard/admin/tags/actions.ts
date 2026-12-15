@@ -4,12 +4,13 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { logAudit } from "@/src/lib/audit";
 import { invalidatePublicPosts } from "@/src/lib/cache/invalidate";
+import { BANNED_USER_MESSAGE } from "@/src/lib/constants/ban.constants";
 import {
   RATE_LIMIT_ACTIONS,
   RATE_LIMITED_MESSAGE,
   RATE_LIMITS,
 } from "@/src/lib/constants/rate-limit.constants";
-import { requirePermission } from "@/src/lib/dal";
+import { requireActiveUser, requirePermission } from "@/src/lib/dal";
 import { db } from "@/src/lib/db";
 import { getPrismaErrorCode } from "@/src/lib/db/errors";
 import { findTagKeyOwner } from "@/src/lib/db/tags";
@@ -64,6 +65,9 @@ export async function createTagAction(
   formData: FormData,
 ): Promise<TaxonomyActionState> {
   const session = await requirePermission({ tag: ["manage"] });
+
+  const activeUser = await requireActiveUser(session.user.id);
+  if (!activeUser.ok) return { status: "error", message: BANNED_USER_MESSAGE };
 
   const rateLimit = await checkRateLimit(
     userRateLimitKey(RATE_LIMIT_ACTIONS.privileged, session.user.id),
@@ -121,6 +125,9 @@ export async function updateTagAction(
   formData: FormData,
 ): Promise<TaxonomyActionState> {
   const session = await requirePermission({ tag: ["manage"] });
+
+  const activeUser = await requireActiveUser(session.user.id);
+  if (!activeUser.ok) return { status: "error", message: BANNED_USER_MESSAGE };
 
   const rateLimit = await checkRateLimit(
     userRateLimitKey(RATE_LIMIT_ACTIONS.privileged, session.user.id),
@@ -200,6 +207,9 @@ export async function deleteTagAction(
 ): Promise<TaxonomyActionState> {
   const session = await requirePermission({ tag: ["manage"] });
 
+  const activeUser = await requireActiveUser(session.user.id);
+  if (!activeUser.ok) return { status: "error", message: BANNED_USER_MESSAGE };
+
   const rateLimit = await checkRateLimit(
     userRateLimitKey(RATE_LIMIT_ACTIONS.privileged, session.user.id),
     RATE_LIMITS.privileged,
@@ -242,6 +252,9 @@ export async function mergeTagsAction(
   formData: FormData,
 ): Promise<TaxonomyActionState> {
   const session = await requirePermission({ tag: ["manage"] });
+
+  const activeUser = await requireActiveUser(session.user.id);
+  if (!activeUser.ok) return { status: "error", message: BANNED_USER_MESSAGE };
 
   const rateLimit = await checkRateLimit(
     userRateLimitKey(RATE_LIMIT_ACTIONS.privileged, session.user.id),
@@ -346,6 +359,9 @@ export async function setTagSuggestedAction(
   formData: FormData,
 ): Promise<TaxonomyActionState> {
   const session = await requirePermission({ tag: ["manage"] });
+
+  const activeUser = await requireActiveUser(session.user.id);
+  if (!activeUser.ok) return { status: "error", message: BANNED_USER_MESSAGE };
 
   const rateLimit = await checkRateLimit(
     userRateLimitKey(RATE_LIMIT_ACTIONS.privileged, session.user.id),
