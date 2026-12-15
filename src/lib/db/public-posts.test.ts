@@ -5,6 +5,7 @@ import { PUBLIC_POSTS_PAGE_SIZE } from "@/src/lib/constants/public-post.constant
 import {
   getPublishedPostBySlug,
   listPublishedPosts,
+  searchPublishedPosts,
 } from "@/src/lib/db/public-posts";
 
 type PostQueryArgs = {
@@ -15,16 +16,17 @@ type PostQueryArgs = {
   select?: Record<string, unknown>;
 };
 
-const { postCountMock, postFindManyMock, postFindFirstMock } = vi.hoisted(
-  () => ({
+const { postCountMock, postFindManyMock, postFindFirstMock, queryRawMock } =
+  vi.hoisted(() => ({
     postCountMock: vi.fn<(args: PostQueryArgs) => Promise<number>>(),
     postFindManyMock: vi.fn<(args: PostQueryArgs) => Promise<unknown[]>>(),
     postFindFirstMock: vi.fn<(args: PostQueryArgs) => Promise<unknown | null>>(),
-  }),
-);
+    queryRawMock: vi.fn<(...args: unknown[]) => Promise<unknown[]>>(),
+  }));
 
 vi.mock("@/src/lib/db", () => ({
   db: {
+    $queryRaw: queryRawMock,
     post: {
       count: postCountMock,
       findMany: postFindManyMock,
@@ -274,6 +276,67 @@ describe("listPublishedPosts", () => {
     const result = await listPublishedPosts({ page: 1 });
 
     expect(result.items).toEqual([]);
+  });
+});
+
+describe("searchPublishedPosts", () => {
+  it("clamps an out-of-range page before reading the rows", async () => {
+    queryRawMock
+      .mockResolvedValueOnce([{ total: 25 }])
+      .mockResolvedValueOnce([]);
+
+    const result = await searchPublishedPosts({ page: 9, words: ["react"] });
+
+    expect(result).toEqual({ items: [], total: 25, page: 3, pageCount: 3 });
+
+    const idCall = queryRawMock.mock.calls[1] as unknown[];
+
+    expect(idCall.at(-2)).toBe(PUBLIC_POSTS_PAGE_SIZE);
+    expect(idCall.at(-1)).toBe(24);
+  });
+
+  it("keeps the scored order and the public select of the cards", async () => {
+    queryRawMock
+      .mockResolvedValueOnce([{ total: 2 }])
+      .mockResolvedValueOnce([{ id: 9 }, { id: 7 }]);
+    postFindManyMock.mockResolvedValue([
+      { ...LIST_ROW, id: 7 },
+      { ...LIST_ROW, id: 9 },
+    ]);
+
+    const result = await searchPublishedPosts({ page: 1, words: ["react"] });
+
+    expect(result.items.map((item) => item.id)).toEqual([9, 7]);
+    expect(postFindManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { ...VISIBILITY, id: { in: [9, 7] } },
+      }),
+    );
+    expect(postFindManyMock.mock.calls[0]?.[0]?.select).toHaveProperty(
+      "author",
+      { select: { firstName: true, lastName: true } },
+    );
+    expect(postFindManyMock.mock.calls[0]?.[0]?.select).not.toHaveProperty(
+      "content",
+    );
+  });
+
+  it("keeps the words as bound parameters", async () => {
+    queryRawMock.mockResolvedValue([{ total: 0 }]);
+
+    await searchPublishedPosts({ page: 1, words: ["ري‌اكت", "css"] });
+
+    const [strings, ...values] = queryRawMock.mock.calls[0] as [
+      TemplateStringsArray,
+      ...unknown[],
+    ];
+    const sql = Array.from(strings).join("");
+
+    expect(sql).not.toContain("css");
+    expect(values[0]).toEqual(["ري‌اكت", "css"]);
+    expect(sql).toContain('FROM "Post"');
+    expect(sql).toContain('"publishedAt" IS NOT NULL');
+    expect(sql).toContain("search_normalize");
   });
 });
 

@@ -6,6 +6,11 @@ import BlogFilters from "@/src/components/blog/blog-filters";
 
 // The router context is not available in the node test environment, so the link
 // is replaced by the anchor it renders.
+// The search box submits with the router, which has no context here.
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: () => {} }),
+}));
+
 vi.mock("next/link", async () => {
   const { createElement: create } = await import("react");
 
@@ -102,11 +107,23 @@ describe("BlogFilters", () => {
     expect(html.indexOf("سی‌اس‌اس")).toBeLessThan(html.indexOf("همه‌ی دسته‌ها"));
   });
 
-  it("keeps the search and the sort controls", () => {
+  it("keeps the search control and drops the sort select", () => {
     const html = render();
 
     expect(html).toContain('role="search"');
-    expect(html).toContain("جستجو در میان عنوان‌ها، نویسندگان و مفاهیم...");
-    expect(html).toContain("جدیدترین مقالات");
+    expect(html).toContain("جستجو در عنوان، برچسب و دسته‌بندی…");
+    expect(html).not.toContain("جدیدترین مقالات");
+  });
+
+  it("starts the field with the query of the address", () => {
+    expect(render({ query: "ری‌اکت" })).toContain('value="ری‌اکت"');
+  });
+
+  it("hides the chips of a search", () => {
+    const html = render({ chips: CHIPS, query: "react", showCategories: false });
+
+    expect(html).not.toContain('aria-label="دسته‌بندی‌ها"');
+    expect(html).not.toContain("همه‌ی دسته‌ها");
+    expect(html).toContain('value="react"');
   });
 });

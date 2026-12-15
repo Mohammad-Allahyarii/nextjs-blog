@@ -88,7 +88,14 @@ const POST: PublicPostDetail = {
 };
 
 const TAGS: PublicTag[] = [
-  { id: 3, name: "ری‌اکت", slug: "ری-اکت", aliasKeys: ["react"] },
+  {
+    id: 3,
+    name: "ری‌اکت",
+    slug: "ری-اکت",
+    aliasKeys: ["react"],
+    isSuggested: true,
+    publishedPostCount: 4,
+  },
 ];
 
 const CATEGORIES: PublicCategory[] = [

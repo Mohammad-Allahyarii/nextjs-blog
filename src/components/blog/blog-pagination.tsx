@@ -6,19 +6,23 @@ type BlogPaginationProps = {
   pageCount: number;
   categorySlug?: string | null;
   tagSlug?: string | null;
+  searchQuery?: string | null;
 };
 
 // A parameter only appears when it changes the list, so page 1 of the whole list
-// keeps the clean address. A tag filter is carried on its own, without the
-// category the page ignored.
+// keeps the clean address. A filter is carried on its own, without the ones the
+// page ignored.
 function getPageHref(
   page: number,
   categorySlug: string | null,
   tagSlug: string | null,
+  searchQuery: string | null,
 ): string {
   const params = new URLSearchParams();
 
-  if (tagSlug !== null) {
+  if (searchQuery !== null) {
+    params.set("q", searchQuery);
+  } else if (tagSlug !== null) {
     params.set("tag", tagSlug);
   } else if (categorySlug !== null) {
     params.set("category", categorySlug);
@@ -36,6 +40,7 @@ export default function BlogPagination({
   pageCount,
   categorySlug = null,
   tagSlug = null,
+  searchQuery = null,
 }: BlogPaginationProps) {
 
   // The shared pagination already handles links, aria-current, disabled states
@@ -44,7 +49,9 @@ export default function BlogPagination({
     <Pagination
       page={page}
       pageCount={pageCount}
-      getHref={(target) => getPageHref(target, categorySlug, tagSlug)}
+      getHref={(target) =>
+        getPageHref(target, categorySlug, tagSlug, searchQuery)
+      }
       className="pt-4"
     />
   );

@@ -6,13 +6,20 @@ import BlogEmptyState from "@/src/components/blog/blog-empty-state";
 import BlogFilters from "@/src/components/blog/blog-filters";
 import BlogPageHeader from "@/src/components/blog/blog-page-header";
 import BlogPagination from "@/src/components/blog/blog-pagination";
+import BlogSearchSummary from "@/src/components/blog/blog-search-summary";
+import BlogTagChip from "@/src/components/blog/blog-tag-chip";
 import { BlogListSkeleton } from "@/src/components/blog/blog-skeletons";
 import BlogTagFilter from "@/src/components/blog/blog-tag-filter";
 import PostGrid from "@/src/components/blog/post-grid";
+import { ButtonLink } from "@/src/components/common/Button";
+import EmptyState from "@/src/components/ui/empty-state";
+import { loadBlogSearchPage } from "@/src/lib/blog-search";
 import {
   BLOG_PATH,
   getBlogTagPath,
 } from "@/src/lib/constants/blog-routes.constants";
+import { SEARCH_SUGGESTED_TAG_LIMIT } from "@/src/lib/constants/public-post.constants";
+import { RATE_LIMITED_MESSAGE } from "@/src/lib/constants/rate-limit.constants";
 import {
   getCachedPublicCategories,
   getCachedPublicTags,
@@ -23,7 +30,15 @@ import {
   buildFilterChips,
   findPublicCategory,
 } from "@/src/lib/utils/public-categories.utils";
-import { resolvePublicTag } from "@/src/lib/utils/public-tags.utils";
+import {
+  getSearchWords,
+  resolvePublicPostListFilter,
+} from "@/src/lib/utils/public-search.utils";
+import {
+  resolvePublicTag,
+  selectSuggestedTags,
+} from "@/src/lib/utils/public-tags.utils";
+import { getClientIp } from "@/src/lib/utils/request-ip";
 import {
   publicPostListParamsSchema,
   publicTagKeySchema,
@@ -66,14 +81,23 @@ export default async function BlogPage({ searchParams }: BlogPageProps) {
 async function BlogListContent({ searchParams }: BlogPageProps) {
   // Every value falls back to a safe default, so a hand-written URL cannot throw.
   const params = publicPostListParamsSchema.parse(await searchParams);
+  const filter = resolvePublicPostListFilter(params);
+
+  // A search replaces every other filter, so the chips stay untagged and the
+  // tag and the category of the same address are ignored.
+  if (filter.kind === "search") {
+    return <BlogSearchContent page={params.page} query={filter.query} />;
+  }
+
+  const categories = await getCachedPublicCategories();
 
   // The key is checked against the short cached tag list first, so a random
   // value never creates a cache entry of its own.
   let tagName: string | null = null;
   let tagKey: string | null = null;
 
-  if (params.tag !== undefined) {
-    const parsedKey = publicTagKeySchema.safeParse(params.tag);
+  if (filter.kind === "tag") {
+    const parsedKey = publicTagKeySchema.safeParse(filter.key);
     if (!parsedKey.success) notFound();
 
     const resolved = resolvePublicTag(await getCachedPublicTags(), parsedKey.data);
@@ -84,12 +108,10 @@ async function BlogListContent({ searchParams }: BlogPageProps) {
     tagKey = resolved.tag.slug;
   }
 
-  const categories = await getCachedPublicCategories();
-
   // A tag in the address replaces the category: the chips never mix the two.
   let categorySlug: string | null = null;
-  if (tagKey === null && params.category !== undefined) {
-    const category = findPublicCategory(categories, params.category);
+  if (tagKey === null && filter.kind === "category") {
+    const category = findPublicCategory(categories, filter.key);
     if (category === null) notFound();
 
     categorySlug = category.slug;
@@ -125,6 +147,95 @@ async function BlogListContent({ searchParams }: BlogPageProps) {
           pageCount={result.pageCount}
           categorySlug={categorySlug}
           tagSlug={tagKey}
+        />
+      ) : null}
+    </>
+  );
+}
+
+type BlogSearchContentProps = {
+  page: number;
+  query: string;
+};
+
+// The search read is never cached, so this block is a separate server read that
+// also carries the address limit.
+async function BlogSearchContent({ page, query }: BlogSearchContentProps) {
+  // The search box keeps the query, and the chips are hidden: one search is one
+  // filter, and a category link would drop the words.
+  const filters = (
+    <BlogFilters chips={[]} query={query} showCategories={false} />
+  );
+
+  const search = await loadBlogSearchPage({
+    page,
+    words: getSearchWords(query),
+    ip: await getClientIp(),
+  });
+
+  if (search.status === "rate_limited") {
+    return (
+      <>
+        {filters}
+        <EmptyState
+          title="کمی صبر کنید"
+          description={RATE_LIMITED_MESSAGE}
+        />
+      </>
+    );
+  }
+
+  const summary = (
+    <BlogSearchSummary query={query} total={search.result.total} />
+  );
+
+  if (search.result.total === 0) {
+    const suggestedTags = selectSuggestedTags(
+      await getCachedPublicTags(),
+      SEARCH_SUGGESTED_TAG_LIMIT,
+    );
+
+    return (
+      <>
+        {filters}
+        {summary}
+        <EmptyState
+          title="مقاله‌ای با این عبارت پیدا نشد."
+          description="عبارت دیگری را جستجو کنید."
+          action={
+            <div className="flex flex-col items-center gap-4">
+              <ButtonLink href={BLOG_PATH} variant="outline" size="sm">
+                دیدن همه‌ی مقاله‌ها
+              </ButtonLink>
+              {suggestedTags.length > 0 ? (
+                <ul className="flex flex-wrap justify-center gap-2">
+                  {suggestedTags.map((tag) => (
+                    <li key={tag.slug}>
+                      <BlogTagChip name={tag.name} slug={tag.slug} />
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          }
+        />
+      </>
+    );
+  }
+
+  return (
+    <>
+      {filters}
+      {summary}
+      <PostGrid
+        posts={search.result.items}
+        cloudName={getCloudinaryCloudName()}
+      />
+      {search.result.pageCount > 1 ? (
+        <BlogPagination
+          page={search.result.page}
+          pageCount={search.result.pageCount}
+          searchQuery={query}
         />
       ) : null}
     </>
