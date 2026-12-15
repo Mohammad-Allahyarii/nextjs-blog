@@ -5,16 +5,25 @@ import type { PublicPostListResult } from "@/src/lib/types/public-post.types";
 
 type RateLimitResult = { ok: boolean; retryAfterMs: number };
 
-const { searchPublishedPostsMock, checkRateLimitMock } = vi.hoisted(() => ({
-  searchPublishedPostsMock:
-    vi.fn<
-      (input: { page: number; words: readonly string[] }) => Promise<PublicPostListResult>
-    >(),
-  checkRateLimitMock:
-    vi.fn<(key: string, policy: unknown) => Promise<RateLimitResult>>(),
-}));
+const { searchPublishedPostsMock, checkRateLimitMock, connectionMock } =
+  vi.hoisted(() => ({
+    searchPublishedPostsMock:
+      vi.fn<
+        (input: {
+          page: number;
+          words: readonly string[];
+        }) => Promise<PublicPostListResult>
+      >(),
+    checkRateLimitMock:
+      vi.fn<(key: string, policy: unknown) => Promise<RateLimitResult>>(),
+    // The request scope of Next.js is not there in a node test, so the page's
+    // opt-in to request-time rendering is a stub that records the call.
+    connectionMock: vi.fn<() => Promise<void>>(),
+  }));
 
 vi.mock("server-only", () => ({}));
+
+vi.mock("next/server", () => ({ connection: connectionMock }));
 
 vi.mock("@/src/lib/db/public-posts", () => ({
   searchPublishedPosts: searchPublishedPostsMock,
@@ -45,6 +54,7 @@ const WORDS = ["ری‌اکت"];
 beforeEach(() => {
   vi.clearAllMocks();
 
+  connectionMock.mockResolvedValue(undefined);
   checkRateLimitMock.mockResolvedValue({ ok: true, retryAfterMs: 0 });
   searchPublishedPostsMock.mockResolvedValue(RESULT);
 });
@@ -62,6 +72,15 @@ describe("loadBlogSearchPage", () => {
       page: 2,
       words: WORDS,
     });
+  });
+
+  it("waits for the request scope before the rate limit check", async () => {
+    await loadBlogSearchPage({ page: 1, words: WORDS, ip: IP });
+
+    expect(connectionMock).toHaveBeenCalledTimes(1);
+    expect(connectionMock.mock.invocationCallOrder[0]).toBeLessThan(
+      checkRateLimitMock.mock.invocationCallOrder[0] ?? 0,
+    );
   });
 
   it("answers a limited address without reading the posts", async () => {

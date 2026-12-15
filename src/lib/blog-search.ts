@@ -1,5 +1,7 @@
 import "server-only";
 
+import { connection } from "next/server";
+
 import {
   RATE_LIMIT_ACTIONS,
   RATE_LIMITS,
@@ -23,6 +25,9 @@ export async function loadBlogSearchPage(input: {
   words: readonly string[];
   ip: string | null;
 }): Promise<BlogSearchPage> {
+  // Search is request-time only: the rate limiter reads the current time.
+  await connection();
+
   // A request without a forwarded address cannot be counted, so it is not
   // limited; the same rule as the other public read.
   if (input.ip !== null) {
