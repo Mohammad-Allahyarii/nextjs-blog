@@ -6,3 +6,8 @@ export const SEARCH_QUERY_MIN_LENGTH = 2;
 
 // The search keeps at most this many words; every word must match one post.
 export const SEARCH_MAX_WORDS = 5;
+
+// The suggestions of the search dialog and the empty search page stay short, so
+// the panel never turns into a second category page.
+export const SEARCH_SUGGESTED_TAG_LIMIT = 8;
+export const SEARCH_SUGGESTED_CATEGORY_LIMIT = 6;

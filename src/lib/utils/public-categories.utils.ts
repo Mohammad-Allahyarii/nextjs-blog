@@ -1,5 +1,6 @@
 import { MAX_FILTER_CATEGORIES } from "@/src/lib/constants/taxonomy.constants";
 import type { PublicCategory } from "@/src/lib/types/public-category.types";
+import type { SearchCategorySuggestion } from "@/src/lib/types/search.types";
 
 export type PublicCategoryChip = {
   slug: string;
@@ -18,7 +19,9 @@ function compareCategories(a: PublicCategory, b: PublicCategory): number {
 }
 
 // A copy is sorted, so the cached array never changes order under its readers.
-function sortByPublishedPosts(categories: PublicCategory[]): PublicCategory[] {
+function sortByPublishedPosts(
+  categories: readonly PublicCategory[],
+): PublicCategory[] {
   return [...categories].sort(compareCategories);
 }
 
@@ -38,6 +41,25 @@ export function selectFilterCategories(
       (category) => category.showInFilter && category.publishedPostCount > 0,
     ),
   ).slice(0, MAX_FILTER_CATEGORIES);
+}
+
+/**
+ * The categories of the search dialog: not empty, most used first, capped. The
+ * count travels with the row, so the dialog can show it.
+ */
+export function selectSearchCategories(
+  categories: readonly PublicCategory[],
+  limit: number,
+): SearchCategorySuggestion[] {
+  return sortByPublishedPosts(
+    categories.filter((category) => category.publishedPostCount > 0),
+  )
+    .slice(0, limit)
+    .map((category) => ({
+      name: category.name,
+      slug: category.slug,
+      publishedPostCount: category.publishedPostCount,
+    }));
 }
 
 /** The /categories grid: every category that has at least one published post. */
