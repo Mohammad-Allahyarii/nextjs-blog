@@ -9,17 +9,40 @@ import SiteHeaderScroll from "@/src/components/site/site-header-scroll";
 import SiteMobileNav, {
   SiteMobileNavFallback,
 } from "@/src/components/site/site-mobile-nav";
+import SiteSearch, { SearchTrigger } from "@/src/components/site/site-search";
 import ThemeToggle from "@/src/components/site/theme-toggle";
-import { getCachedPublicCategories } from "@/src/lib/cache/public-posts.cache";
+import {
+  getCachedPublicCategories,
+  getCachedPublicTags,
+} from "@/src/lib/cache/public-posts.cache";
 import { BLOG_NAME } from "@/src/lib/constants/initial.constants";
-import { selectFilterCategories } from "@/src/lib/utils/public-categories.utils";
+import {
+  SEARCH_SUGGESTED_CATEGORY_LIMIT,
+  SEARCH_SUGGESTED_TAG_LIMIT,
+} from "@/src/lib/constants/public-post.constants";
+import {
+  selectFilterCategories,
+  selectSearchCategories,
+} from "@/src/lib/utils/public-categories.utils";
+import { selectSuggestedTags } from "@/src/lib/utils/public-tags.utils";
 
 export default async function SiteHeader() {
   // The same cached list and the same selector as the /blog chips, so the header
   // panel and the filters can never show two different lists.
-  const categories = selectFilterCategories(
-    await getCachedPublicCategories(),
-  ).map(({ name, slug }) => ({ name, slug }));
+  const allCategories = await getCachedPublicCategories();
+  const categories = selectFilterCategories(allCategories).map(
+    ({ name, slug }) => ({ name, slug }),
+  );
+
+  // The search panel offers its own short lists, most used first.
+  const searchCategories = selectSearchCategories(
+    allCategories,
+    SEARCH_SUGGESTED_CATEGORY_LIMIT,
+  );
+  const searchTags = selectSuggestedTags(
+    await getCachedPublicTags(),
+    SEARCH_SUGGESTED_TAG_LIMIT,
+  );
 
   return (
     <SiteHeaderScroll>
@@ -47,6 +70,11 @@ export default async function SiteHeader() {
         </div>
 
         <div className="flex items-center gap-1 md:gap-4">
+          {/* The trigger reads the query of the address, so it streams in over
+              the same closed button. */}
+          <Suspense fallback={<SearchTrigger />}>
+            <SiteSearch tags={searchTags} categories={searchCategories} />
+          </Suspense>
           <ThemeToggle />
           <HeaderUserMenu />
         </div>
