@@ -5,6 +5,7 @@ import "./globals.css";
 import { ThemeProvider } from "next-themes";
 import DevNavbar from "@/src/components/dev/dev-navbar";
 import { AppToaster } from "@/src/components/ui/app-toaster";
+import RouteProgress from "@/src/components/ui/route-progress";
 import {
   SITE_DESCRIPTION,
   SITE_NAME,
@@ -47,7 +48,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          {children}
+          <RouteProgress>{children}</RouteProgress>
           {/* usePathname() in DevNavbar suspends on dynamic routes during prerendering. */}
           {process.env.NODE_ENV === "development" ? (
             <Suspense fallback={null}>
