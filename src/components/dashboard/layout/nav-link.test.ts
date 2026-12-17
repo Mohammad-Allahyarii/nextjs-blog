@@ -55,3 +55,28 @@ describe("NavLink badge", () => {
     expect(html).not.toContain("۱۰۰");
   });
 });
+
+describe("NavLink sheet variant", () => {
+  it("renders a tile with the active state and the badge on the corner", () => {
+    const html = renderToStaticMarkup(
+      createElement(NavLink, {
+        href: HREF,
+        icon: "library_books",
+        label: LABEL,
+        variant: "sheet",
+        count: 7,
+      }),
+    );
+
+    expect(html).toContain("min-h-[76px]");
+    expect(html).toContain("rounded-card");
+    expect(html).toContain("active:scale-[0.97]");
+    expect(html).toContain("focus-ring");
+    expect(html).toContain("line-clamp-2");
+    expect(html).toContain('aria-current="page"');
+    expect(html).toContain("bg-primary-soft");
+    expect(html).toContain("text-primary-soft-foreground");
+    expect(html).toContain("absolute end-1 top-1");
+    expect(html).toContain("۷ مقاله در انتظار بررسی");
+  });
+});

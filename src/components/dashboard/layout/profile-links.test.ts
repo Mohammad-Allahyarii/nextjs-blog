@@ -116,6 +116,7 @@ describe("Dashboard profile links", () => {
     );
 
     expect(html).toContain("<dialog");
+    expect(html).toContain('aria-label="بیشتر"');
     expect(profileLink(html)).toContain(`aria-label="${PROFILE_LABEL}"`);
     expect(html).toContain('aria-label="خروج"');
   });
