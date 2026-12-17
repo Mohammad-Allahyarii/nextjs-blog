@@ -30,7 +30,7 @@ export default function UserCard({ user }: { user: ShellUser }) {
       <Link
         href="/dashboard/settings/profile"
         aria-label="تنظیمات پروفایل"
-        className="focus-ring motion-fast flex min-w-0 items-center gap-2 rounded-control hover:bg-surface-muted"
+        className="focus-ring motion-fast flex min-w-0 items-center gap-2 rounded-control"
       >
         <Avatar name={user.name} src={user.image} size="sm" />
         <div className="flex min-w-0 flex-col">

@@ -95,7 +95,7 @@ describe("Dashboard profile links", () => {
     expect(link).toContain("نویسنده / مدیر سامانه");
     expect(link).toContain(`aria-label="${PROFILE_LABEL}"`);
     expect(link).toContain("focus-ring");
-    expect(link).toContain("hover:");
+    expect(link).not.toContain("hover:bg-surface-muted");
     expect(link).not.toContain('aria-label="خروج"');
     expect(link).not.toContain("<button");
 
