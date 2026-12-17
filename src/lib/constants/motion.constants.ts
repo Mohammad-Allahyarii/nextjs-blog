@@ -5,6 +5,8 @@ export const MOTION_DURATION = {
   fast: 0.15,
   base: 0.24,
   exit: 0.18,
+  sheetOpen: 0.3,
+  sheetClose: 0.2,
 } as const;
 
 /** Cubic-bezier curves. Keep in sync with the CSS tokens in globals.css. */

@@ -78,6 +78,8 @@
   --motion-duration-fast: 150ms;
   --motion-duration-base: 240ms;
   --motion-duration-exit: 180ms;
+  --motion-duration-sheet-open: 300ms;
+  --motion-duration-sheet-close: 200ms;
   --motion-ease-enter: cubic-bezier(0.2, 0, 0, 1);
   --motion-ease-exit: cubic-bezier(0.4, 0, 1, 1);
 }
@@ -87,6 +89,8 @@
     --motion-duration-fast: 0.01ms;
     --motion-duration-base: 0.01ms;
     --motion-duration-exit: 0.01ms;
+    --motion-duration-sheet-open: 0.01ms;
+    --motion-duration-sheet-close: 0.01ms;
   }
 }
 
@@ -531,6 +535,49 @@
 
   @starting-style {
     dialog[data-drawer][open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  /* Bottom sheet on a native <dialog>: slides up from the bottom edge. */
+  dialog[data-bottom-sheet] {
+    translate: 0 100%;
+    transition:
+      translate var(--motion-duration-sheet-close) var(--motion-ease-exit),
+      overlay var(--motion-duration-sheet-close) allow-discrete,
+      display var(--motion-duration-sheet-close) allow-discrete;
+  }
+
+  dialog[data-bottom-sheet][open] {
+    translate: 0 0;
+    transition:
+      translate var(--motion-duration-sheet-open) var(--motion-ease-enter),
+      overlay var(--motion-duration-sheet-open) allow-discrete,
+      display var(--motion-duration-sheet-open) allow-discrete;
+  }
+
+  @starting-style {
+    dialog[data-bottom-sheet][open] {
+      translate: 0 100%;
+    }
+  }
+
+  dialog[data-bottom-sheet]::backdrop {
+    opacity: 0;
+    transition:
+      opacity var(--motion-duration-sheet-close) var(--motion-ease-exit),
+      overlay var(--motion-duration-sheet-close) allow-discrete,
+      display var(--motion-duration-sheet-close) allow-discrete;
+  }
+
+  dialog[data-bottom-sheet][open]::backdrop {
+    opacity: 1;
+    transition-duration: var(--motion-duration-sheet-open);
+    transition-timing-function: var(--motion-ease-enter);
+  }
+
+  @starting-style {
+    dialog[data-bottom-sheet][open]::backdrop {
       opacity: 0;
     }
   }
