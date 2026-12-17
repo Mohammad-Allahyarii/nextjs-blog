@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import Avatar from "@/src/components/ui/avatar";
 import Badge from "@/src/components/ui/badge";
 import ThemeToggle from "@/src/components/ui/theme-toggle";
-import IconButton from "./icon-button";
 
 type TopbarProps = {
   userName: string;
@@ -20,7 +19,6 @@ export default function Topbar({
       <Badge variant="neutral">پیش‌نویس خودکار فعال است</Badge>
       <div className="flex items-center gap-2">
         {notifications}
-        <IconButton icon="search" label="جستجو" />
         <ThemeToggle />
         <Avatar name={userName} src={userImage} size="sm" />
       </div>
