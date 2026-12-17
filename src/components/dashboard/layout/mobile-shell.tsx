@@ -3,6 +3,7 @@
 import { useState, type MouseEvent, type ReactNode } from "react";
 import Drawer from "@/src/components/ui/drawer";
 import Avatar from "@/src/components/ui/avatar";
+import ThemeToggle from "@/src/components/ui/theme-toggle";
 import MenuIcon from "@/src/components/icons/menu-icon";
 import { BLOG_NAME } from "@/src/lib/constants/initial.constants";
 
@@ -47,6 +48,7 @@ export default function MobileShell({
         </p>
         <div className="flex items-center gap-1">
           {notifications}
+          <ThemeToggle />
           <Avatar name={userName} src={userImage} size="sm" />
         </div>
       </header>
