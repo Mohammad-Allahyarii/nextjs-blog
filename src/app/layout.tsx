@@ -4,7 +4,10 @@ import { Suspense } from "react";
 import "./globals.css";
 import { ThemeProvider } from "next-themes";
 import DevNavbar from "@/src/components/dev/dev-navbar";
-import { AppToaster } from "@/src/components/ui/app-toaster";
+import {
+  AppToaster,
+  AppToasterFallback,
+} from "@/src/components/ui/app-toaster";
 import RouteProgress from "@/src/components/ui/route-progress";
 import {
   SITE_DESCRIPTION,
@@ -55,8 +58,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <DevNavbar />
             </Suspense>
           ) : null}
-          {/* Mounted once here, as a page sibling, so every route can show a toast. */}
-          <AppToaster />
+          {/* Mounted once here, as a page sibling, so every route can show a toast.
+              usePathname() suspends on dynamic routes during prerendering. */}
+          <Suspense fallback={<AppToasterFallback />}>
+            <AppToaster />
+          </Suspense>
         </ThemeProvider>
       </body>
     </html>

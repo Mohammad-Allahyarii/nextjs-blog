@@ -534,4 +534,22 @@
       opacity: 0;
     }
   }
+
+  /* Toasts clear the floating bottom bar where that bar is on screen: public
+     pages below md, the dashboard below lg. The offset is 16px, the bar gap. */
+  [data-sonner-toaster] {
+    --toaster-bar-offset: 16px;
+  }
+
+  @media (max-width: 767px) {
+    [data-sonner-toaster].toaster-public {
+      --toaster-bar-offset: calc(16px + 68px + 12px + env(safe-area-inset-bottom));
+    }
+  }
+
+  @media (max-width: 1023px) {
+    [data-sonner-toaster].toaster-dashboard {
+      --toaster-bar-offset: calc(16px + 68px + 12px + env(safe-area-inset-bottom));
+    }
+  }
 }

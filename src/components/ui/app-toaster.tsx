@@ -1,6 +1,9 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { Toaster, type ToastClassnames } from "sonner";
+
+import { getToasterMode } from "@/src/lib/utils/toaster.utils";
 
 // Only the surface and its contents move here: Sonner still owns placement,
 // stacking and motion, so no position, transition or animation classes appear.
@@ -16,14 +19,24 @@ const TOAST_CLASSNAMES: ToastClassnames = {
   info: "border-primary/40",
 };
 
-// Rendered once at the app root, so every route can show a toast.
-export function AppToaster() {
+// The offset reads a CSS variable: globals.css raises it with a media query
+// only where the floating bottom bar is on screen for that route.
+const BAR_OFFSET = "var(--toaster-bar-offset, 16px)";
+
+const TOASTER_MODE_CLASS = {
+  public: "toaster-public",
+  dashboard: "toaster-dashboard",
+  plain: undefined,
+} as const;
+
+function ToasterBase({ modeClass }: { modeClass?: string }) {
   return (
     <Toaster
       dir="rtl"
       position="bottom-right"
-      offset={16}
-      mobileOffset={16}
+      className={modeClass}
+      offset={BAR_OFFSET}
+      mobileOffset={BAR_OFFSET}
       containerAriaLabel="اعلان‌ها"
       toastOptions={{
         unstyled: true,
@@ -33,4 +46,17 @@ export function AppToaster() {
       }}
     />
   );
+}
+
+// usePathname() suspends while the page prerenders, so the root layout wraps
+// this in a Suspense boundary with AppToasterFallback.
+export function AppToaster() {
+  const pathname = usePathname();
+
+  return <ToasterBase modeClass={TOASTER_MODE_CLASS[getToasterMode(pathname)]} />;
+}
+
+/** The prerendered stand-in: same toaster, plain 16px offset. */
+export function AppToasterFallback() {
+  return <ToasterBase />;
 }
