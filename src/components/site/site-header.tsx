@@ -10,7 +10,7 @@ import SiteMobileNav, {
   SiteMobileNavFallback,
 } from "@/src/components/site/site-mobile-nav";
 import SiteSearch, { SearchTrigger } from "@/src/components/site/site-search";
-import ThemeToggle from "@/src/components/site/theme-toggle";
+import ThemeToggle from "@/src/components/ui/theme-toggle";
 import {
   getCachedPublicCategories,
   getCachedPublicTags,
