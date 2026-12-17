@@ -1,0 +1,246 @@
+"use client";
+
+import Link from "next/link";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+} from "react";
+
+import { cn } from "@/src/lib/utils/ui.utils";
+
+export type BottomNavItem = {
+  key: string;
+  label: string;
+  icon: ComponentType<{ className?: string }>;
+  /** A link target, or undefined for a button item. */
+  href?: string;
+  onClick?: () => void;
+  /** Marks the item that belongs to the current page. */
+  active?: boolean;
+  ariaCurrent?: "page" | "true";
+  /** The raised primary action in the middle column. */
+  primary?: boolean;
+  /** Shows a small dot on the icon corner. */
+  dot?: boolean;
+  /** Screen-reader text that goes with the dot. */
+  dotLabel?: string;
+  ariaHaspopup?: "dialog" | "menu";
+  ariaExpanded?: boolean;
+};
+
+type BottomNavProps = {
+  label: string;
+  items: readonly BottomNavItem[];
+  /** Changes on every route change, so the bar comes back into view. */
+  routeKey?: string;
+  className?: string;
+};
+
+// Fixed glass bar: 14px inline gap, 16px plus the safe area from the bottom,
+// 68px tall with 6px padding, one border and the hover card shadow.
+const BAR_CLASS =
+  "fixed start-[14px] end-[14px] bottom-[calc(16px+env(safe-area-inset-bottom))] z-40 h-[68px] rounded-chip border border-border p-[6px] shadow-card-hover backdrop-blur-[18px] backdrop-saturate-[1.8] bg-[color-mix(in_srgb,var(--surface)_75%,transparent)] transition-[translate,opacity] duration-300 ease-out data-[hidden=true]:pointer-events-none data-[hidden=true]:translate-y-[calc(100%+24px)] data-[hidden=true]:opacity-0";
+
+const ITEM_CLASS =
+  "focus-ring motion-fast relative z-10 flex h-full min-w-0 flex-col items-center justify-center gap-1 rounded-chip px-1 active:scale-[0.92]";
+
+const PRIMARY_CLASS =
+  "focus-ring motion-fast relative z-10 grid size-[54px] place-items-center justify-self-center rounded-chip bg-primary text-on-primary active:scale-[0.92]";
+
+// A pointer or a finger inside one of these means the reader is typing, and a
+// bar over the field would cover it.
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+
+  return (
+    target.tagName === "INPUT" ||
+    target.tagName === "TEXTAREA" ||
+    target.isContentEditable
+  );
+}
+
+export default function BottomNav({
+  label,
+  items,
+  routeKey,
+  className,
+}: BottomNavProps) {
+  const barRef = useRef<HTMLElement>(null);
+  const lastScrollY = useRef(0);
+  // The route the scroll state belongs to: a new page starts with the bar in
+  // view without an effect that resets the state.
+  const [scrollState, setScrollState] = useState<{
+    routeKey: string | undefined;
+    hidden: boolean;
+  }>({ routeKey: undefined, hidden: false });
+  const [editing, setEditing] = useState(false);
+  const [focusedInside, setFocusedInside] = useState(false);
+
+  // Hide while the page moves down, show while it moves up, and always show at
+  // the top or the end of the page where the bar has nowhere to hide for.
+  useEffect(() => {
+    lastScrollY.current = window.scrollY;
+
+    function handleScroll() {
+      const y = window.scrollY;
+      const delta = y - lastScrollY.current;
+      if (Math.abs(delta) < 4) return;
+      lastScrollY.current = y;
+
+      const atTop = y <= 24;
+      const atBottom =
+        window.innerHeight + y >= document.documentElement.scrollHeight - 24;
+      if (atTop || atBottom) {
+        setScrollState({ routeKey, hidden: false });
+        return;
+      }
+
+      setScrollState({ routeKey, hidden: delta > 0 });
+    }
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [routeKey]);
+
+  useEffect(() => {
+    function handleFocusIn(event: FocusEvent) {
+      const target = event.target;
+      setEditing(isEditableTarget(target));
+      setFocusedInside(
+        target instanceof Node && barRef.current?.contains(target) === true,
+      );
+    }
+
+    function handleFocusOut(event: FocusEvent) {
+      const next = event.relatedTarget;
+      setEditing(isEditableTarget(next));
+      setFocusedInside(
+        next instanceof Node && barRef.current?.contains(next) === true,
+      );
+    }
+
+    document.addEventListener("focusin", handleFocusIn);
+    document.addEventListener("focusout", handleFocusOut);
+
+    return () => {
+      document.removeEventListener("focusin", handleFocusIn);
+      document.removeEventListener("focusout", handleFocusOut);
+    };
+  }, []);
+
+  const hiddenByScroll =
+    scrollState.routeKey === routeKey && scrollState.hidden;
+  const isHidden = editing || (hiddenByScroll && !focusedInside);
+
+  // The center action has no pill: its own ring marks the active state.
+  const primaryActive = items.some((item) => item.primary && item.active);
+  const activeIndex = primaryActive
+    ? -1
+    : items.findIndex((item) => item.active);
+  const columnWidth = items.length > 0 ? 100 / items.length : 0;
+
+  return (
+    <nav
+      ref={barRef}
+      aria-label={label}
+      data-hidden={isHidden ? "true" : "false"}
+      className={cn(BAR_CLASS, className)}
+    >
+      <div
+        className="relative grid h-full items-center"
+        style={{
+          gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`,
+        }}
+      >
+        {activeIndex >= 0 ? (
+          <span
+            aria-hidden="true"
+            data-bottom-nav-pill=""
+            className="pointer-events-none absolute top-0 z-0 h-[54px] rounded-chip bg-foreground"
+            style={{
+              insetInlineStart: `${activeIndex * columnWidth}%`,
+              width: `${columnWidth}%`,
+              transition: "inset-inline-start 450ms cubic-bezier(0.34, 1.35, 0.5, 1)",
+            }}
+          />
+        ) : null}
+
+        {items.map((item) => {
+          const Icon = item.icon;
+          const active = item.active === true;
+          const current = active ? (item.ariaCurrent ?? "page") : undefined;
+
+          if (item.primary) {
+            return (
+              <Link
+                key={item.key}
+                href={item.href ?? "/"}
+                aria-label={item.label}
+                aria-current={current}
+                className={cn(
+                  PRIMARY_CLASS,
+                  active && "rotate-[8deg] ring-[5px] ring-primary-soft",
+                )}
+              >
+                <Icon className="size-[22px]" />
+              </Link>
+            );
+          }
+
+          const content = (
+            <>
+              <span className="relative">
+                <Icon className="size-[22px]" />
+                {item.dot ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -top-0.5 -end-0.5 size-2 rounded-chip bg-primary"
+                  />
+                ) : null}
+              </span>
+              <span className="text-label leading-none">{item.label}</span>
+              {item.dot && item.dotLabel ? (
+                <span className="sr-only">{item.dotLabel}</span>
+              ) : null}
+            </>
+          );
+
+          const itemClass = cn(
+            ITEM_CLASS,
+            active
+              ? "text-background"
+              : "text-muted-foreground hover:text-foreground",
+          );
+
+          if (item.href !== undefined) {
+            return (
+              <Link
+                key={item.key}
+                href={item.href}
+                aria-current={current}
+                className={itemClass}
+              >
+                {content}
+              </Link>
+            );
+          }
+
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={item.onClick}
+              aria-haspopup={item.ariaHaspopup}
+              aria-expanded={item.ariaExpanded}
+              className={itemClass}
+            >
+              {content}
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
