@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import Avatar from "@/src/components/ui/avatar";
 import IconButton from "@/src/components/dashboard/layout/icon-button";
 import { authClient } from "@/src/lib/auth-client";
@@ -26,13 +27,17 @@ export default function UserCard({ user }: { user: ShellUser }) {
 
   return (
     <div className="flex items-center justify-between gap-2 rounded-card p-2">
-      <div className="flex min-w-0 items-center gap-2">
+      <Link
+        href="/dashboard/settings/profile"
+        aria-label="تنظیمات پروفایل"
+        className="focus-ring motion-fast flex min-w-0 items-center gap-2 rounded-control hover:bg-surface-muted"
+      >
         <Avatar name={user.name} src={user.image} size="sm" />
         <div className="flex min-w-0 flex-col">
           <span className="truncate text-body-sm font-medium text-foreground">{user.name}</span>
           <span className="truncate text-label text-muted-foreground">{roleLabels[user.role]}</span>
         </div>
-      </div>
+      </Link>
       <IconButton onClick={handleLogout} icon="logout" label="خروج" className="hover:text-danger" />
     </div>
   )

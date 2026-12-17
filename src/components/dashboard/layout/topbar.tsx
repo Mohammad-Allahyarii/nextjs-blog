@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import Avatar from "@/src/components/ui/avatar";
 import Badge from "@/src/components/ui/badge";
 import ThemeToggle from "@/src/components/ui/theme-toggle";
@@ -20,7 +21,13 @@ export default function Topbar({
       <div className="flex items-center gap-2">
         {notifications}
         <ThemeToggle />
-        <Avatar name={userName} src={userImage} size="sm" />
+        <Link
+          href="/dashboard/settings/profile"
+          aria-label="تنظیمات پروفایل"
+          className="focus-ring motion-fast inline-flex rounded-chip hover:ring-2 hover:ring-primary-soft"
+        >
+          <Avatar name={userName} src={userImage} size="sm" />
+        </Link>
       </div>
     </header>
   );

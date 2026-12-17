@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import Avatar from "@/src/components/ui/avatar";
 import ThemeToggle from "@/src/components/ui/theme-toggle";
 import { BLOG_NAME } from "@/src/lib/constants/initial.constants";
@@ -22,7 +23,13 @@ export default function MobileShell({
       <div className="flex items-center gap-1">
         {notifications}
         <ThemeToggle />
-        <Avatar name={userName} src={userImage} size="sm" />
+        <Link
+          href="/dashboard/settings/profile"
+          aria-label="تنظیمات پروفایل"
+          className="focus-ring motion-fast inline-flex rounded-chip hover:ring-2 hover:ring-primary-soft"
+        >
+          <Avatar name={userName} src={userImage} size="sm" />
+        </Link>
       </div>
     </header>
   );
