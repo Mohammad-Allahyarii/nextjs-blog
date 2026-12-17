@@ -1,17 +1,25 @@
 import Skeleton from "@/src/components/ui/skeleton";
 
-const PLACEHOLDERS = ["first", "second", "third", "fourth"];
+const PLACEHOLDERS = ["first", "second", "third", "fourth", "fifth"];
+const CENTER_INDEX = 2;
 
 export default function BottomNavSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
+      className="pointer-events-none fixed start-[14px] end-[14px] bottom-[calc(16px+env(safe-area-inset-bottom))] z-40 h-[68px] rounded-chip border border-border p-[6px] shadow-card-hover backdrop-blur-[18px] backdrop-saturate-[1.8] bg-[color-mix(in_srgb,var(--surface)_75%,transparent)] lg:hidden"
     >
-      <div className="flex h-16 items-center justify-around gap-1 px-1">
-        {PLACEHOLDERS.map((key) => (
-          <Skeleton key={key} className="h-9 w-14" />
-        ))}
+      <div className="grid h-full grid-cols-5 items-center">
+        {PLACEHOLDERS.map((key, index) =>
+          index === CENTER_INDEX ? (
+            <Skeleton key={key} className="size-[54px] justify-self-center rounded-chip" />
+          ) : (
+            <div key={key} className="flex flex-col items-center justify-center gap-1">
+              <Skeleton className="size-[22px] rounded-chip" />
+              <Skeleton className="h-2 w-8" />
+            </div>
+          ),
+        )}
       </div>
     </div>
   );

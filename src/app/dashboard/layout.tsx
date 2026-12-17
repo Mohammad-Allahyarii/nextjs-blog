@@ -8,12 +8,16 @@ import {
 } from "@/src/lib/constants/dashboard.constants";
 import { getCurrentUser, hasPermission, requireUser } from "@/src/lib/dal";
 import type { PermissionInput } from "@/src/lib/permissions";
-import type {
-  NavBadgeCounts,
-  NavItem,
-} from "@/src/lib/types/dashboardUi.types";
+import type { NavBadgeCounts } from "@/src/lib/types/dashboardUi.types";
 import NavList from "@/src/components/dashboard/layout/nav-list";
 import { filterNavGroups } from "@/src/lib/utils/nav-visibility";
+import {
+  DASHBOARD_COMMENTS_PATH,
+  DASHBOARD_HOME_PATH,
+  findNavItemByHref,
+  getRemainingNavGroups,
+} from "@/src/lib/utils/bottom-nav.utils";
+import { NEW_POST_PATH, POSTS_PATH } from "@/src/lib/constants/post-routes.constants";
 import UserCard from "@/src/components/dashboard/layout/user-card";
 import Sidebar from "@/src/components/dashboard/layout/sidebar";
 import Topbar from "@/src/components/dashboard/layout/topbar";
@@ -48,7 +52,7 @@ function permissionKey(permission: PermissionInput): string {
     .join("|");
 }
 
-// Cached so the sidebar, the drawer and the bottom nav share one permission pass.
+// Cached so the sidebar, the more sheet and the bottom nav share one permission pass.
 const getVisibleNavGroups = cache(async (): Promise<NavGroup[]> => {
   const requirements = new Map<string, PermissionInput>();
 
@@ -98,20 +102,13 @@ const getNavBadgeCounts = cache(async (): Promise<NavBadgeCounts> => {
   return counts;
 });
 
-// Item order of the mobile bottom bar, mapped by meaning from the design.
-const BOTTOM_NAV_HREFS = [
-  "/dashboard/posts",
-  "/dashboard/posts/new",
-  "/dashboard/comments",
+// Links the bottom bar shows itself; the "more" sheet holds what is left.
+const BOTTOM_BAR_HREFS = [
+  DASHBOARD_HOME_PATH,
+  POSTS_PATH,
+  NEW_POST_PATH,
+  DASHBOARD_COMMENTS_PATH,
 ];
-
-function pickBottomNavItems(groups: NavGroup[]): NavItem[] {
-  const items = groups.flatMap((group) => group.items);
-
-  return BOTTOM_NAV_HREFS.flatMap((href) =>
-    items.filter((item) => item.href === href),
-  );
-}
 
 async function NavListWithPermissions() {
   return (
@@ -122,18 +119,23 @@ async function NavListWithPermissions() {
   );
 }
 
-async function DrawerNavWithPermissions() {
+async function BottomNavWithPermissions() {
+  const groups = await getVisibleNavGroups();
+  const badgeCounts = await getNavBadgeCounts();
+
   return (
-    <NavList
-      groups={await getVisibleNavGroups()}
-      label="منوی موبایل"
-      badgeCounts={await getNavBadgeCounts()}
+    <BottomNav
+      posts={findNavItemByHref(groups, POSTS_PATH)}
+      comments={findNavItemByHref(groups, DASHBOARD_COMMENTS_PATH)}
+      badgeCounts={badgeCounts}
+      moreGroups={getRemainingNavGroups(groups, BOTTOM_BAR_HREFS)}
+      userCard={
+        <Suspense fallback={<UserCardSkeleton />}>
+          <UserCardWithUser />
+        </Suspense>
+      }
     />
   );
-}
-
-async function BottomNavWithPermissions() {
-  return <BottomNav items={pickBottomNavItems(await getVisibleNavGroups())} />;
 }
 
 async function UserCardWithUser() {
@@ -176,16 +178,6 @@ const Dashboard = async ({ children }: LayoutProps<"/dashboard">) => {
             userName={user.name}
             userImage={user.image ?? null}
             notifications={notifications}
-            nav={
-              <Suspense fallback={<SidebarNavSkeleton />}>
-                <DrawerNavWithPermissions />
-              </Suspense>
-            }
-            userCard={
-              <Suspense fallback={<UserCardSkeleton />}>
-                <UserCardWithUser />
-              </Suspense>
-            }
           />
 
           <Topbar

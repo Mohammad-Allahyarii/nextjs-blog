@@ -1,0 +1,68 @@
+import type { NavGroup } from "@/src/lib/constants/dashboard.constants";
+import type {
+  NavBadgeCounts,
+  NavItem,
+} from "@/src/lib/types/dashboardUi.types";
+import type { NavActiveState } from "@/src/lib/utils/site-nav.utils";
+
+export const DASHBOARD_HOME_PATH = "/dashboard";
+export const DASHBOARD_COMMENTS_PATH = "/dashboard/comments";
+
+/** The permitted nav item with this link, or null when it is filtered out. */
+export function findNavItemByHref(
+  groups: readonly NavGroup[],
+  href: string,
+): NavItem | null {
+  for (const group of groups) {
+    for (const item of group.items) {
+      if (item.href === href) return item;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * The groups and items left for the "more" sheet once the bottom bar already
+ * shows its own links. A group with no item left is dropped.
+ */
+export function getRemainingNavGroups(
+  groups: readonly NavGroup[],
+  shownHrefs: readonly string[],
+): NavGroup[] {
+  return groups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !shownHrefs.includes(item.href)),
+    }))
+    .filter((group) => group.items.length > 0);
+}
+
+/**
+ * Dashboard home matches its own page only. The other links keep their active
+ * state on the pages below them, except the new post page: the center write
+ * action owns that page.
+ */
+export function getDashboardBottomNavState(
+  pathname: string,
+  href: string,
+  newPostPath: string,
+): NavActiveState {
+  if (href === DASHBOARD_HOME_PATH) return pathname === href ? "exact" : null;
+
+  if (pathname === href) return "exact";
+  if (pathname === newPostPath) return null;
+  if (pathname.startsWith(`${href}/`)) return "parent";
+
+  return null;
+}
+
+/** True when a pending post or comment needs a look from this user. */
+export function hasPendingWork(badgeCounts: NavBadgeCounts | undefined): boolean {
+  if (badgeCounts === undefined) return false;
+
+  return (
+    (badgeCounts.pendingPosts ?? 0) > 0 ||
+    (badgeCounts.pendingComments ?? 0) > 0
+  );
+}
