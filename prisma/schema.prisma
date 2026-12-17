@@ -116,6 +116,7 @@ model Post {
   comments      Comment[]
   likes         PostLike[]
   notifications Notification[]
+  featuredIn    SiteSetting[]  @relation("FeaturedPost")
 
   // Admin review queue and public listing both filter by status first.
   @@index([status, publishedAt])
@@ -234,6 +235,10 @@ model SiteSetting {
   requirePostApproval    Boolean  @default(false)
   // true: new comments wait for moderation before they are visible.
   requireCommentApproval Boolean  @default(true)
+  // The admin-picked featured post on the home page. Null falls back to the
+  // latest published post. SetNull: deleting the post clears the selection.
+  featuredPostId         Int?
+  featuredPost           Post?    @relation("FeaturedPost", fields: [featuredPostId], references: [id], onDelete: SetNull)
   updatedAt              DateTime @updatedAt
 }
 
