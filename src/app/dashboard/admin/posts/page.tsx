@@ -6,7 +6,8 @@ import EmptyState from "@/src/components/ui/empty-state";
 import PageHeader from "@/src/components/ui/page-header";
 import Pagination from "@/src/components/ui/pagination";
 import TableSkeleton from "@/src/components/ui/table-skeleton";
-import { requirePermission } from "@/src/lib/dal";
+import { hasPermission, requirePermission } from "@/src/lib/dal";
+import { getSiteSettings } from "@/src/lib/db/settings";
 import { listStaffPosts } from "@/src/lib/db/staff-posts";
 import {
   postListParamsSchema,
@@ -54,11 +55,15 @@ async function StaffPostsContent({ searchParams }: StaffPostsPageProps) {
   // hand-written URL.
   const params = postListParamsSchema.parse(await searchParams);
 
-  const result = await listStaffPosts({
-    q: params.q,
-    status: params.status,
-    page: params.page,
-  });
+  const [result, canManageFeatured, settings] = await Promise.all([
+    listStaffPosts({
+      q: params.q,
+      status: params.status,
+      page: params.page,
+    }),
+    hasPermission({ settings: ["manage"] }),
+    getSiteSettings(),
+  ]);
 
   const hasFilter = params.q !== undefined || params.status !== undefined;
 
@@ -84,7 +89,11 @@ async function StaffPostsContent({ searchParams }: StaffPostsPageProps) {
           />
         )
       ) : (
-        <StaffPostsList items={result.items} />
+        <StaffPostsList
+          items={result.items}
+          canManageFeatured={canManageFeatured}
+          featuredPostId={settings.featuredPostId}
+        />
       )}
 
       {result.total > 0 ? (

@@ -7,6 +7,16 @@ import { PostStatus } from "@/src/generated/prisma/enums";
 import { POST_STATUS_LABELS } from "@/src/lib/constants/post-status.constants";
 import type { StaffPostListItem } from "@/src/lib/types/post-review.types";
 
+// The row action is a client component that imports the server actions; the
+// list test only checks where it appears.
+vi.mock("@/src/components/dashboard/posts/review/featured-post-action", () => ({
+  default: ({ postId, featured }: { postId: number; featured: boolean }) =>
+    createElement("button", {
+      "data-featured-action": featured ? "unset" : "set",
+      "data-post-id": postId,
+    }),
+}));
+
 vi.mock("next/link", async () => {
   const { createElement: h } = await import("react");
 
@@ -42,8 +52,11 @@ const ITEMS: StaffPostListItem[] = [
   item(5, PostStatus.ARCHIVED),
 ];
 
-function render(items: StaffPostListItem[]): string {
-  return renderToStaticMarkup(createElement(StaffPostsList, { items }));
+function render(
+  items: StaffPostListItem[],
+  props: { canManageFeatured?: boolean; featuredPostId?: number | null } = {},
+): string {
+  return renderToStaticMarkup(createElement(StaffPostsList, { items, ...props }));
 }
 
 describe("StaffPostsList", () => {
@@ -92,6 +105,34 @@ describe("StaffPostsList", () => {
     expect(html).toContain(">وضعیت<");
     expect(html).toContain(">آخرین به‌روزرسانی<");
     expect(html).toContain(">عملیات<");
+  });
+
+  it("shows no featured action or badge for users without settings:manage", () => {
+    const html = render(ITEMS, { featuredPostId: 3 });
+
+    expect(html).not.toContain("data-featured-action");
+    expect(html).not.toContain(">ویژه<");
+  });
+
+  it("shows the featured action only on published posts for an admin", () => {
+    const html = render(ITEMS, {
+      canManageFeatured: true,
+      featuredPostId: null,
+    });
+
+    expect(html).toContain('data-featured-action="set"');
+    expect(html).toContain('data-post-id="3"');
+    expect(html.match(/data-featured-action/g)).toHaveLength(2);
+  });
+
+  it("shows the featured badge and the unset action on the selected post", () => {
+    const html = render(ITEMS, {
+      canManageFeatured: true,
+      featuredPostId: 3,
+    });
+
+    expect(html).toContain(">ویژه<");
+    expect(html).toContain('data-featured-action="unset"');
   });
 
   it("escapes a title instead of rendering it as html", () => {

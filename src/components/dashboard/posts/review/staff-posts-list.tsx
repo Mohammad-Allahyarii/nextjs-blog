@@ -1,7 +1,9 @@
 import Link from "next/link";
 
 import PostStatusBadge from "@/src/components/dashboard/posts/post-status-badge";
+import FeaturedPostAction from "@/src/components/dashboard/posts/review/featured-post-action";
 import { ButtonLink } from "@/src/components/common/Button";
+import Badge from "@/src/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -10,16 +12,21 @@ import {
   TableHeader,
   TableRow,
 } from "@/src/components/ui/table";
+import { PostStatus } from "@/src/generated/prisma/enums";
 import { getStaffPostPath } from "@/src/lib/constants/staff-post-routes.constants";
 import type { StaffPostListItem } from "@/src/lib/types/post-review.types";
 import { formatDate } from "@/src/lib/utils/format-date";
 import { cn } from "@/src/lib/utils/ui.utils";
 
 const REVIEW_LABEL = "بررسی";
+const FEATURED_LABEL = "ویژه";
 
 type StaffPostsListProps = {
   items: StaffPostListItem[];
   className?: string;
+  // Only users with settings:manage see the featured controls.
+  canManageFeatured?: boolean;
+  featuredPostId?: number | null;
 };
 
 /** Title and slug: the same identity block in both layouts. */
@@ -53,6 +60,8 @@ function ReviewLink({ id }: { id: number }) {
 export default function StaffPostsList({
   items,
   className,
+  canManageFeatured = false,
+  featuredPostId = null,
 }: StaffPostsListProps) {
   return (
     <div className={cn("flex flex-col gap-3", className)}>
@@ -77,13 +86,24 @@ export default function StaffPostsList({
                   {item.authorName}
                 </TableCell>
                 <TableCell>
-                  <PostStatusBadge status={item.status} />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <PostStatusBadge status={item.status} />
+                    {canManageFeatured && item.id === featuredPostId ? (
+                      <Badge variant="info">{FEATURED_LABEL}</Badge>
+                    ) : null}
+                  </div>
                 </TableCell>
                 <TableCell className="whitespace-nowrap text-body-sm text-muted-foreground">
                   {formatDate(item.updatedAt.toISOString())}
                 </TableCell>
                 <TableCell className="text-end">
-                  <div className="flex justify-end">
+                  <div className="flex items-center justify-end gap-2">
+                    {canManageFeatured && item.status === PostStatus.PUBLISHED ? (
+                      <FeaturedPostAction
+                        postId={item.id}
+                        featured={item.id === featuredPostId}
+                      />
+                    ) : null}
                     <ReviewLink id={item.id} />
                   </div>
                 </TableCell>
@@ -100,17 +120,30 @@ export default function StaffPostsList({
               <StaffPostIdentity item={item} />
 
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-                <PostStatusBadge status={item.status} />
+                <div className="flex flex-wrap items-center gap-2">
+                  <PostStatusBadge status={item.status} />
+                  {canManageFeatured && item.id === featuredPostId ? (
+                    <Badge variant="info">{FEATURED_LABEL}</Badge>
+                  ) : null}
+                </div>
                 <span className="text-label text-subtle-foreground">
                   {formatDate(item.updatedAt.toISOString())}
                 </span>
               </div>
 
-              <div className="mt-2 flex items-center justify-between gap-2">
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                 <p className="truncate text-body-sm text-muted-foreground">
                   {item.authorName}
                 </p>
-                <ReviewLink id={item.id} />
+                <div className="flex items-center gap-2">
+                  {canManageFeatured && item.status === PostStatus.PUBLISHED ? (
+                    <FeaturedPostAction
+                      postId={item.id}
+                      featured={item.id === featuredPostId}
+                    />
+                  ) : null}
+                  <ReviewLink id={item.id} />
+                </div>
               </div>
             </article>
           </li>
