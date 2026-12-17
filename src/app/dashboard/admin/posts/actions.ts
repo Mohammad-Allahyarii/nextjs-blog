@@ -3,10 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { PostStatus } from "@/src/generated/prisma/enums";
 import { logAudit } from "@/src/lib/audit";
-import { invalidatePostCaches } from "@/src/lib/cache/invalidate";
+import {
+  invalidatePostCaches,
+  invalidatePublicPosts,
+} from "@/src/lib/cache/invalidate";
+import { FEATURED_POST_MESSAGES } from "@/src/lib/constants/featured-post.constants";
 import { POST_MESSAGES } from "@/src/lib/constants/post-messages.constants";
 import { POST_REVIEW_MESSAGES } from "@/src/lib/constants/post-review-messages.constants";
+import { SITE_SETTINGS_ID } from "@/src/lib/constants/settings.constants";
 import {
   RATE_LIMIT_ACTIONS,
   RATE_LIMITED_MESSAGE,
@@ -27,9 +33,14 @@ import {
   buildReviewFields,
   type ReviewDecision,
 } from "@/src/lib/post-review";
-import type { PostReviewState } from "@/src/lib/types/post-review.types";
+import { getSiteSettings } from "@/src/lib/db/settings";
+import type {
+  FeaturedPostState,
+  PostReviewState,
+} from "@/src/lib/types/post-review.types";
 import {
   approvePostInputSchema,
+  featuredPostInputSchema,
   reviewPostInputSchema,
 } from "@/src/lib/validations/post-review.schema";
 
@@ -39,7 +50,7 @@ const SUCCESS_MESSAGES: Record<ReviewDecision, string> = {
   takedown: POST_REVIEW_MESSAGES.takenDown,
 };
 
-function failure(message: string): PostReviewState {
+function failure(message: string): { status: "error"; message: string } {
   return { status: "error", message };
 }
 
@@ -164,6 +175,110 @@ async function runReview(
     return { status: "success", message: SUCCESS_MESSAGES[decision] };
   } catch (error) {
     console.error(`[staff-posts] ${decision} failed`, error);
+    return failure(POST_MESSAGES.genericError);
+  }
+}
+
+type FeaturedPostGuard =
+  | { ok: true; id: number; actorId: string }
+  | { ok: false; state: FeaturedPostState };
+
+// Shared by set and unset: permission first, then the privileged rate limit,
+// then the id from the browser.
+async function guardFeaturedPost(formData: FormData): Promise<FeaturedPostGuard> {
+  const session = await requirePermission({ settings: ["manage"] });
+
+  const rateLimit = await checkRateLimit(
+    userRateLimitKey(RATE_LIMIT_ACTIONS.privileged, session.user.id),
+    RATE_LIMITS.privileged,
+  );
+  if (!rateLimit.ok) return { ok: false, state: failure(RATE_LIMITED_MESSAGE) };
+
+  const parsed = featuredPostInputSchema.safeParse({ id: formData.get("id") });
+  if (!parsed.success) {
+    return { ok: false, state: failure(POST_MESSAGES.invalidInput) };
+  }
+
+  return { ok: true, id: parsed.data.id, actorId: session.user.id };
+}
+
+export async function setFeaturedPostAction(
+  _previousState: FeaturedPostState,
+  formData: FormData,
+): Promise<FeaturedPostState> {
+  const guard = await guardFeaturedPost(formData);
+  if (!guard.ok) return guard.state;
+
+  try {
+    const post = await db.post.findUnique({
+      where: { id: guard.id },
+      select: { id: true, status: true },
+    });
+    if (!post) return failure(POST_MESSAGES.notFoundOrChanged);
+    if (post.status !== PostStatus.PUBLISHED) {
+      return failure(FEATURED_POST_MESSAGES.notPublished);
+    }
+
+    const current = await getSiteSettings();
+
+    await db.siteSetting.upsert({
+      where: { id: SITE_SETTINGS_ID },
+      update: { featuredPostId: guard.id },
+      create: { id: SITE_SETTINGS_ID, featuredPostId: guard.id },
+    });
+
+    // Audited only after the write succeeded, in the same shape as the
+    // settings form uses for each changed field.
+    await logAudit({
+      actorId: guard.actorId,
+      action: "settings:update",
+      targetType: "settings",
+      targetId: String(SITE_SETTINGS_ID),
+      meta: {
+        featuredPostId: { from: current.featuredPostId, to: guard.id },
+      },
+    });
+
+    revalidatePath(STAFF_POSTS_PATH);
+    invalidatePublicPosts();
+    return { status: "success", message: FEATURED_POST_MESSAGES.set };
+  } catch (error) {
+    console.error("[staff-posts] set featured failed", error);
+    return failure(POST_MESSAGES.genericError);
+  }
+}
+
+export async function unsetFeaturedPostAction(
+  _previousState: FeaturedPostState,
+  formData: FormData,
+): Promise<FeaturedPostState> {
+  const guard = await guardFeaturedPost(formData);
+  if (!guard.ok) return guard.state;
+
+  try {
+    // The stored id is part of the write condition: a newer selection is never
+    // cleared by a stale unset request.
+    const result = await db.siteSetting.updateMany({
+      where: { id: SITE_SETTINGS_ID, featuredPostId: guard.id },
+      data: { featuredPostId: null },
+    });
+    if (result.count === 0) {
+      return failure(POST_MESSAGES.notFoundOrChanged);
+    }
+
+    await logAudit({
+      actorId: guard.actorId,
+      action: "settings:update",
+      targetType: "settings",
+      targetId: String(SITE_SETTINGS_ID),
+      meta: { featuredPostId: { from: guard.id, to: null } },
+    });
+
+    revalidatePath(STAFF_POSTS_PATH);
+    invalidatePublicPosts();
+    return { status: "success", message: FEATURED_POST_MESSAGES.unset };
+  } catch (error) {
+    console.error("[staff-posts] unset featured failed", error);
     return failure(POST_MESSAGES.genericError);
   }
 }
