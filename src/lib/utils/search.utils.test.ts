@@ -1,9 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   getBlogSearchHref,
   isSearchableQuery,
   isSearchShortcut,
+  openSiteSearch,
+  subscribeSiteSearchOpen,
 } from "@/src/lib/utils/search.utils";
 
 describe("getBlogSearchHref", () => {
@@ -53,5 +55,22 @@ describe("isSearchShortcut", () => {
     expect(
       isSearchShortcut({ code: "KeyJ", ctrlKey: true, metaKey: false }),
     ).toBe(false);
+  });
+});
+
+describe("site search event", () => {
+  it("notifies a subscriber of an open request and stops after it leaves", () => {
+    vi.stubGlobal("window", new EventTarget());
+    const handler = vi.fn();
+    const unsubscribe = subscribeSiteSearchOpen(handler);
+
+    openSiteSearch();
+    expect(handler).toHaveBeenCalledTimes(1);
+
+    unsubscribe();
+    openSiteSearch();
+    expect(handler).toHaveBeenCalledTimes(1);
+
+    vi.unstubAllGlobals();
   });
 });

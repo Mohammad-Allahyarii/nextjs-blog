@@ -6,9 +6,6 @@ import SiteDesktopNav, {
   SiteDesktopNavFallback,
 } from "@/src/components/site/site-desktop-nav";
 import SiteHeaderScroll from "@/src/components/site/site-header-scroll";
-import SiteMobileNav, {
-  SiteMobileNavFallback,
-} from "@/src/components/site/site-mobile-nav";
 import SiteSearch, { SearchTrigger } from "@/src/components/site/site-search";
 import ThemeToggle from "@/src/components/ui/theme-toggle";
 import {
@@ -48,12 +45,6 @@ export default async function SiteHeader() {
     <SiteHeaderScroll>
       <div className="mx-auto flex h-16 w-full max-w-canvas items-center justify-between px-gutter md:h-18">
         <div className="flex items-center">
-          {/* First in the row, so in a right-to-left page the phone toggle sits
-              at the far right, just before the blog name. */}
-          <Suspense fallback={<SiteMobileNavFallback />}>
-            <SiteMobileNav categories={categories} />
-          </Suspense>
-
           <Link
             href="/"
             className="focus-ring motion-fast rounded-control text-headline-sm text-foreground hover:text-primary"

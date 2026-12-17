@@ -1,5 +1,9 @@
 import type { ReactNode } from "react";
+import { Suspense } from "react";
 
+import SiteBottomNav, {
+  SiteBottomNavFallback,
+} from "@/src/components/site/site-bottom-nav";
 import SiteFooter from "@/src/components/site/site-footer";
 import SiteHeader from "@/src/components/site/site-header";
 
@@ -11,6 +15,11 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
       <SiteHeader />
       <main className="flex flex-1 flex-col">{children}</main>
       <SiteFooter />
+      {/* usePathname() and useSession() suspend while the page prerenders, so
+          the bar streams in over a static copy with no active state. */}
+      <Suspense fallback={<SiteBottomNavFallback />}>
+        <SiteBottomNav />
+      </Suspense>
     </>
   );
 }

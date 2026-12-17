@@ -13,14 +13,15 @@ import type {
 import {
   getBlogSearchHref,
   isSearchShortcut,
+  subscribeSiteSearchOpen,
 } from "@/src/lib/utils/search.utils";
 
 const TRIGGER_LABEL = "جستجو در مقاله‌ها";
 
-// The field look only starts at md: on a phone the trigger is one icon button
-// that matches the theme toggle next to it.
+// The field look only starts at md. Below md the bottom nav carries the search
+// action, so the header trigger stays hidden.
 const TRIGGER_CLASS =
-  "focus-ring motion-fast grid size-11 shrink-0 place-items-center rounded-control text-muted-foreground md:flex md:h-10 md:w-56 md:items-center md:gap-2 md:rounded-control md:border md:border-border md:bg-background md:px-3 md:text-body-sm md:text-subtle-foreground md:hover:border-border-strong md:hover:bg-background md:hover:text-muted-foreground";
+  "focus-ring motion-fast hidden shrink-0 place-items-center rounded-control text-muted-foreground md:flex md:h-10 md:w-56 md:items-center md:gap-2 md:rounded-control md:border md:border-border md:bg-background md:px-3 md:text-body-sm md:text-subtle-foreground md:hover:border-border-strong md:hover:bg-background md:hover:text-muted-foreground";
 
 const LABEL_CLASS = "hidden truncate md:inline";
 const KEY_CLASS =
@@ -85,6 +86,12 @@ export default function SiteSearch({ tags, categories }: SiteSearchProps) {
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
   }, [routeKey]);
+
+  // The mobile bottom nav asks for the same dialog through a window event.
+  useEffect(
+    () => subscribeSiteSearchOpen(() => setOpenRoute(routeKey)),
+    [routeKey],
+  );
 
   // Closing hands the keyboard back to the button that opened the dialog.
   useEffect(() => {

@@ -63,6 +63,14 @@ describe("SiteSearch", () => {
     expect(html).toContain("hidden truncate md:inline");
   });
 
+  it("hides the header trigger below md, where the bottom bar has search", () => {
+    const attrs = trigger(render());
+
+    expect(attrs).toContain("hidden");
+    expect(attrs).toContain("md:flex");
+    expect(attrs).toContain("md:w-56");
+  });
+
   it("keeps the dialog closed at first", () => {
     expect(render()).not.toContain('role="dialog"');
   });

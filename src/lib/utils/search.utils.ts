@@ -22,3 +22,16 @@ export function isSearchShortcut(event: {
 }): boolean {
   return event.code === "KeyK" && (event.ctrlKey || event.metaKey);
 }
+
+// The bottom nav asks the header search to open its dialog through this event,
+// so the two components share no state.
+const SITE_SEARCH_OPEN_EVENT = "site-search:open";
+
+export function openSiteSearch(): void {
+  window.dispatchEvent(new Event(SITE_SEARCH_OPEN_EVENT));
+}
+
+export function subscribeSiteSearchOpen(handler: () => void): () => void {
+  window.addEventListener(SITE_SEARCH_OPEN_EVENT, handler);
+  return () => window.removeEventListener(SITE_SEARCH_OPEN_EVENT, handler);
+}
