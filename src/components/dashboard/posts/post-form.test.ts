@@ -25,7 +25,7 @@ vi.mock("@/src/components/ui/toast", () => ({
   useToast: () => ({ toast: vi.fn() }),
 }));
 
-vi.mock("next/navigation", () => ({
+vi.mock("@bprogress/next/app", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
 }));
 

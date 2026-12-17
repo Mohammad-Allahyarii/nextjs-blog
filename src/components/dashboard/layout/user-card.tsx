@@ -4,7 +4,7 @@ import IconButton from "@/src/components/dashboard/layout/icon-button";
 import { authClient } from "@/src/lib/auth-client";
 import type { Role } from "@/src/lib/permissions";
 import { roleLabels } from "@/src/lib/types/user.types"
-import { useRouter } from "next/navigation";
+import { useRouter } from "@bprogress/next/app";
 
 export type ShellUser = { name: string; image?: string | null; role: Role }
 
@@ -17,7 +17,8 @@ export default function UserCard({ user }: { user: ShellUser }) {
       fetchOptions: {
         onSuccess: () => {
           router.push("/auth");
-          router.refresh();
+          // A refresh is not a route change, so it must not show the bar.
+          router.refresh({ showProgress: false });
         },
       },
     });

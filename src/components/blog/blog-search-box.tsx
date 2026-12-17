@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@bprogress/next/app";
 import { useRef, useState, type FormEvent } from "react";
 
 import Input from "@/src/components/common/input";

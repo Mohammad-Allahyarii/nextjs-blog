@@ -6,8 +6,8 @@ import BlogFilters from "@/src/components/blog/blog-filters";
 
 // The router context is not available in the node test environment, so the link
 // is replaced by the anchor it renders.
-// The search box submits with the router, which has no context here.
-vi.mock("next/navigation", () => ({
+// The search box submits with the progress router, which has no context here.
+vi.mock("@bprogress/next/app", () => ({
   useRouter: () => ({ push: () => {} }),
 }));
 

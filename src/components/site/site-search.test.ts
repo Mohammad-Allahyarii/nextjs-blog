@@ -8,11 +8,14 @@ import type {
   SearchTagSuggestion,
 } from "@/src/lib/types/search.types";
 
-// The header trigger reads the address, so the router hooks need a stand-in in
-// the node test environment.
+// The header trigger reads the address and navigates with the progress
+// router, so both hooks need a stand-in in the node test environment.
 vi.mock("next/navigation", () => ({
   usePathname: () => "/blog",
   useSearchParams: () => new URLSearchParams(),
+}));
+
+vi.mock("@bprogress/next/app", () => ({
   useRouter: () => ({ push: () => {} }),
 }));
 

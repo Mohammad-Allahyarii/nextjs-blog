@@ -4,9 +4,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import BlogSearchBox from "@/src/components/blog/blog-search-box";
 
-// The box submits with the router, which has no context in the node test
-// environment.
-vi.mock("next/navigation", () => ({
+// The box submits with the progress router, which has no context in the node
+// test environment.
+vi.mock("@bprogress/next/app", () => ({
   useRouter: () => ({ push: () => {} }),
 }));
 

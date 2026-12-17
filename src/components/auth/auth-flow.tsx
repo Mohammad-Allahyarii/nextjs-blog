@@ -10,7 +10,7 @@ import AuthCard from "@/src/components/auth/auth-card";
 import EmailStep from "@/src/components/auth/email-step";
 import OtpStep from "@/src/components/auth/otp-step";
 import FormError from "@/src/components/common/form-error";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@bprogress/next/app";
 import { authClient } from "@/src/lib/auth-client";
 
 const DEFAULT_DESTINATION = "/dashboard";
@@ -55,7 +55,8 @@ export default function AuthFlow({
   useEffect(() => {
     if (otpState.status === "success") {
       router.push(destination);
-      router.refresh();
+      // A refresh is not a route change, so it must not show the bar.
+      router.refresh({ showProgress: false });
     }
   }, [otpState.status, destination, router]);
 
