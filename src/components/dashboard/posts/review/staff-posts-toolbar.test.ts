@@ -1,10 +1,16 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import StaffPostsToolbar from "@/src/components/dashboard/posts/review/staff-posts-toolbar";
 import { PostStatus } from "@/src/generated/prisma/enums";
 import { POST_STATUS_LABELS } from "@/src/lib/constants/post-status.constants";
+
+// The filter form starts the progress bar on submit, which needs a provider
+// in the browser only.
+vi.mock("@bprogress/next", () => ({
+  useProgress: () => ({ start: vi.fn() }),
+}));
 
 type ToolbarProps = {
   defaultQuery?: string;
