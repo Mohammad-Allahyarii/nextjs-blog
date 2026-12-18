@@ -15,12 +15,49 @@ type CommentSectionProps = {
   postId: number;
 };
 
+const SKELETON_COMMENTS = [0, 1];
+
 export function CommentSectionSkeleton() {
   return (
-    <div className="flex flex-col gap-4" aria-hidden="true">
-      <Skeleton className="h-6 w-32" />
-      <Skeleton className="h-24 w-full" />
-      <Skeleton className="h-16 w-full" />
+    <div
+      aria-hidden="true"
+      className="mx-auto flex w-full max-w-reading flex-col gap-6"
+    >
+      <div className="flex items-center justify-between gap-4">
+        <Skeleton className="h-8 w-24" />
+        <Skeleton className="hidden h-6 w-48 sm:block" />
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <div className="rounded-card bg-surface p-6 shadow-card">
+          <div className="flex flex-col gap-3">
+            <Skeleton className="h-6 w-24" />
+            <Skeleton className="h-32 w-full rounded-control" />
+            <div>
+              <Skeleton className="h-9 w-24" />
+            </div>
+          </div>
+        </div>
+
+        <ul className="flex list-none flex-col gap-4">
+          {SKELETON_COMMENTS.map((key) => (
+            <li key={key}>
+              <article className="flex flex-col gap-3 rounded-card bg-surface p-4 shadow-card sm:p-5">
+                <div className="flex items-center gap-3">
+                  <Skeleton className="size-10 shrink-0 rounded-chip" />
+                  <div className="flex flex-col">
+                    <Skeleton className="h-6 w-24" />
+                    <Skeleton className="h-5 w-20" />
+                  </div>
+                </div>
+                <Skeleton className="h-6 w-full" />
+                <Skeleton className="h-6 w-2/3" />
+                <Skeleton className="h-9 w-16" />
+              </article>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
