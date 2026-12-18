@@ -52,7 +52,7 @@ export default function BlogPagination({
       getHref={(target) =>
         getPageHref(target, categorySlug, tagSlug, searchQuery)
       }
-      className="pt-4"
+      className="pt-section"
     />
   );
 }

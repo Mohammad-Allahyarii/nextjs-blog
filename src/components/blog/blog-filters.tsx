@@ -39,7 +39,10 @@ export default function BlogFilters({
   const allActive = !chips.some((chip) => chip.isActive);
 
   return (
-    <section aria-labelledby={SECTION_ID} className="flex flex-col gap-8">
+    <section
+      aria-labelledby={SECTION_ID}
+      className="mt-8 md:mt-10 mb-8 md:mb-10 flex flex-col"
+    >
       <h2 id={SECTION_ID} className="sr-only">
         جستجو و فیلتر مقاله‌ها
       </h2>
@@ -47,7 +50,7 @@ export default function BlogFilters({
       <BlogSearchBox key={query ?? ""} query={query} />
 
       {showCategories ? (
-        <nav aria-label="دسته‌بندی‌ها">
+        <nav aria-label="دسته‌بندی‌ها" className="mt-5">
           <ul className="flex items-center gap-3 overflow-x-auto pb-2">
             <li className="shrink-0">
               {/* The active chip points at the clean list, so a tap clears the filter. */}

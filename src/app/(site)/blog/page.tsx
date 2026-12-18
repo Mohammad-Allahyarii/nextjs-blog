@@ -62,7 +62,7 @@ export default async function BlogPage({ searchParams }: BlogPageProps) {
   const fallbackChips = buildFilterChips(await getCachedPublicCategories(), null);
 
   return (
-    <div className="mx-auto flex w-full max-w-canvas flex-col gap-section px-gutter py-section">
+    <div className="mx-auto flex w-full max-w-canvas flex-col gap-0 px-gutter py-section">
       <BlogPageHeader />
       <Suspense
         fallback={

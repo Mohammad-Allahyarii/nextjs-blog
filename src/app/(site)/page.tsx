@@ -34,7 +34,7 @@ export default async function Home() {
   const cloudName = getCloudinaryCloudName();
 
   return (
-    <div className="flex flex-col gap-section pb-section">
+    <div className="flex flex-col pb-section">
       <HomeHero />
 
       <div className="mx-auto flex w-full max-w-canvas flex-col gap-section px-gutter">
