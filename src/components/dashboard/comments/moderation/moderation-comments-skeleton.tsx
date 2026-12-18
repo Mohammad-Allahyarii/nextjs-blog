@@ -14,17 +14,19 @@ export default function ModerationCommentsSkeleton() {
   return (
     <div aria-busy="true" className="flex flex-col gap-section-dashboard">
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-1 rounded-card border border-border bg-surface p-1">
+        <div className="no-scrollbar flex w-full max-w-full gap-1 overflow-x-auto rounded-control border border-border bg-surface-muted p-1 md:w-fit">
           {TABS.map((key) => (
-            <Skeleton key={key} className="h-9 w-16 rounded-control" />
+            <Skeleton key={key} className="h-9 w-16 shrink-0 rounded-control" />
           ))}
         </div>
 
         <div className="flex flex-col gap-3 md:flex-row md:items-end">
-          <div className="w-full md:max-w-sm">
+          <div className="w-full min-w-0 md:flex-1">
             <Skeleton className="h-11 w-full" />
           </div>
-          <Skeleton className="h-11 w-full md:w-24" />
+          <div className="grid grid-cols-1 gap-3 md:flex md:items-end">
+            <Skeleton className="h-11 w-full md:w-24" />
+          </div>
         </div>
       </div>
 
