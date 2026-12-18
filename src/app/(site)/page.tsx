@@ -4,8 +4,12 @@ import FeaturedPost from "@/src/components/home/featured-post";
 import HomeHero from "@/src/components/home/home-hero";
 import LatestPosts from "@/src/components/home/latest-posts";
 import WriteCta from "@/src/components/home/write-cta";
-import { getPublishedPostsPage } from "@/src/lib/cache/public-posts.cache";
+import {
+  getCachedFeaturedPost,
+  getPublishedPostsPage,
+} from "@/src/lib/cache/public-posts.cache";
 import { getCloudinaryCloudName } from "@/src/lib/utils/cloudinary.utils";
+import { pickHomePosts } from "@/src/lib/utils/home-posts";
 
 // The title and description come from the root layout, so the home page only
 // has to state its own canonical URL.
@@ -16,10 +20,17 @@ export const metadata: Metadata = {
 const LATEST_POSTS_COUNT = 6;
 
 export default async function Home() {
-  // The newest post gets the featured card; the next six fill the grid.
-  const { items } = await getPublishedPostsPage(1);
-  const [featured, ...rest] = items;
-  const latestPosts = rest.slice(0, LATEST_POSTS_COUNT);
+  // An admin-picked published post gets the featured card; without one the
+  // newest post does. The next six posts fill the grid.
+  const [{ items }, selected] = await Promise.all([
+    getPublishedPostsPage(1),
+    getCachedFeaturedPost(),
+  ]);
+  const { featured, latestPosts } = pickHomePosts({
+    selected,
+    items,
+    latestCount: LATEST_POSTS_COUNT,
+  });
   const cloudName = getCloudinaryCloudName();
 
   return (
@@ -27,7 +38,7 @@ export default async function Home() {
       <HomeHero />
 
       <div className="mx-auto flex w-full max-w-canvas flex-col gap-section px-gutter">
-        {featured !== undefined ? <FeaturedPost cloudName={cloudName ?? ""} post={featured} /> : null}
+        {featured !== null ? <FeaturedPost cloudName={cloudName ?? ""} post={featured} /> : null}
         <LatestPosts posts={latestPosts} cloudName={cloudName} />
         <WriteCta />
       </div>

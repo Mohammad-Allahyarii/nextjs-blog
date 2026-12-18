@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 
 import ModerationCommentsList from "@/src/components/dashboard/comments/moderation/moderation-comments-list";
+import ModerationCommentsSkeleton from "@/src/components/dashboard/comments/moderation/moderation-comments-skeleton";
 import ModerationCommentsToolbar from "@/src/components/dashboard/comments/moderation/moderation-comments-toolbar";
 import EmptyState from "@/src/components/ui/empty-state";
 import PageHeader from "@/src/components/ui/page-header";
 import Pagination from "@/src/components/ui/pagination";
-import TableSkeleton from "@/src/components/ui/table-skeleton";
 import { requirePermission } from "@/src/lib/dal";
 import { listCommentsForModeration } from "@/src/lib/db/comment-moderation";
 import { getCommentModerationHref } from "@/src/lib/utils/comment-moderation.utils";
@@ -24,7 +24,7 @@ const CommentModerationPage = ({
         title="مدیریت دیدگاه‌ها"
         description="دیدگاه‌های کاربران را تأیید، رد یا حذف کنید."
       />
-      <Suspense fallback={<TableSkeleton rows={6} columns={7} />}>
+      <Suspense fallback={<ModerationCommentsSkeleton />}>
         <CommentModerationContent searchParams={searchParams} />
       </Suspense>
     </div>

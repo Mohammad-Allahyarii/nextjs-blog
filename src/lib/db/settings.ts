@@ -8,10 +8,15 @@ import { db } from "@/src/lib/db";
 export async function getSiteSettings(): Promise<{
   requirePostApproval: boolean;
   requireCommentApproval: boolean;
+  featuredPostId: number | null;
 }> {
   const settings = await db.siteSetting.findUnique({
     where: { id: SITE_SETTINGS_ID },
-    select: { requirePostApproval: true, requireCommentApproval: true },
+    select: {
+      requirePostApproval: true,
+      requireCommentApproval: true,
+      featuredPostId: true,
+    },
   });
 
   // The fallbacks repeat the schema defaults, so a missing row behaves like a
@@ -19,5 +24,6 @@ export async function getSiteSettings(): Promise<{
   return {
     requirePostApproval: settings?.requirePostApproval ?? false,
     requireCommentApproval: settings?.requireCommentApproval ?? true,
+    featuredPostId: settings?.featuredPostId ?? null,
   };
 }

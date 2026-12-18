@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import TagSuggestedFilter from "@/src/components/dashboard/taxonomy/tag-suggested-filter";
 import CreateTaxonomyButton from "@/src/components/dashboard/taxonomy/create-taxonomy-button";
+import TaxonomyContentSkeleton from "@/src/components/dashboard/taxonomy/taxonomy-content-skeleton";
 import TaxonomyList from "@/src/components/dashboard/taxonomy/taxonomy-list";
 import TaxonomyToolbar from "@/src/components/dashboard/taxonomy/taxonomy-toolbar";
 import PageHeader from "@/src/components/ui/page-header";
@@ -45,7 +46,7 @@ const TagsPage = ({ searchParams }: TagsPageProps) => {
         title="برچسب‌ها"
         description="برچسب‌های مقاله‌ها را مدیریت کنید، پیشنهادها را تعیین کنید و برچسب‌های تکراری را ادغام کنید."
       />
-      <Suspense fallback={null}>
+      <Suspense fallback={<TaxonomyContentSkeleton kind="tag" />}>
         <TagsContent searchParams={searchParams} />
       </Suspense>
     </div>

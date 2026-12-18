@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import AvatarForm from "@/src/components/dashboard/settings/avatar-form";
 import ProfileNameForm from "@/src/components/dashboard/settings/profile-name-form";
+import ProfileSettingsSkeleton from "@/src/components/dashboard/settings/profile-settings-skeleton";
 import PageHeader from "@/src/components/ui/page-header";
 import { requireUser } from "@/src/lib/dal";
 import { db } from "@/src/lib/db";
@@ -44,7 +45,7 @@ export default function ProfileSettingsPage() {
         title="تنظیمات پروفایل"
         description="تصویر و نام نمایشی خود را اینجا تغییر دهید."
       />
-      <Suspense fallback={<h1>loading...</h1>}>
+      <Suspense fallback={<ProfileSettingsSkeleton />}>
         <ProfileSettingsContent />
       </Suspense>
     </div>

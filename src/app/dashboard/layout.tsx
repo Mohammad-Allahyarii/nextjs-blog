@@ -151,7 +151,13 @@ const Dashboard = async ({ children }: LayoutProps<"/dashboard">) => {
   // The bell reads the current time and the viewer's own rows, so it streams
   // inside its own boundary instead of holding up the rest of the shell.
   const notifications = (
-    <Suspense fallback={<Skeleton className="size-9" />}>
+    <Suspense
+      fallback={
+        <div className="inline-flex">
+          <Skeleton className="size-9 rounded-control" />
+        </div>
+      }
+    >
       <NotificationBell userId={user.id} />
     </Suspense>
   );

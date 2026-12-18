@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { Vazirmatn } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
-import { ThemeProvider } from "next-themes";
 import DevNavbar from "@/src/components/dev/dev-navbar";
 import {
   AppToaster,
   AppToasterFallback,
 } from "@/src/components/ui/app-toaster";
 import RouteProgress from "@/src/components/ui/route-progress";
+import ThemeProvider from "@/src/components/ui/theme-provider";
 import {
   SITE_DESCRIPTION,
   SITE_NAME,

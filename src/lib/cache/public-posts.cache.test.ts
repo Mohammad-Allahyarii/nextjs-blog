@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  getCachedFeaturedPost,
   getCachedPublishedPost,
   getCachedPublishedPosts,
   getCachedPublicCategories,
@@ -15,6 +16,7 @@ import type { PublicCategory } from "@/src/lib/types/public-category.types";
 import type { PublicTag } from "@/src/lib/types/public-tag.types";
 import type {
   PublicPostDetail,
+  PublicPostListItem,
   PublicPostListResult,
 } from "@/src/lib/types/public-post.types";
 
@@ -22,6 +24,7 @@ const {
   cacheTagMock,
   cacheLifeMock,
   listPublishedPostsMock,
+  getFeaturedPublishedPostMock,
   getPublishedPostBySlugMock,
   getPublicCategoriesMock,
   getPublicTagsMock,
@@ -38,6 +41,8 @@ const {
     >(),
   getPublishedPostBySlugMock:
     vi.fn<(slug: string) => Promise<PublicPostDetail | null>>(),
+  getFeaturedPublishedPostMock:
+    vi.fn<() => Promise<PublicPostListItem | null>>(),
   getPublicCategoriesMock: vi.fn<() => Promise<PublicCategory[]>>(),
   getPublicTagsMock: vi.fn<() => Promise<PublicTag[]>>(),
 }));
@@ -50,6 +55,7 @@ vi.mock("next/cache", () => ({
 vi.mock("@/src/lib/db/public-posts", () => ({
   listPublishedPosts: listPublishedPostsMock,
   getPublishedPostBySlug: getPublishedPostBySlugMock,
+  getFeaturedPublishedPost: getFeaturedPublishedPostMock,
 }));
 
 vi.mock("@/src/lib/db/public-categories", () => ({
@@ -110,11 +116,25 @@ const CATEGORIES: PublicCategory[] = [
   },
 ];
 
+const FEATURED_ITEM: PublicPostListItem = {
+  id: 2,
+  title: "مقاله‌ی ویژه",
+  slug: "featured-post",
+  excerpt: null,
+  coverImage: null,
+  publishedAt: new Date("2026-02-01T00:00:00.000Z"),
+  authorName: null,
+  categoryName: null,
+  categorySlug: null,
+  readingTimeMinutes: 1,
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
 
   listPublishedPostsMock.mockResolvedValue(PAGE_RESULT);
   getPublishedPostBySlugMock.mockResolvedValue(POST);
+  getFeaturedPublishedPostMock.mockResolvedValue(FEATURED_ITEM);
   getPublicCategoriesMock.mockResolvedValue(CATEGORIES);
   getPublicTagsMock.mockResolvedValue(TAGS);
 });
@@ -150,6 +170,16 @@ describe("getCachedPublishedPosts", () => {
       categorySlug: null,
       tagSlug: "ری-اکت",
     });
+  });
+});
+
+describe("getCachedFeaturedPost", () => {
+  it("reads the selected post under the public cache tag", async () => {
+    await expect(getCachedFeaturedPost()).resolves.toBe(FEATURED_ITEM);
+
+    expect(getFeaturedPublishedPostMock).toHaveBeenCalledTimes(1);
+    expect(cacheTagMock).toHaveBeenCalledWith(PUBLIC_POSTS_CACHE_TAG);
+    expect(cacheLifeMock).toHaveBeenCalledWith("hours");
   });
 });
 

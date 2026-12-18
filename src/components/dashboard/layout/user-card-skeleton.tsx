@@ -1,13 +1,20 @@
 import Skeleton from "@/src/components/ui/skeleton";
 
+/** Mirrors UserCard: the avatar link block and the logout icon button. */
 export default function UserCardSkeleton() {
   return (
-    <div className="flex items-center gap-2 p-2">
-      <Skeleton className="size-8 rounded-chip" />
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <Skeleton className="h-3 w-24" />
-        <Skeleton className="h-3 w-16" />
+    <div
+      aria-hidden="true"
+      className="flex items-center justify-between gap-2 rounded-card p-2"
+    >
+      <div className="flex min-w-0 items-center gap-2">
+        <Skeleton className="size-8 shrink-0 rounded-chip" />
+        <div className="flex min-w-0 flex-col">
+          <Skeleton className="h-6 w-24 max-w-full" />
+          <Skeleton className="h-5 w-16" />
+        </div>
       </div>
+      <Skeleton className="size-9 shrink-0 rounded-control" />
     </div>
   );
 }

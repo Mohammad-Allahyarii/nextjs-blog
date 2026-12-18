@@ -3,6 +3,7 @@ import "server-only";
 import type { Prisma } from "@/src/generated/prisma/client";
 import { PostStatus } from "@/src/generated/prisma/enums";
 import { PUBLIC_POSTS_PAGE_SIZE } from "@/src/lib/constants/public-post.constants";
+import { SITE_SETTINGS_ID } from "@/src/lib/constants/settings.constants";
 import { db } from "@/src/lib/db";
 import type {
   PublicPostDetail,
@@ -305,6 +306,25 @@ export async function listPublishedPostSlugs(): Promise<
     orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
     select: publicPostSitemapSelect,
   });
+}
+
+// The admin-picked featured post. The same visibility rule applies: a selected
+// post that is no longer published resolves to null, so the home page falls
+// back to the latest published post.
+export async function getFeaturedPublishedPost(): Promise<PublicPostListItem | null> {
+  const row = await db.post.findFirst({
+    where: {
+      ...publishedPostWhere,
+      featuredIn: { some: { id: SITE_SETTINGS_ID } },
+    },
+    select: publicPostListSelect,
+  });
+
+  if (!row) {
+    return null;
+  }
+
+  return toListItem(row);
 }
 
 export async function getPublishedPostBySlug(

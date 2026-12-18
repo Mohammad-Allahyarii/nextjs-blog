@@ -42,3 +42,10 @@ export type PostReviewState =
   | { status: "error"; message: string; fieldErrors?: { reason?: string[] } };
 
 export const initialPostReviewState: PostReviewState = { status: "idle" };
+
+export type FeaturedPostState =
+  | { status: "idle" }
+  | { status: "success"; message: string }
+  | { status: "error"; message: string };
+
+export const initialFeaturedPostState: FeaturedPostState = { status: "idle" };

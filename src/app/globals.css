@@ -346,6 +346,18 @@
     color: var(--primary-soft-foreground);
   }
 
+  /* SearchBox and BlogSearchBox draw their own clear button, so hide the
+     native search decorations on those inputs. The header search dialog has
+     no custom clear button and keeps the native one. */
+  .search-clearable input[type="search"]::-webkit-search-cancel-button,
+  .search-clearable input[type="search"]::-webkit-search-decoration,
+  .search-clearable input[type="search"]::-webkit-search-results-button,
+  .search-clearable input[type="search"]::-webkit-search-results-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none;
+  }
+
   /* Smooth anchor scrolling, only for people who have not opted out */
   @media (prefers-reduced-motion: no-preference) {
     html {
@@ -470,6 +482,15 @@
     translate var(--motion-base),
     scale var(--motion-base),
     rotate var(--motion-base);
+}
+
+/* Horizontal strip that still scrolls but hides its scrollbar. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 /* Soft teal glow for hero sections (use on a relative section). Mixes the

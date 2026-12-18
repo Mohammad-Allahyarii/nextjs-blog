@@ -3,9 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   approvePostAction,
   rejectPostAction,
+  setFeaturedPostAction,
   takedownPostAction,
+  unsetFeaturedPostAction,
 } from "@/src/app/dashboard/admin/posts/actions";
 import { PostStatus } from "@/src/generated/prisma/enums";
+import { FEATURED_POST_MESSAGES } from "@/src/lib/constants/featured-post.constants";
 import { POST_MESSAGES } from "@/src/lib/constants/post-messages.constants";
 import { POST_REVIEW_MESSAGES } from "@/src/lib/constants/post-review-messages.constants";
 import {
@@ -17,7 +20,11 @@ import {
   STAFF_POSTS_PATH,
   getStaffPostPath,
 } from "@/src/lib/constants/staff-post-routes.constants";
-import type { PostReviewState } from "@/src/lib/types/post-review.types";
+import { SITE_SETTINGS_ID } from "@/src/lib/constants/settings.constants";
+import type {
+  FeaturedPostState,
+  PostReviewState,
+} from "@/src/lib/types/post-review.types";
 
 type CurrentPostRow = {
   id: number;
@@ -42,8 +49,12 @@ const {
   logAuditMock,
   postFindUniqueMock,
   postUpdateManyMock,
+  siteSettingUpsertMock,
+  siteSettingUpdateManyMock,
+  getSiteSettingsMock,
   revalidatePathMock,
   invalidatePostCachesMock,
+  invalidatePublicPostsMock,
   transactionMock,
   notificationCreateMock,
   checkRateLimitMock,
@@ -54,8 +65,14 @@ const {
     vi.fn<(args: FindUniqueArgs) => Promise<CurrentPostRow | null>>(),
   postUpdateManyMock:
     vi.fn<(args: UpdateManyArgs) => Promise<{ count: number }>>(),
+  siteSettingUpsertMock: vi.fn<(args: unknown) => Promise<unknown>>(),
+  siteSettingUpdateManyMock:
+    vi.fn<(args: unknown) => Promise<{ count: number }>>(),
+  getSiteSettingsMock:
+    vi.fn<() => Promise<{ featuredPostId: number | null }>>(),
   revalidatePathMock: vi.fn<(path: string) => void>(),
   invalidatePostCachesMock: vi.fn<() => void>(),
+  invalidatePublicPostsMock: vi.fn<() => void>(),
   transactionMock:
     vi.fn<(run: (tx: unknown) => Promise<unknown>) => Promise<unknown>>(),
   notificationCreateMock: vi.fn<(args: unknown) => Promise<unknown>>(),
@@ -69,6 +86,7 @@ vi.mock("next/cache", () => ({ revalidatePath: revalidatePathMock }));
 
 vi.mock("@/src/lib/cache/invalidate", () => ({
   invalidatePostCaches: invalidatePostCachesMock,
+  invalidatePublicPosts: invalidatePublicPostsMock,
 }));
 vi.mock("@/src/lib/dal", () => ({ requirePermission: requirePermissionMock }));
 
@@ -83,8 +101,15 @@ vi.mock("@/src/lib/db", () => ({
       findUnique: postFindUniqueMock,
       updateMany: postUpdateManyMock,
     },
+    siteSetting: {
+      upsert: siteSettingUpsertMock,
+      updateMany: siteSettingUpdateManyMock,
+    },
     $transaction: transactionMock,
   },
+}));
+vi.mock("@/src/lib/db/settings", () => ({
+  getSiteSettings: getSiteSettingsMock,
 }));
 
 // The marker package throws outside the react-server condition, which the test
@@ -166,6 +191,9 @@ beforeEach(() => {
   );
   notificationCreateMock.mockResolvedValue({});
   checkRateLimitMock.mockResolvedValue({ ok: true, retryAfterMs: 0 });
+  siteSettingUpsertMock.mockResolvedValue({});
+  siteSettingUpdateManyMock.mockResolvedValue({ count: 1 });
+  getSiteSettingsMock.mockResolvedValue({ featuredPostId: null });
 });
 
 afterEach(() => {
@@ -646,5 +674,139 @@ describe("privileged rate limit", () => {
       message: RATE_LIMITED_MESSAGE,
     });
     expect(postFindUniqueMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("setFeaturedPostAction", () => {
+  const INITIAL_FEATURED: FeaturedPostState = { status: "idle" };
+
+  it("asks for settings:manage before anything else", async () => {
+    requirePermissionMock.mockRejectedValue(new Error("NEXT_REDIRECT"));
+
+    await expect(
+      setFeaturedPostAction(INITIAL_FEATURED, approveForm()),
+    ).rejects.toThrow("NEXT_REDIRECT");
+
+    expect(requirePermissionMock).toHaveBeenCalledWith({
+      settings: ["manage"],
+    });
+    expect(siteSettingUpsertMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects an invalid id without touching the database", async () => {
+    const result = await setFeaturedPostAction(
+      INITIAL_FEATURED,
+      approveForm("abc"),
+    );
+
+    expect(result).toEqual({
+      status: "error",
+      message: POST_MESSAGES.invalidInput,
+    });
+    expect(siteSettingUpsertMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses a post that is not published", async () => {
+    postFindUniqueMock.mockResolvedValue(currentPost({ status: PostStatus.PENDING }));
+
+    const result = await setFeaturedPostAction(
+      INITIAL_FEATURED,
+      approveForm(),
+    );
+
+    expect(result).toEqual({
+      status: "error",
+      message: FEATURED_POST_MESSAGES.notPublished,
+    });
+    expect(siteSettingUpsertMock).not.toHaveBeenCalled();
+    expect(logAuditMock).not.toHaveBeenCalled();
+  });
+
+  it("returns not-found when the post is gone", async () => {
+    postFindUniqueMock.mockResolvedValue(null);
+
+    const result = await setFeaturedPostAction(
+      INITIAL_FEATURED,
+      approveForm(),
+    );
+
+    expect(result).toEqual({
+      status: "error",
+      message: POST_MESSAGES.notFoundOrChanged,
+    });
+    expect(siteSettingUpsertMock).not.toHaveBeenCalled();
+  });
+
+  it("stores the post on the settings row, audits it and clears the public cache", async () => {
+    postFindUniqueMock.mockResolvedValue(currentPost({ status: PostStatus.PUBLISHED }));
+    getSiteSettingsMock.mockResolvedValue({ featuredPostId: 5 });
+
+    const result = await setFeaturedPostAction(
+      INITIAL_FEATURED,
+      approveForm(),
+    );
+
+    expect(result).toEqual({
+      status: "success",
+      message: FEATURED_POST_MESSAGES.set,
+    });
+    expect(siteSettingUpsertMock).toHaveBeenCalledWith({
+      where: { id: SITE_SETTINGS_ID },
+      update: { featuredPostId: POST_ID },
+      create: { id: SITE_SETTINGS_ID, featuredPostId: POST_ID },
+    });
+    expect(logAuditMock).toHaveBeenCalledWith({
+      actorId: REVIEWER_ID,
+      action: "settings:update",
+      targetType: "settings",
+      targetId: String(SITE_SETTINGS_ID),
+      meta: { featuredPostId: { from: 5, to: POST_ID } },
+    });
+    expect(revalidatePathMock).toHaveBeenCalledWith(STAFF_POSTS_PATH);
+    expect(invalidatePublicPostsMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("unsetFeaturedPostAction", () => {
+  const INITIAL_FEATURED: FeaturedPostState = { status: "idle" };
+
+  it("clears the setting only when the stored id matches", async () => {
+    const result = await unsetFeaturedPostAction(
+      INITIAL_FEATURED,
+      approveForm(),
+    );
+
+    expect(result).toEqual({
+      status: "success",
+      message: FEATURED_POST_MESSAGES.unset,
+    });
+    expect(siteSettingUpdateManyMock).toHaveBeenCalledWith({
+      where: { id: SITE_SETTINGS_ID, featuredPostId: POST_ID },
+      data: { featuredPostId: null },
+    });
+    expect(logAuditMock).toHaveBeenCalledWith({
+      actorId: REVIEWER_ID,
+      action: "settings:update",
+      targetType: "settings",
+      targetId: String(SITE_SETTINGS_ID),
+      meta: { featuredPostId: { from: POST_ID, to: null } },
+    });
+    expect(revalidatePathMock).toHaveBeenCalledWith(STAFF_POSTS_PATH);
+    expect(invalidatePublicPostsMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a stale selection when nothing matched", async () => {
+    siteSettingUpdateManyMock.mockResolvedValue({ count: 0 });
+
+    const result = await unsetFeaturedPostAction(
+      INITIAL_FEATURED,
+      approveForm(),
+    );
+
+    expect(result).toEqual({
+      status: "error",
+      message: POST_MESSAGES.notFoundOrChanged,
+    });
+    expect(logAuditMock).not.toHaveBeenCalled();
   });
 });

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { z } from "zod";
 
 import AuthorCommentList from "@/src/components/dashboard/comments/author/author-comment-list";
+import AuthorCommentListSkeleton from "@/src/components/dashboard/comments/author/author-comment-list-skeleton";
 import EmptyState from "@/src/components/ui/empty-state";
 import PageHeader from "@/src/components/ui/page-header";
 import { requirePermission } from "@/src/lib/dal";
@@ -21,7 +22,7 @@ const CommentsPage = ({ searchParams }: CommentsPageProps) => {
   return (
     <div className="flex flex-col gap-section-dashboard px-gutter py-section-dashboard">
       <PageHeader title="نظرات نوشته‌های من" />
-      <Suspense fallback={null}>
+      <Suspense fallback={<AuthorCommentListSkeleton />}>
         <CommentsContent searchParams={searchParams} />
       </Suspense>
     </div>

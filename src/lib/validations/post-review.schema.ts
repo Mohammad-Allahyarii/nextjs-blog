@@ -27,6 +27,8 @@ export const reviewReasonSchema = z
 
 export const approvePostInputSchema = z.object({ id: postIdSchema });
 
+export const featuredPostInputSchema = z.object({ id: postIdSchema });
+
 export const reviewPostInputSchema = z.object({
   id: postIdSchema,
   reason: reviewReasonSchema,

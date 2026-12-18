@@ -44,6 +44,7 @@ export default function BlogSearchBox({ query = null }: BlogSearchBoxProps) {
         ref={inputRef}
         type="search"
         label="جستجو در مقاله‌ها"
+        className="search-clearable"
         hideLabel
         placeholder={SEARCH_PLACEHOLDER}
         value={value}

@@ -93,9 +93,8 @@ export function isTagQueryInvalid(query: string): boolean {
   return name !== "" && !isValidTagName(name);
 }
 
-/**
- * Why the typed text cannot become another tag, or null when it can or the
- * field is empty. A repeated tag is reported but never added.
+/** Why the typed text cannot become another tag, or null when it can or the
+ *  repeated tag is reported but never added.
  */
 export function getTagInputProblem(
   selected: readonly SelectedTag[],
@@ -115,9 +114,8 @@ export function getTagInputProblem(
     : null;
 }
 
-/**
- * The typed name that a submit still carries as a tag: it is valid, not
- * selected yet, and the selection is below the cap.
+/** The typed name that a submit still carries as a tag: it is valid, not
+ *  selected yet, and the selection is below the cap.
  */
 export function getPendingTag(
   selected: readonly SelectedTag[],
@@ -304,8 +302,10 @@ export default function TagPicker({
   }
 
   return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="flex w-full items-baseline justify-between gap-3 text-body-sm font-medium text-foreground">
+    <fieldset className="flex min-w-0 flex-col gap-2">
+      <legend
+        className="flex w-full items-baseline justify-between gap-3 text-body-sm font-medium text-foreground"
+      >
         <span>{LEGEND}</span>
         <span dir="ltr" className="text-label font-normal text-muted-foreground">
           {`${selected.length} / ${maxSelected}`}
@@ -340,7 +340,7 @@ export default function TagPicker({
           <input type="hidden" name="tagNames" value={pendingName} />
         )}
 
-        <div className="relative">
+        <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <input
               ref={inputRef}
@@ -371,7 +371,7 @@ export default function TagPicker({
                 setQuery(event.currentTarget.value);
               }}
               className={cn(
-                "min-w-0 flex-1 rounded-control border bg-surface px-3.5 py-2.5 text-body-sm text-foreground motion-fast placeholder:text-subtle-foreground focus-ring-soft disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-subtle-foreground disabled:opacity-60",
+                "min-w-0 flex-1 rounded-control border bg-surface px-3.5 h-9 text-body-sm text-foreground motion-fast placeholder:text-subtle-foreground focus-ring-soft disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-subtle-foreground disabled:opacity-60",
                 problem === null ? "border-border" : "border-danger",
               )}
             />
@@ -382,6 +382,7 @@ export default function TagPicker({
               size="sm"
               onClick={addTyped}
               disabled={normalizeTagName(query) === "" || isAtLimit}
+              className="shrink-0"
             >
               {ADD_LABEL}
             </Button>

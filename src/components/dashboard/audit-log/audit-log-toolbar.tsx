@@ -5,6 +5,7 @@ import FilterSubmitButton from "@/src/components/common/filter-submit-button";
 import Input from "@/src/components/common/input";
 import CloseIcon from "@/src/components/icons/close-icon";
 import Badge from "@/src/components/ui/badge";
+import FilterBar from "@/src/components/ui/filter-bar";
 import FilterForm from "@/src/components/ui/filter-form";
 import Select, { type SelectOption } from "@/src/components/ui/select";
 import {
@@ -92,51 +93,52 @@ export default function AuditLogToolbar({
       preservedParams={{ actor, targetId }}
       className={cn("flex flex-col gap-3", className)}
     >
-      <div className="grid grid-cols-2 gap-3 md:flex md:flex-wrap md:items-end">
-        <Select
-          name="action"
-          label="فعالیت"
-          hideLabel
-          defaultValue={actionFilter ?? ""}
-          options={actionOptions}
-          className="md:w-48"
-        />
-        <Select
-          name="targetType"
-          label="نوع هدف"
-          hideLabel
-          defaultValue={targetType ?? ""}
-          options={targetTypeOptions}
-          className="md:w-40"
-        />
-        <Input
-          type="date"
-          name="from"
-          label="از تاریخ"
-          defaultValue={from ?? ""}
-          className="md:w-40"
-        />
-        <Input
-          type="date"
-          name="to"
-          label="تا تاریخ"
-          defaultValue={to ?? ""}
-          className="md:w-40"
-        />
-
-        <FilterSubmitButton
-          className="col-span-2 md:col-auto"
-          variant="secondary"
-        >
-          اعمال فیلتر
-        </FilterSubmitButton>
-
-        {hasActiveFilters ? (
-          <ButtonLink className="col-span-2 md:col-auto" href={action}>
-            پاک کردن فیلترها
-          </ButtonLink>
-        ) : null}
-      </div>
+      <FilterBar
+        fields={
+          <>
+            <Select
+              name="action"
+              label="فعالیت"
+              hideLabel
+              defaultValue={actionFilter ?? ""}
+              options={actionOptions}
+              className="md:w-48"
+            />
+            <Select
+              name="targetType"
+              label="نوع هدف"
+              hideLabel
+              defaultValue={targetType ?? ""}
+              options={targetTypeOptions}
+              className="md:w-40"
+            />
+            <Input
+              type="date"
+              name="from"
+              label="از تاریخ"
+              defaultValue={from ?? ""}
+              className="md:w-40"
+            />
+            <Input
+              type="date"
+              name="to"
+              label="تا تاریخ"
+              defaultValue={to ?? ""}
+              className="md:w-40"
+            />
+          </>
+        }
+        actions={
+          <>
+            <FilterSubmitButton variant="secondary">
+              اعمال فیلتر
+            </FilterSubmitButton>
+            {hasActiveFilters ? (
+              <ButtonLink href={action}>پاک کردن فیلترها</ButtonLink>
+            ) : null}
+          </>
+        }
+      />
 
       {chips.length > 0 ? (
         <ul className="flex flex-wrap items-center gap-2">

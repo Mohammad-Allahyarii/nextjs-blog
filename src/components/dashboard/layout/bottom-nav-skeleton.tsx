@@ -14,9 +14,12 @@ export default function BottomNavSkeleton() {
           index === CENTER_INDEX ? (
             <Skeleton key={key} className="size-[54px] justify-self-center rounded-chip" />
           ) : (
-            <div key={key} className="flex flex-col items-center justify-center gap-1">
+            <div
+              key={key}
+              className="flex h-full min-w-0 flex-col items-center justify-center gap-1 px-1"
+            >
               <Skeleton className="size-[22px] rounded-chip" />
-              <Skeleton className="h-2 w-8" />
+              <Skeleton className="h-3.5 w-8" />
             </div>
           ),
         )}

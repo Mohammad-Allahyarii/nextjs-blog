@@ -8,6 +8,7 @@ import {
 } from "@/src/lib/constants/cache-tags.constants";
 import { getPublicCategories } from "@/src/lib/db/public-categories";
 import {
+  getFeaturedPublishedPost,
   getPublishedPostBySlug,
   listPublishedPostSlugs,
   listPublishedPosts,
@@ -18,6 +19,7 @@ import type { PublicCategory } from "@/src/lib/types/public-category.types";
 import type { PublicTag } from "@/src/lib/types/public-tag.types";
 import type {
   PublicPostDetail,
+  PublicPostListItem,
   PublicPostListResult,
 } from "@/src/lib/types/public-post.types";
 
@@ -33,6 +35,16 @@ export async function getCachedPublishedPosts(
   cacheLife("hours");
 
   return listPublishedPosts({ page, categorySlug, tagSlug });
+}
+
+// The admin-picked featured post shares the public-posts tag, so a change to
+// the selection or to the post expires it together with the lists.
+export async function getCachedFeaturedPost(): Promise<PublicPostListItem | null> {
+  "use cache";
+  cacheTag(PUBLIC_POSTS_CACHE_TAG);
+  cacheLife("hours");
+
+  return getFeaturedPublishedPost();
 }
 
 // One short list feeds the blog chips and the category grid, so it is cached as
