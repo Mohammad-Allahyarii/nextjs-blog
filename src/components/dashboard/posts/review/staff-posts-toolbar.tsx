@@ -54,7 +54,7 @@ export default function StaffPostsToolbar({
           hideLabel
           defaultValue={status}
           options={statusOptions}
-          className="md:w-44"
+          className="md:w-44 col-span-2"
         />
 
         <FilterSubmitButton
