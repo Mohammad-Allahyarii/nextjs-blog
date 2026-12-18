@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import AuthCard from "@/src/components/auth/auth-card";
 import ProfileForm from "@/src/components/profile/profile-form";
+import OnboardingSkeleton from "@/src/components/profile/onboarding-skeleton";
 import { requireSession } from "@/src/lib/dal";
 import { completeOnboardingAction } from "./actions";
 
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 export default function OnboardingPage() {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-gutter py-10">
-      <Suspense fallback={null}>
+      <Suspense fallback={<OnboardingSkeleton />}>
         <OnboardingContent />
       </Suspense>
     </main>
