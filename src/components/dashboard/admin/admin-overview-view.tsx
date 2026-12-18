@@ -24,7 +24,7 @@ const COMMENT_QUEUE_HREF = "/dashboard/admin/comments?status=PENDING";
 const countFormatter = new Intl.NumberFormat("fa-IR");
 
 const CARD_CLASS =
-  "rounded-card border border-border bg-surface p-card shadow-card";
+  "rounded-card border border-border bg-surface p-3 sm:p-card shadow-card";
 
 type QueueAccess = {
   posts: boolean;
@@ -54,7 +54,7 @@ function StatCard({
 }: StatCardProps) {
   const body = (
     <>
-      <p className="text-label text-muted-foreground">{label}</p>
+      <p className="text-label text-muted-foreground min-w-0">{label}</p>
       <p className="mt-1 text-headline-lg text-foreground">
         {countFormatter.format(value)}
       </p>
@@ -187,7 +187,7 @@ export default function AdminOverviewView({
       {posts ? (
         <section className="flex flex-col gap-3">
           <h2 className="text-headline-sm text-foreground">مقاله‌ها</h2>
-          <div className="grid gap-grid sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-3 sm:gap-grid grid-cols-2 xl:grid-cols-3">
             {Object.values(PostStatus).map((status) => (
               <StatCard
                 key={status}
@@ -208,6 +208,7 @@ export default function AdminOverviewView({
             <StatCard
               label="منتشرشده در ۳۰ روز گذشته"
               value={posts.publishedLast30Days}
+              className="col-span-2 xl:col-span-1"
             />
           </div>
         </section>
@@ -216,7 +217,7 @@ export default function AdminOverviewView({
       {comments ? (
         <section className="flex flex-col gap-3">
           <h2 className="text-headline-sm text-foreground">نظرها</h2>
-          <div className="grid gap-grid sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-3 sm:gap-grid grid-cols-2 xl:grid-cols-3">
             {Object.values(CommentStatus).map((status) => (
               <StatCard
                 key={status}
@@ -237,6 +238,7 @@ export default function AdminOverviewView({
             <StatCard
               label="جدید در ۷ روز گذشته"
               value={comments.last7Days}
+              className="col-span-2 xl:col-span-1"
             />
           </div>
         </section>
@@ -245,7 +247,7 @@ export default function AdminOverviewView({
       {users ? (
         <section className="flex flex-col gap-3">
           <h2 className="text-headline-sm text-foreground">کاربران</h2>
-          <div className="grid gap-grid sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-3 sm:gap-grid grid-cols-2 xl:grid-cols-4">
             <StatCard label="همه‌ی کاربران" value={users.total} />
             <StatCard label="بن‌شده" value={users.banned} />
             <StatCard label="جدید در ۷ روز گذشته" value={users.last7Days} />
