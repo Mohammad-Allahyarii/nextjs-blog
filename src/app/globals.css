@@ -472,6 +472,15 @@
     rotate var(--motion-base);
 }
 
+/* Horizontal strip that still scrolls but hides its scrollbar. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* Soft teal glow for hero sections (use on a relative section). Mixes the
    current primary, so it follows light/dark automatically. */
 @utility bg-hero-glow {
