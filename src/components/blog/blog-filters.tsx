@@ -1,7 +1,6 @@
 import Link from "next/link";
 
 import BlogSearchBox from "@/src/components/blog/blog-search-box";
-import { ButtonLink } from "@/src/components/common/Button";
 import {
   BLOG_PATH,
   getBlogCategoryPath,
@@ -80,9 +79,12 @@ export default function BlogFilters({
               </li>
             ))}
             <li className="shrink-0">
-              <ButtonLink href={ALL_CATEGORIES_HREF} variant="ghost" size="sm">
+              <Link
+                href={ALL_CATEGORIES_HREF}
+                className="text-body-sm text-muted-foreground focus-ring rounded-control motion-fast"
+              >
                 همه‌ی دسته‌ها
-              </ButtonLink>
+              </Link>
             </li>
           </ul>
         </nav>
