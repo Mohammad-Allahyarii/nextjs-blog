@@ -2,6 +2,7 @@ import { Suspense } from "react";
 
 import { ButtonLink } from "@/src/components/common/Button";
 import PostList from "@/src/components/dashboard/posts/post-list";
+import PostsContentSkeleton from "@/src/components/dashboard/posts/posts-content-skeleton";
 import PostsToolbar from "@/src/components/dashboard/posts/posts-toolbar";
 import EmptyState from "@/src/components/ui/empty-state";
 import PageHeader from "@/src/components/ui/page-header";
@@ -40,7 +41,7 @@ const PostsPage = ({ searchParams }: PostsPageProps) => {
         title="پست‌های من"
         description="مقاله‌هایی که نوشته‌اید."
       />
-      <Suspense fallback={null}>
+      <Suspense fallback={<PostsContentSkeleton />}>
         <PostsContent searchParams={searchParams} />
       </Suspense>
     </div>
