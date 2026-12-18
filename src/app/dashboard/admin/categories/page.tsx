@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import CreateTaxonomyButton from "@/src/components/dashboard/taxonomy/create-taxonomy-button";
+import TaxonomyContentSkeleton from "@/src/components/dashboard/taxonomy/taxonomy-content-skeleton";
 import TaxonomyList from "@/src/components/dashboard/taxonomy/taxonomy-list";
 import TaxonomyToolbar from "@/src/components/dashboard/taxonomy/taxonomy-toolbar";
 import PageHeader from "@/src/components/ui/page-header";
@@ -41,7 +42,7 @@ const CategoriesPage = ({ searchParams }: CategoriesPageProps) => {
         title="دسته‌بندی‌ها"
         description="دسته‌بندی‌های مقاله‌ها را مدیریت کنید."
       />
-      <Suspense fallback={null}>
+      <Suspense fallback={<TaxonomyContentSkeleton kind="category" />}>
         <CategoriesContent searchParams={searchParams} />
       </Suspense>
     </div>
