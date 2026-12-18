@@ -12,7 +12,7 @@ import { POST_STATUS_LABELS } from "@/src/lib/constants/post-status.constants";
 import { cn } from "@/src/lib/utils/ui.utils";
 
 const statusOptions: SelectOption[] = [
-  { value: "", label: "همه‌ی وضعیت‌ها" },
+  { value: "", label: "همه‌ی_status‌ها" },
   ...Object.entries(POST_STATUS_LABELS).map(([value, label]) => ({
     value,
     label,
@@ -55,14 +55,14 @@ export default function PostsToolbar({
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-3 md:flex md:items-end">
+        <div className="flex flex-col md:flex-row gap-3 md:items-end">
           <Select
             name="status"
             label="وضعیت"
             hideLabel
             defaultValue={status}
             options={statusOptions}
-            className="md:w-44"
+            className="w-full md:w-44"
           />
 
           <FilterSubmitButton
@@ -74,7 +74,8 @@ export default function PostsToolbar({
         </div>
       </FilterForm>
 
-      <div className="flex items-center gap-2">
+      {/* Hide "new post" button below lg where bottom nav is visible */}
+      <div className="hidden items-center gap-2 lg:flex">
         <ButtonLink href={NEW_POST_PATH}>نوشته‌ی جدید</ButtonLink>
       </div>
     </div>
