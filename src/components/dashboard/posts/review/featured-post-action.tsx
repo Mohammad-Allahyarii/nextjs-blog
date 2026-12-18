@@ -7,6 +7,7 @@ import {
   unsetFeaturedPostAction,
 } from "@/src/app/dashboard/admin/posts/actions";
 import { Button } from "@/src/components/common/Button";
+import StarIcon from "@/src/components/icons/star-icon";
 import { useToast } from "@/src/components/ui/toast";
 import {
   initialFeaturedPostState,
@@ -19,11 +20,13 @@ const UNSET_LABEL = "حذف از ویژه";
 type FeaturedPostActionProps = {
   postId: number;
   featured: boolean;
+  className?: string;
 };
 
 export default function FeaturedPostAction({
   postId,
   featured,
+  className,
 }: FeaturedPostActionProps) {
   const { toast } = useToast();
 
@@ -44,9 +47,16 @@ export default function FeaturedPostAction({
   );
 
   return (
-    <form action={formAction}>
+    <form action={formAction} className={className}>
       <input type="hidden" name="id" value={postId} />
-      <Button type="submit" size="sm" variant="ghost" loading={pending}>
+      <Button
+        type="submit"
+        size="sm"
+        variant="ghost"
+        loading={pending}
+        className="w-full"
+      >
+        <StarIcon className="size-4" />
         {featured ? UNSET_LABEL : SET_LABEL}
       </Button>
     </form>

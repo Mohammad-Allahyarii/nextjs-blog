@@ -21,8 +21,14 @@ vi.mock("next/link", async () => {
   const { createElement: h } = await import("react");
 
   return {
-    default: ({ href, children }: { href: string; children?: ReactNode }) =>
-      h("a", { href }, children),
+    default: ({
+      href,
+      children,
+      ...rest
+    }: {
+      href: string;
+      children?: ReactNode;
+    } & Record<string, unknown>) => h("a", { href, ...rest }, children),
   };
 });
 
@@ -69,6 +75,13 @@ describe("StaffPostsList", () => {
     }
   });
 
+  it("clamps the title and keeps the full title in the title attribute", () => {
+    const html = render([item(1, PostStatus.PENDING)]);
+
+    expect(html).toContain('title="عنوان 1"');
+    expect(html).toContain("line-clamp-2");
+  });
+
   it("shows the author name of every row", () => {
     const html = render(ITEMS);
 
@@ -85,10 +98,14 @@ describe("StaffPostsList", () => {
     }
   });
 
-  it("shows the review action", () => {
-    const html = render([item(1, PostStatus.PENDING)]);
+  it("shows the review action for every row including rejected posts", () => {
+    const html = render(ITEMS);
 
-    expect(html).toContain("بررسی");
+    // Once in the desktop table and once in the mobile card.
+    expect(html.split(">بررسی<").length - 1).toBe(ITEMS.length * 2);
+
+    const rejected = render([item(4, PostStatus.REJECTED)]);
+    expect(rejected).toContain(">بررسی<");
   });
 
   it("shows the slug inside a left-to-right element", () => {
