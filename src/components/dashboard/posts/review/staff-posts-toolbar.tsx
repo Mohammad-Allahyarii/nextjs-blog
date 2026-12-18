@@ -1,19 +1,30 @@
 "use client";
 
 import FilterSubmitButton from "@/src/components/common/filter-submit-button";
+import FilterBar from "@/src/components/ui/filter-bar";
 import FilterForm from "@/src/components/ui/filter-form";
 import SearchBox from "@/src/components/ui/search-box";
-import Select, { type SelectOption } from "@/src/components/ui/select";
+import StatusTabs, {
+  type StatusTabItem,
+} from "@/src/components/ui/status-tabs";
 import type { PostStatus } from "@/src/generated/prisma/enums";
 import { POST_STATUS_LABELS } from "@/src/lib/constants/post-status.constants";
 import { STAFF_POSTS_PATH } from "@/src/lib/constants/staff-post-routes.constants";
+import { getStaffPostsHref } from "@/src/lib/utils/post-list-hrefs";
 import { cn } from "@/src/lib/utils/ui.utils";
 
-const statusOptions: SelectOption[] = [
-  { value: "", label: "همه‌ی وضعیت‌ها" },
-  ...Object.entries(POST_STATUS_LABELS).map(([value, label]) => ({
-    value,
-    label,
+const ALL_STATUS_LABEL = "همه‌ی وضعیت‌ها";
+
+const STATUS_TABS: readonly {
+  key: string;
+  label: string;
+  status?: PostStatus;
+}[] = [
+  { key: "all", label: ALL_STATUS_LABEL },
+  ...(Object.keys(POST_STATUS_LABELS) as PostStatus[]).map((status) => ({
+    key: status,
+    label: POST_STATUS_LABELS[status],
+    status,
   })),
 ];
 
@@ -31,39 +42,39 @@ export default function StaffPostsToolbar({
   const query = defaultQuery ?? "";
   const status = defaultStatus ?? "";
 
+  const tabs: StatusTabItem[] = STATUS_TABS.map((tab) => ({
+    key: tab.key,
+    label: tab.label,
+    href: getStaffPostsHref({ status: tab.status, q: query || undefined }),
+    active: tab.status === defaultStatus,
+  }));
+
   return (
-    <FilterForm
-      action={STAFF_POSTS_PATH}
-      stateKey={JSON.stringify([query, status])}
-      className={cn("flex flex-col gap-3 md:flex-row md:items-end", className)}
-    >
-      <div className="w-full md:max-w-sm">
-        <SearchBox
-          name="q"
-          label="جستجو"
-          hideLabel
-          placeholder="جستجو در عنوان مقاله‌ها"
-          defaultValue={query}
-        />
-      </div>
+    <div className={cn("flex flex-col gap-3", className)}>
+      <StatusTabs ariaLabel="فیلتر وضعیت مقاله‌ها" items={tabs} />
 
-      <div className="grid grid-cols-2 gap-3 md:flex md:items-end">
-        <Select
-          name="status"
-          label="وضعیت"
-          hideLabel
-          defaultValue={status}
-          options={statusOptions}
-          className="md:w-44 col-span-2"
+      <FilterForm
+        action={STAFF_POSTS_PATH}
+        stateKey={JSON.stringify([query, status])}
+        preservedParams={{ status: defaultStatus }}
+      >
+        <FilterBar
+          search={
+            <SearchBox
+              name="q"
+              label="جستجو"
+              hideLabel
+              placeholder="جستجو در عنوان مقاله‌ها"
+              defaultValue={query}
+            />
+          }
+          actions={
+            <FilterSubmitButton variant="secondary">
+              اعمال فیلتر
+            </FilterSubmitButton>
+          }
         />
-
-        <FilterSubmitButton
-          className="col-span-2 md:col-auto"
-          variant="secondary"
-        >
-          اعمال فیلتر
-        </FilterSubmitButton>
-      </div>
-    </FilterForm>
+      </FilterForm>
+    </div>
   );
 }
