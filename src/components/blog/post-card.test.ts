@@ -147,4 +147,37 @@ describe("PostCard", () => {
     expect(html).not.toContain("<script>");
     expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
   });
+
+  it("renders an img and no placeholder span when a cover exists", () => {
+    const html = render();
+
+    expect(html).toContain("<img");
+    expect(html).not.toContain("text-headline-xl");
+  });
+
+  it("renders a placeholder span with the first letter when there is no cover", () => {
+    const html = render({ post: { ...POST, coverImage: null } });
+
+    expect(html).not.toContain("<img");
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain(">ع<");
+  });
+
+  it("takes the first non-space character, even for an emoji title", () => {
+    const spaceHtml = render({
+      post: { ...POST, title: "  عنوان", coverImage: null },
+    });
+    expect(spaceHtml).toContain(">ع<");
+
+    const emojiHtml = render({
+      post: { ...POST, title: "😀 hello", coverImage: null },
+    });
+    expect(emojiHtml).toContain(">😀<");
+  });
+
+  it("uses mt-auto on the meta row", () => {
+    const html = render();
+
+    expect(html).toContain("mt-auto");
+  });
 });

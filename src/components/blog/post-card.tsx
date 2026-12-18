@@ -38,6 +38,9 @@ export default function PostCard({
   const Heading = headingLevel;
   const publishedIso = post.publishedAt.toISOString();
 
+  // First non-space character of the title, safe for multi-byte (emoji) titles.
+  const placeholderLetter = Array.from(post.title.trim())[0] ?? "";
+
   if (variant === "featured") {
     // Below lg the class names match the default variant exactly. Every featured-only class
     // carries the lg: prefix. The lg: border/border-border/p-card classes mirror the Card
@@ -58,6 +61,13 @@ export default function PostCard({
               referrerPolicy="no-referrer"
               className="size-full object-cover motion-base group-hover:scale-103 lg:rounded-card"
             />
+          ) : placeholderLetter !== "" ? (
+            <span
+              aria-hidden="true"
+              className="grid size-full place-items-center text-headline-xl text-muted-foreground"
+            >
+              {placeholderLetter}
+            </span>
           ) : null}
         </div>
 
@@ -94,10 +104,15 @@ export default function PostCard({
             </p>
           ) : null}
 
-          <div className="mt-4 flex flex-wrap items-center gap-x-1.5 pt-2 text-body-sm text-muted-foreground">
+          <div className="mt-auto flex flex-wrap items-center gap-x-1.5 pt-4 text-body-sm text-muted-foreground">
             {post.authorName !== null ? (
               <>
-                <span>{post.authorName}</span>
+                <span
+                className="truncate max-w-[10rem]"
+                style={{ unicodeBidi: "isolate" }}
+              >
+                {post.authorName}
+              </span>
                 <span aria-hidden="true">·</span>
               </>
             ) : null}
@@ -126,6 +141,13 @@ export default function PostCard({
             referrerPolicy="no-referrer"
             className="size-full object-cover motion-base group-hover:scale-103"
           />
+        ) : placeholderLetter !== "" ? (
+          <span
+            aria-hidden="true"
+            className="grid size-full place-items-center text-headline-xl text-muted-foreground"
+          >
+            {placeholderLetter}
+          </span>
         ) : null}
       </div>
 
@@ -153,10 +175,15 @@ export default function PostCard({
           </Link>
         </Heading>
 
-        <div className="mt-4 flex flex-wrap items-center gap-x-1.5 pt-2 text-body-sm text-muted-foreground">
+        <div className="mt-auto flex flex-wrap items-center gap-x-1.5 pt-4 text-body-sm text-muted-foreground">
           {post.authorName !== null ? (
             <>
-              <span>{post.authorName}</span>
+              <span
+                className="truncate max-w-[10rem]"
+                style={{ unicodeBidi: "isolate" }}
+              >
+                {post.authorName}
+              </span>
               <span aria-hidden="true">·</span>
             </>
           ) : null}
