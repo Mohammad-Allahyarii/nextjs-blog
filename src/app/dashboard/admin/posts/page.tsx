@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 
 import StaffPostsList from "@/src/components/dashboard/posts/review/staff-posts-list";
+import StaffPostsSkeleton from "@/src/components/dashboard/posts/review/staff-posts-skeleton";
 import StaffPostsToolbar from "@/src/components/dashboard/posts/review/staff-posts-toolbar";
 import EmptyState from "@/src/components/ui/empty-state";
 import PageHeader from "@/src/components/ui/page-header";
 import Pagination from "@/src/components/ui/pagination";
-import TableSkeleton from "@/src/components/ui/table-skeleton";
 import { hasPermission, requirePermission } from "@/src/lib/dal";
 import { getSiteSettings } from "@/src/lib/db/settings";
 import { listStaffPosts } from "@/src/lib/db/staff-posts";
@@ -39,7 +39,7 @@ const StaffPostsPage = ({ searchParams }: StaffPostsPageProps) => {
         title="همه‌ی مقاله‌ها"
         description="مقاله‌های همه‌ی نویسنده‌ها را بررسی و مدیریت کنید."
       />
-      <Suspense fallback={<TableSkeleton rows={6} columns={5} />}>
+      <Suspense fallback={<StaffPostsSkeleton />}>
         <StaffPostsContent searchParams={searchParams} />
       </Suspense>
     </div>
