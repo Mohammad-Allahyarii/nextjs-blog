@@ -16,7 +16,7 @@ const ALL_CATEGORIES_HREF = "/categories";
 // A chip is one class set shared by the plain and the active state, so the row
 // stays even and only the colors change.
 const CHIP_CLASS = "inline-flex items-center h-9 rounded-chip px-4 text-body-sm motion-fast focus-ring";
-const ACTIVE_CHIP_CLASS = "bg-foreground font-medium text-background";
+const ACTIVE_CHIP_CLASS = "bg-primary-soft text-primary-soft-foreground";
 const INACTIVE_CHIP_CLASS =
   "bg-surface text-muted-foreground shadow-card hover:bg-surface-muted";
 
