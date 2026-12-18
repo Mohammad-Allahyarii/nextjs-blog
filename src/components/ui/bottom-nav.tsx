@@ -69,6 +69,8 @@ export default function BottomNav({
 }: BottomNavProps) {
   const barRef = useRef<HTMLElement>(null);
   const lastScrollY = useRef(0);
+  // Accumulated delta since the last threshold-crossing, so slow scroll is detected.
+  const accumulatedDelta = useRef(0);
   // The route the scroll state belongs to: a new page starts with the bar in
   // view without an effect that resets the state.
   const [scrollState, setScrollState] = useState<{
@@ -82,21 +84,41 @@ export default function BottomNav({
   // the top or the end of the page where the bar has nowhere to hide for.
   useEffect(() => {
     lastScrollY.current = window.scrollY;
+    accumulatedDelta.current = 0;
 
     function handleScroll() {
-      const y = window.scrollY;
+      // Clamp to the valid range so iOS overscroll does not flip the direction.
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      const clampedY = Math.max(0, Math.min(window.scrollY, maxScroll));
+      const overscrollDelta = Math.abs(window.scrollY - clampedY);
+      if (overscrollDelta > 0) {
+        accumulatedDelta.current += overscrollDelta;
+      }
+
+      const y = clampedY;
       const delta = y - lastScrollY.current;
-      if (Math.abs(delta) < 4) return;
-      lastScrollY.current = y;
+
+      // Accumulate small deltas so slow scrolling is still detected.
+      accumulatedDelta.current += Math.abs(delta);
 
       const atTop = y <= 24;
       const atBottom =
         window.innerHeight + y >= document.documentElement.scrollHeight - 24;
       if (atTop || atBottom) {
         setScrollState({ routeKey, hidden: false });
+        accumulatedDelta.current = 0;
+        lastScrollY.current = y;
         return;
       }
 
+      // Only update the stored position and state when the movement reaches
+      // the threshold (or a top/bottom zone applies).
+      if (accumulatedDelta.current < 4) {
+        return;
+      }
+
+      accumulatedDelta.current = 0;
+      lastScrollY.current = y;
       setScrollState({ routeKey, hidden: delta > 0 });
     }
 
@@ -184,7 +206,7 @@ export default function BottomNav({
                   active && "rotate-[8deg] ring-[5px] ring-primary-soft",
                 )}
               >
-                <Icon className="size-[22px]" />
+                <Icon className="size-[22px] shrink-0" />
               </Link>
             );
           }
@@ -192,7 +214,7 @@ export default function BottomNav({
           const content = (
             <>
               <span className="relative">
-                <Icon className="size-[22px]" />
+                <Icon className="size-[22px] shrink-0" />
                 {item.dot ? (
                   <span
                     aria-hidden="true"
@@ -200,7 +222,7 @@ export default function BottomNav({
                   />
                 ) : null}
               </span>
-              <span className="text-label leading-none">{item.label}</span>
+              <span className="text-label text-center leading-tight">{item.label}</span>
               {item.dot && item.dotLabel ? (
                 <span className="sr-only">{item.dotLabel}</span>
               ) : null}
