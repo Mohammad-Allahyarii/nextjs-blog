@@ -21,7 +21,7 @@ export default function LatestPosts({ posts, cloudName }: LatestPostsProps) {
     >
       <div className="flex items-baseline justify-between gap-4">
         <h2 id={SECTION_ID} className="text-headline-md text-foreground">
-          تازه‌ترین یادداشت‌ها
+          تازه‌ترین مقاله‌ها
         </h2>
 
         <Link
