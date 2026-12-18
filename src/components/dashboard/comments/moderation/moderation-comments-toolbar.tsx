@@ -1,13 +1,14 @@
-import Link from "next/link";
-
 import FilterSubmitButton from "@/src/components/common/filter-submit-button";
+import FilterBar from "@/src/components/ui/filter-bar";
 import FilterForm from "@/src/components/ui/filter-form";
 import SearchBox from "@/src/components/ui/search-box";
+import StatusTabs, {
+  type StatusTabItem,
+} from "@/src/components/ui/status-tabs";
 import type { CommentStatus } from "@/src/generated/prisma/enums";
 import { COMMENT_MODERATION_PATH } from "@/src/lib/constants/comment-moderation.constants";
 import { COMMENT_STATUS_LABELS } from "@/src/lib/constants/comment-status.constants";
 import { getCommentModerationHref } from "@/src/lib/utils/comment-moderation.utils";
-import { cn } from "@/src/lib/utils/ui.utils";
 
 const STATUS_TABS: readonly CommentStatus[] = [
   "PENDING",
@@ -30,13 +31,15 @@ export default function ModerationCommentsToolbar({
   q,
 }: ModerationCommentsToolbarProps) {
   // Tabs are plain links, so the whole filter lives in the URL.
-  const tabs = [
+  const tabs: StatusTabItem[] = [
     ...STATUS_TABS.map((value) => ({
+      key: value,
       label: COMMENT_STATUS_LABELS[value],
       href: getCommentModerationHref({ status: value, q }),
       active: !deleted && status === value,
     })),
     {
+      key: "deleted",
       label: DELETED_TAB_LABEL,
       href: getCommentModerationHref({ deleted: true, q }),
       active: deleted,
@@ -45,26 +48,7 @@ export default function ModerationCommentsToolbar({
 
   return (
     <div className="flex flex-col gap-3">
-      <nav
-        aria-label="فیلتر وضعیت دیدگاه‌ها"
-        className="flex flex-wrap items-center gap-1 rounded-card border border-border bg-surface p-1"
-      >
-        {tabs.map((tab) => (
-          <Link
-            key={tab.label}
-            href={tab.href}
-            aria-current={tab.active ? "page" : undefined}
-            className={cn(
-              "focus-ring inline-flex h-9 items-center rounded-control px-3 text-body-sm motion-fast",
-              tab.active
-                ? "bg-primary-soft font-medium text-primary-soft-foreground"
-                : "text-muted-foreground hover:bg-surface-muted hover:text-foreground",
-            )}
-          >
-            {tab.label}
-          </Link>
-        ))}
-      </nav>
+      <StatusTabs ariaLabel="فیلتر وضعیت دیدگاه‌ها" items={tabs} />
 
       <FilterForm
         action={COMMENT_MODERATION_PATH}
@@ -73,19 +57,21 @@ export default function ModerationCommentsToolbar({
           deleted: deleted ? "1" : undefined,
           status: deleted ? undefined : status,
         }}
-        className="flex flex-col gap-3 md:flex-row md:items-end"
       >
-        <div className="w-full md:max-w-sm">
-          <SearchBox
-            name="q"
-            label="جستجو"
-            hideLabel
-            placeholder="جستجو در متن، نام یا ایمیل نویسنده"
-            defaultValue={q ?? ""}
-          />
-        </div>
-
-        <FilterSubmitButton variant="secondary">جستجو</FilterSubmitButton>
+        <FilterBar
+          search={
+            <SearchBox
+              name="q"
+              label="جستجو"
+              hideLabel
+              placeholder="جستجو در متن، نام یا ایمیل نویسنده"
+              defaultValue={q ?? ""}
+            />
+          }
+          actions={
+            <FilterSubmitButton variant="secondary">جستجو</FilterSubmitButton>
+          }
+        />
       </FilterForm>
     </div>
   );
