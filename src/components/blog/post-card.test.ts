@@ -16,11 +16,12 @@ vi.mock("next/link", async () => {
       href,
       children,
       className,
+      ...rest
     }: {
       href: string;
       children?: ReactNode;
       className?: string;
-    }) => create("a", { href, className }, children),
+    }) => create("a", { href, className, ...rest }, children),
   };
 });
 
@@ -80,7 +81,7 @@ describe("PostCard", () => {
       render({ post: { ...POST, coverImage: COVER.replace("/demo/", "/other/") } }),
     ]) {
       expect(html).not.toContain("<img");
-      expect(html).toContain('class="aspect-video w-full overflow-hidden bg-surface-muted"');
+      expect(html).toContain('class="relative aspect-video w-full overflow-hidden bg-surface-muted"');
     }
   });
 
@@ -92,15 +93,15 @@ describe("PostCard", () => {
     expect(html).toContain("<time");
   });
 
-  it("links the category chip above the stretched title link", () => {
+  it("links the category chip inside the cover wrapper, before the title", () => {
     const html = render();
 
     expect(html).toContain('href="/blog?category=react"');
-    expect(html).toContain("relative z-10");
-    // The chip closes before the heading, so no anchor nests in another.
+    expect(html).toContain("absolute start-3 top-3 z-10");
     expect(html.indexOf('href="/blog?category=react"')).toBeLessThan(
       html.indexOf("<h3"),
     );
+    expect(html.match(/href="\/blog\?category=react"/g)).toHaveLength(1);
     expect(html.match(/<a /g)).toHaveLength(2);
   });
 
@@ -108,7 +109,6 @@ describe("PostCard", () => {
     const html = render({ variant: "featured" });
 
     expect(html).toContain('href="/blog?category=react"');
-    expect(html).toContain("relative z-10");
     expect(html.indexOf('href="/blog?category=react"')).toBeLessThan(
       html.indexOf("<h3"),
     );
@@ -131,8 +131,27 @@ describe("PostCard", () => {
     }
   });
 
-  it("does not render the excerpt, which the design leaves out", () => {
-    expect(render()).not.toContain("خلاصه‌ی مقاله");
+  it("renders the excerpt in the default variant", () => {
+    const html = render();
+
+    expect(html).toContain("خلاصه‌ی مقاله");
+    expect(html).toContain("mt-2 line-clamp-2 text-body-sm text-muted-foreground");
+  });
+
+  it("renders no excerpt paragraph for null or whitespace-only excerpts", () => {
+    for (const html of [
+      render({ post: { ...POST, excerpt: null } }),
+      render({ post: { ...POST, excerpt: "   " } }),
+    ]) {
+      expect(html).not.toContain("mt-2 line-clamp-2 text-body-sm text-muted-foreground");
+    }
+  });
+
+  it("escapes an excerpt containing markup", () => {
+    const html = render({ post: { ...POST, excerpt: "<b>x</b>" } });
+
+    expect(html).toContain("&lt;b&gt;x&lt;/b&gt;");
+    expect(html).not.toContain("<b>x</b>");
   });
 
   it("uses h3 by default and h2 when the page asks for it", () => {
@@ -179,5 +198,31 @@ describe("PostCard", () => {
     const html = render();
 
     expect(html).toContain("mt-auto");
+  });
+
+  it("renders the read-more text only in the featured variant", () => {
+    const featured = render({ variant: "featured" });
+    const def = render();
+
+    expect(featured).toContain("ادامه‌ی مطالعه");
+    expect(def).not.toContain("ادامه‌ی مطالعه");
+  });
+
+  it("keeps the featured anchor count unchanged", () => {
+    expect(render({ variant: "featured", post: { ...POST, categoryName: null, categorySlug: null } }).match(/<a /g)).toHaveLength(1);
+    expect(render({ variant: "featured" }).match(/<a /g)).toHaveLength(2);
+  });
+
+  it("renders the read-more text inside an aria-hidden span", () => {
+    const html = render({ variant: "featured" });
+
+    expect(/<span[^>]*aria-hidden="true"[^>]*>[\s\S]*ادامه‌ی مطالعه[\s\S]*<\/span>/.test(html)).toBe(true);
+  });
+
+  it("adds data-card-link and the focus-visible outline classes", () => {
+    const html = render();
+
+    expect(html).toContain("data-card-link");
+    expect(html).toContain("has-[[data-card-link]:focus-visible]:outline-2");
   });
 });
