@@ -31,7 +31,7 @@ export default function Loading() {
         </div>
       </div>
 
-      <TableSkeleton rows={6} columns={7} />
+      <TableSkeleton rows={6} columns={5} />
     </div>
   );
 }

@@ -8,6 +8,11 @@ import { moderateComments } from "@/src/app/dashboard/admin/comments/actions";
 import { Button } from "@/src/components/common/Button";
 import CommentStatusBadge from "@/src/components/dashboard/comments/comment-status-badge";
 import ModerationReasonDialog from "@/src/components/dashboard/comments/moderation/moderation-reason-dialog";
+import Avatar from "@/src/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuItem,
+} from "@/src/components/ui/dropdown-menu";
 import {
   Table,
   TableBody,
@@ -22,6 +27,7 @@ import { COMMENT_MODERATION_MESSAGES } from "@/src/lib/constants/comment-moderat
 import type { ModerationCommentListItem } from "@/src/lib/types/comment-moderation.types";
 import { toPersianDigits } from "@/src/lib/utils/digits.utils";
 import { formatDate } from "@/src/lib/utils/format-date";
+import { cn } from "@/src/lib/utils/ui.utils";
 import type { CommentModerationAction } from "@/src/lib/validations/comment-moderation.schema";
 
 const SUCCESS_MESSAGES: Record<CommentModerationAction, string> = {
@@ -36,6 +42,20 @@ const ERROR_MESSAGES = {
   rate_limited: COMMENT_MODERATION_MESSAGES.rateLimited,
   generic: COMMENT_MODERATION_MESSAGES.genericError,
 } as const;
+
+const ACTION_LABELS: Record<CommentModerationAction, string> = {
+  approve: "تأیید",
+  reject: "رد",
+  spam: "هرزنامه",
+  delete: "حذف",
+};
+
+const ACTION_ORDER: readonly CommentModerationAction[] = [
+  "approve",
+  "reject",
+  "spam",
+  "delete",
+];
 
 const SELECTED_LABEL = "دیدگاه انتخاب شده است.";
 
@@ -53,42 +73,103 @@ function canApply(status: CommentStatus, action: CommentModerationAction) {
   return true;
 }
 
+// The two most likely actions stay on the row; the rest move to the menu.
+function getRowActions(status: CommentStatus) {
+  const primary: CommentModerationAction[] = [];
+
+  if (canApply(status, "approve")) primary.push("approve");
+  if (
+    (status === "PENDING" || status === "APPROVED") &&
+    canApply(status, "reject")
+  ) {
+    primary.push("reject");
+  }
+
+  const menu = ACTION_ORDER.filter(
+    (action) => canApply(status, action) && !primary.includes(action),
+  );
+
+  return { primary, menu };
+}
+
 function PostLink({ post }: { post: ModerationCommentListItem["post"] }) {
   return (
     <Link
       href={`/blog/${post.slug}`}
-      className="truncate text-label text-primary hover:underline"
+      className="min-w-0 truncate text-label text-primary hover:underline"
     >
       {post.title}
     </Link>
   );
 }
 
-function CommentBody({ item }: { item: ModerationCommentListItem }) {
+function CommentBody({
+  item,
+  clamp,
+}: {
+  item: ModerationCommentListItem;
+  clamp: "line-clamp-2" | "line-clamp-3";
+}) {
   return (
-    <div className="flex min-w-0 flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-1.5">
       {/* Plain text only: a comment body must never render Markdown or HTML. */}
-      <p className="whitespace-pre-line break-words text-body-sm text-foreground">
+      <p
+        title={item.body}
+        className={cn(
+          "whitespace-pre-line break-words text-body-sm text-foreground",
+          clamp,
+        )}
+      >
         {item.body}
       </p>
-      {item.parentSnippet !== null ? (
-        <p className="border-s-2 border-border ps-2 text-label whitespace-pre-line break-words text-muted-foreground">
-          <span className="sr-only">در پاسخ به: </span>
-          {item.parentSnippet}
-        </p>
-      ) : null}
-      <PostLink post={item.post} />
+      <div className="flex min-w-0 items-center gap-2 text-label text-muted-foreground">
+        {item.parentSnippet !== null ? (
+          <span className="min-w-0 truncate">
+            <span className="sr-only">در پاسخ به: </span>
+            در پاسخ به «{item.parentSnippet}»
+          </span>
+        ) : null}
+        <PostLink post={item.post} />
+      </div>
     </div>
   );
 }
 
-function AuthorCell({ author }: { author: ModerationCommentListItem["author"] }) {
+function AuthorCell({
+  author,
+}: {
+  author: ModerationCommentListItem["author"];
+}) {
   return (
-    <div className="flex min-w-0 flex-col">
-      <span className="truncate text-body-sm text-foreground">{author.name}</span>
-      <span dir="ltr" className="truncate text-start text-label text-muted-foreground">
-        {author.email}
+    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+      <Avatar name={author.name} size="sm" />
+      <div className="flex min-w-0 flex-col">
+        <span className="truncate text-body-sm font-medium text-foreground">
+          {author.name}
+        </span>
+        <span
+          dir="ltr"
+          className="truncate text-start text-label text-muted-foreground"
+        >
+          {author.email}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function StatusCell({ item }: { item: ModerationCommentListItem }) {
+  return (
+    <div className="flex min-w-0 flex-col items-start gap-1">
+      <CommentStatusBadge status={item.status} />
+      <span className="whitespace-nowrap text-body-sm text-muted-foreground">
+        {formatDate(item.createdAt.toISOString())}
       </span>
+      {item.moderatorName !== null ? (
+        <span className="max-w-full truncate text-label text-muted-foreground">
+          {item.moderatorName}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -98,35 +179,62 @@ type RowActionsProps = {
   pending: boolean;
   onRun: (action: Exclude<CommentModerationAction, "reject">) => void;
   onReject: () => void;
+  /** Mobile footer stretches the primary buttons to equal width. */
+  stretch?: boolean;
 };
 
-function RowActions({ status, pending, onRun, onReject }: RowActionsProps) {
+function RowActions({
+  status,
+  pending,
+  onRun,
+  onReject,
+  stretch = false,
+}: RowActionsProps) {
+  const { primary, menu } = getRowActions(status);
+
+  function runAction(action: CommentModerationAction) {
+    if (action === "reject") {
+      onReject();
+      return;
+    }
+
+    onRun(action);
+  }
+
   return (
-    <div className="flex flex-wrap items-center justify-end gap-1">
-      {canApply(status, "approve") ? (
-        <Button size="sm" variant="soft" disabled={pending} onClick={() => onRun("approve")}>
-          تأیید
+    <div
+      className={cn(
+        "flex items-center gap-2",
+        stretch ? "w-full" : "flex-nowrap justify-end whitespace-nowrap",
+      )}
+    >
+      {primary.map((action) => (
+        <Button
+          key={action}
+          size="sm"
+          variant={action === "approve" ? "soft" : "outline"}
+          disabled={pending}
+          className={stretch ? "flex-1" : undefined}
+          onClick={() => runAction(action)}
+        >
+          {ACTION_LABELS[action]}
         </Button>
+      ))}
+
+      {menu.length > 0 ? (
+        <DropdownMenu label="عملیات بیشتر">
+          {menu.map((action) => (
+            <DropdownMenuItem
+              key={action}
+              variant={action === "delete" ? "danger" : "default"}
+              disabled={pending}
+              onClick={() => runAction(action)}
+            >
+              {ACTION_LABELS[action]}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenu>
       ) : null}
-      {canApply(status, "reject") ? (
-        <Button size="sm" variant="outline" disabled={pending} onClick={onReject}>
-          رد
-        </Button>
-      ) : null}
-      {canApply(status, "spam") ? (
-        <Button size="sm" variant="ghost" disabled={pending} onClick={() => onRun("spam")}>
-          هرزنامه
-        </Button>
-      ) : null}
-      <Button
-        size="sm"
-        variant="ghost"
-        className="text-danger hover:bg-danger-soft hover:text-danger"
-        disabled={pending}
-        onClick={() => onRun("delete")}
-      >
-        حذف
-      </Button>
     </div>
   );
 }
@@ -218,7 +326,7 @@ export default function ModerationCommentsList({
     });
   }
 
-  function rowActions(item: ModerationCommentListItem) {
+  function rowActions(item: ModerationCommentListItem, stretch = false) {
     if (deleted) return null;
 
     return (
@@ -227,6 +335,7 @@ export default function ModerationCommentsList({
         pending={pending}
         onRun={(action) => run([item.id], action)}
         onReject={() => setRejectIds([item.id])}
+        stretch={stretch}
       />
     );
   }
@@ -234,7 +343,7 @@ export default function ModerationCommentsList({
   return (
     <div className="flex flex-col gap-3">
       {!deleted && selected.size > 0 ? (
-        <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3 md:flex-row md:items-center md:justify-between">
+        <div className="sticky top-14 z-10 flex flex-col gap-2 rounded-card border border-border bg-surface p-3 shadow-card md:flex-row md:items-center md:justify-between lg:top-16">
           <p className="text-body-sm text-foreground">
             {toPersianDigits(String(selected.size))} {SELECTED_LABEL}
           </p>
@@ -276,60 +385,62 @@ export default function ModerationCommentsList({
       ) : null}
 
       <div className="hidden overflow-hidden rounded-card border border-border bg-surface shadow-card md:block">
-        <Table caption="فهرست دیدگاه‌ها برای مدیریت">
+        <Table caption="فهرست دیدگاه‌ها برای مدیریت" className="table-fixed">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className="w-10">
-                {deleted ? null : (
+              {deleted ? null : (
+                <TableHead className="w-10 px-3">
                   <SelectionCheckbox
                     checked={allSelected}
                     label="انتخاب همه‌ی دیدگاه‌های این صفحه"
                     disabled={items.length === 0 || pending}
                     onChange={toggleAll}
                   />
-                )}
-              </TableHead>
-              <TableHead>نویسنده</TableHead>
-              <TableHead className="w-[40%]">دیدگاه</TableHead>
-              <TableHead>تاریخ</TableHead>
-              <TableHead>وضعیت</TableHead>
-              <TableHead>مدیر</TableHead>
-              <TableHead className="text-end">عملیات</TableHead>
+                </TableHead>
+              )}
+              <TableHead className="w-40">نویسنده</TableHead>
+              <TableHead>دیدگاه</TableHead>
+              <TableHead className="w-40">وضعیت</TableHead>
+              <TableHead className="w-48 text-end">عملیات</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {items.map((item) => (
-              <TableRow key={item.id}>
-                <TableCell>
-                  {deleted ? null : (
-                    <SelectionCheckbox
-                      checked={selected.has(item.id)}
-                      label={`انتخاب دیدگاه ${item.author.name}`}
-                      disabled={pending}
-                      onChange={() => toggle(item.id)}
-                    />
+            {items.map((item) => {
+              const isSelected = selected.has(item.id);
+
+              return (
+                <TableRow
+                  key={item.id}
+                  className={cn(
+                    "hover:bg-surface-muted/50",
+                    isSelected && "bg-primary-soft/40 hover:bg-primary-soft/40",
                   )}
-                </TableCell>
-                <TableCell>
-                  <AuthorCell author={item.author} />
-                </TableCell>
-                <TableCell>
-                  <CommentBody item={item} />
-                </TableCell>
-                <TableCell className="whitespace-nowrap text-body-sm text-muted-foreground">
-                  {formatDate(item.createdAt.toISOString())}
-                </TableCell>
-                <TableCell>
-                  <CommentStatusBadge status={item.status} />
-                </TableCell>
-                <TableCell className="whitespace-nowrap text-body-sm text-muted-foreground">
-                  {item.moderatorName ?? "—"}
-                </TableCell>
-                <TableCell className="text-end">
-                  {rowActions(item)}
-                </TableCell>
-              </TableRow>
-            ))}
+                >
+                  {deleted ? null : (
+                    <TableCell className="px-3 py-4">
+                      <SelectionCheckbox
+                        checked={isSelected}
+                        label={`انتخاب دیدگاه ${item.author.name}`}
+                        disabled={pending}
+                        onChange={() => toggle(item.id)}
+                      />
+                    </TableCell>
+                  )}
+                  <TableCell className="py-4">
+                    <AuthorCell author={item.author} />
+                  </TableCell>
+                  <TableCell className="py-4">
+                    <CommentBody item={item} clamp="line-clamp-2" />
+                  </TableCell>
+                  <TableCell className="py-4">
+                    <StatusCell item={item} />
+                  </TableCell>
+                  <TableCell className="py-4">
+                    {rowActions(item)}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </div>
@@ -338,8 +449,7 @@ export default function ModerationCommentsList({
         {items.map((item) => (
           <li key={item.id}>
             <article className="rounded-card border border-border bg-surface p-card shadow-card">
-              <div className="flex items-start justify-between gap-2">
-                <AuthorCell author={item.author} />
+              <div className="flex min-w-0 items-center gap-2.5">
                 {deleted ? null : (
                   <SelectionCheckbox
                     checked={selected.has(item.id)}
@@ -348,25 +458,28 @@ export default function ModerationCommentsList({
                     onChange={() => toggle(item.id)}
                   />
                 )}
+                <AuthorCell author={item.author} />
               </div>
 
               <div className="mt-3">
-                <CommentBody item={item} />
+                <CommentBody item={item} clamp="line-clamp-3" />
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <CommentStatusBadge status={item.status} />
-                  <span className="text-label text-subtle-foreground">
-                    {formatDate(item.createdAt.toISOString())}
-                  </span>
-                </div>
+              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                <CommentStatusBadge status={item.status} />
                 <span className="text-label text-muted-foreground">
-                  {item.moderatorName ?? "—"}
+                  {formatDate(item.createdAt.toISOString())}
                 </span>
+                {item.moderatorName !== null ? (
+                  <span className="truncate text-label text-muted-foreground">
+                    {item.moderatorName}
+                  </span>
+                ) : null}
               </div>
 
-              {rowActions(item)}
+              {deleted ? null : (
+                <div className="mt-3">{rowActions(item, true)}</div>
+              )}
             </article>
           </li>
         ))}
