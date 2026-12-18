@@ -52,13 +52,13 @@
 
   /* Layout (responsive) — mobile first */
   --page-gutter-x: 1.25rem; /* 20 */
-  --section-y: 4.5rem; /* 72 */
+  --section-y: 3.5rem; /* 56 */
   --section-y-article: 4rem; /* 64 */
   --section-y-dashboard: 1.5rem; /* 24 */
   --grid-gap: 1.5rem; /* 24 */
   --card-padding: 1.25rem; /* 20 */
   --featured-card-padding: 2rem; /* 32 */
-  --hero-padding-y: 3.5rem; /* 56 */
+  --hero-padding-y: 3rem; /* 48 */
 
   /* Motion (use via the motion-fast / motion-base utilities below) */
   --motion-fast: 150ms ease-out; /* hover, focus, click */
@@ -98,12 +98,12 @@
 @media (min-width: 768px) {
   :root {
     --page-gutter-x: 1.75rem; /* 28 */
-    --section-y: 7.5rem; /* 120 */
+    --section-y: 4.5rem; /* 72 */
     --section-y-article: 6rem; /* 96 */
     --section-y-dashboard: 2rem; /* 32 */
     --grid-gap: 2rem; /* 32 */
     --card-padding: 1.5rem; /* 24 */
-    --hero-padding-y: 6rem; /* 96 */
+    --hero-padding-y: 4.5rem; /* 72 */
   }
 }
 
