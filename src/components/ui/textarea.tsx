@@ -34,7 +34,7 @@ export default function Textarea({
         <label
           htmlFor={textareaId}
           className={cn(
-            "text-body-sm font-medium text-foreground",
+            "text-label-md text-foreground",
             hideLabel && "sr-only",
           )}
         >
@@ -58,7 +58,7 @@ export default function Textarea({
           "disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-subtle-foreground disabled:opacity-60",
           error
             ? "border-danger focus-ring-error"
-            : "border-border hover:not-focus-visible:border-border-strong focus-ring-soft",
+            : "border-border hover:not-focus-visible:border-border-strong focus-ring focus-visible:border-primary",
         )}
         {...textareaProps}
       />

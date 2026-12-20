@@ -53,7 +53,7 @@ export default function Select({
         <label
           htmlFor={selectId}
           className={cn(
-            "text-body-sm font-medium text-foreground",
+            "text-label-md text-foreground",
             hideLabel && "sr-only",
           )}
         >
@@ -78,7 +78,7 @@ export default function Select({
             sizeStyles[size],
             error
               ? "border-danger focus-ring-error"
-              : "border-border hover:not-focus-visible:border-border-strong focus-ring-soft",
+              : "border-border hover:not-focus-visible:border-border-strong focus-ring focus-visible:border-primary",
           )}
           {...selectProps}
         >

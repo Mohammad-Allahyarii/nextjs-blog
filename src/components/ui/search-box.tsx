@@ -75,7 +75,7 @@ export default function SearchBox({
             type="button"
             aria-label="پاک کردن جستجو"
             onClick={handleClear}
-            className="focus-ring motion-fast grid size-8 place-items-center rounded-control text-muted-foreground hover:bg-surface-muted hover:text-foreground"
+            className="focus-ring motion-fast grid size-9 place-items-center rounded-control text-muted-foreground hover:bg-surface-muted hover:text-foreground"
           >
             <Icon name="close" className="size-4" />
           </button>

@@ -7,6 +7,7 @@ import PostsToolbar from "@/src/components/dashboard/posts/posts-toolbar";
 import EmptyState from "@/src/components/ui/empty-state";
 import PageHeader from "@/src/components/ui/page-header";
 import Pagination from "@/src/components/ui/pagination";
+import { POSTS_PAGE_SIZE } from "@/src/lib/constants/post.constants";
 import { NEW_POST_PATH } from "@/src/lib/constants/post-routes.constants";
 import { requirePermission } from "@/src/lib/dal";
 import { listOwnPosts } from "@/src/lib/db/posts";
@@ -96,6 +97,9 @@ async function PostsContent({ searchParams }: PostsPageProps) {
         <Pagination
           page={result.page}
           pageCount={result.pageCount}
+          total={result.total}
+          pageSize={POSTS_PAGE_SIZE}
+          itemLabel="مقاله"
           getHref={buildHref(params)}
         />
       ) : null}

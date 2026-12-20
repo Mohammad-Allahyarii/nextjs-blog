@@ -3,7 +3,9 @@
 import { useId, type ComponentProps } from "react";
 import { Button } from "@/src/components/common/Button";
 import FormError from "@/src/components/common/form-error";
+import AlertIcon from "@/src/components/icons/alert-icon";
 import Dialog from "@/src/components/ui/dialog";
+import { cn } from "@/src/lib/utils/ui.utils";
 
 export type ConfirmDialogVariant = "default" | "danger";
 
@@ -42,6 +44,18 @@ export default function ConfirmDialog({
 }: ConfirmDialogProps) {
   const formId = useId();
   const submitsForm = action !== undefined;
+  const icon = (
+    <span
+      className={cn(
+        "grid size-10 place-items-center rounded-chip",
+        variant === "danger"
+          ? "bg-danger-soft text-danger"
+          : "bg-primary-soft text-primary-soft-foreground",
+      )}
+    >
+      <AlertIcon className="size-5" />
+    </span>
+  );
 
   return (
     <Dialog
@@ -49,7 +63,8 @@ export default function ConfirmDialog({
       onClose={onClose}
       title={title}
       description={description}
-      className={className}
+      icon={icon}
+      className={cn("max-w-md", className)}
       footer={
         <>
           <Button variant="outline" onClick={onClose} disabled={pending}>

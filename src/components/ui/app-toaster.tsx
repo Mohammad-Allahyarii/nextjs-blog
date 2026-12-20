@@ -9,8 +9,8 @@ import { getToasterMode } from "@/src/lib/utils/toaster.utils";
 // stacking and motion, so no position, transition or animation classes appear.
 const TOAST_CLASSNAMES: ToastClassnames = {
   toast:
-    "flex w-full max-w-sm items-center gap-3 rounded-card border bg-surface p-3 shadow-card-hover [&>[data-content]]:flex [&>[data-content]]:min-w-0 [&>[data-content]]:flex-1 [&>[data-content]]:flex-col [&>[data-content]]:gap-0.5 [&>[data-content]]:text-start",
-  title: "text-body-sm font-medium text-foreground",
+    "flex w-full max-w-sm items-center gap-3 rounded-card border border-border bg-surface p-4 shadow-card-hover [&>[data-content]]:flex [&>[data-content]]:min-w-0 [&>[data-content]]:flex-1 [&>[data-content]]:flex-col [&>[data-content]]:gap-0.5 [&>[data-content]]:text-start",
+  title: "text-label-lg text-foreground",
   description: "text-body-sm text-muted-foreground",
   closeButton:
     "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-medium select-none rounded-control focus-ring motion-fast active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 aria-busy:cursor-progress [&_svg]:pointer-events-none [&_svg]:shrink-0 text-muted-foreground hover:bg-surface-muted hover:text-foreground size-9 text-body-sm [&_svg]:size-4",

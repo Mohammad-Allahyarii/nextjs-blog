@@ -18,7 +18,7 @@ export default function PostListSkeleton() {
           <li key={key}>
             <article className="rounded-card border border-border bg-surface p-card shadow-card">
               <div className="flex items-start gap-3">
-                <Skeleton className="aspect-video w-24 shrink-0 rounded-lg" />
+                <Skeleton className="aspect-video w-24 shrink-0 rounded-control" />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <Skeleton className="h-6 w-3/4" />
                   <Skeleton className="h-5 w-1/2" />

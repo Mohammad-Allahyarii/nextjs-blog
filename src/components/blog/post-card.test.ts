@@ -71,7 +71,7 @@ describe("PostCard", () => {
     expect(html).toContain(`src="${expected}"`);
     expect(html).toContain('alt="عنوان مقاله"');
     expect(html).toContain('loading="lazy"');
-    expect(html).toContain("aspect-video");
+    expect(html).toContain("aspect-16/10");
   });
 
   it("keeps the cover box without an image when there is no usable cover", () => {
@@ -81,7 +81,9 @@ describe("PostCard", () => {
       render({ post: { ...POST, coverImage: COVER.replace("/demo/", "/other/") } }),
     ]) {
       expect(html).not.toContain("<img");
-      expect(html).toContain('class="relative aspect-video w-full overflow-hidden bg-surface-muted"');
+      expect(html).toContain(
+        'class="relative aspect-16/10 w-full overflow-hidden rounded-control bg-surface-muted"',
+      );
     }
   });
 
@@ -93,11 +95,12 @@ describe("PostCard", () => {
     expect(html).toContain("<time");
   });
 
-  it("links the category chip inside the cover wrapper, before the title", () => {
+  it("links the category chip before the title", () => {
     const html = render();
 
     expect(html).toContain('href="/blog?category=react"');
-    expect(html).toContain("absolute start-3 top-3 z-10");
+    expect(html).toContain("self-start rounded-chip");
+    expect(html).not.toContain("absolute start-3 top-3 z-10");
     expect(html.indexOf('href="/blog?category=react"')).toBeLessThan(
       html.indexOf("<h3"),
     );
@@ -135,7 +138,7 @@ describe("PostCard", () => {
     const html = render();
 
     expect(html).toContain("خلاصه‌ی مقاله");
-    expect(html).toContain("mt-2 line-clamp-2 text-body-sm text-muted-foreground");
+    expect(html).toContain("mb-4 line-clamp-2 text-body-md text-muted-foreground");
   });
 
   it("renders no excerpt paragraph for null or whitespace-only excerpts", () => {
@@ -143,7 +146,7 @@ describe("PostCard", () => {
       render({ post: { ...POST, excerpt: null } }),
       render({ post: { ...POST, excerpt: "   " } }),
     ]) {
-      expect(html).not.toContain("mt-2 line-clamp-2 text-body-sm text-muted-foreground");
+      expect(html).not.toContain("line-clamp-2 text-body-md text-muted-foreground");
     }
   });
 
@@ -180,6 +183,7 @@ describe("PostCard", () => {
     expect(html).not.toContain("<img");
     expect(html).toContain('aria-hidden="true"');
     expect(html).toContain(">ع<");
+    expect(html).toContain("bg-surface-notebook");
   });
 
   it("takes the first non-space character, even for an emoji title", () => {

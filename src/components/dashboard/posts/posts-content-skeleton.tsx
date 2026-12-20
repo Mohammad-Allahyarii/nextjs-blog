@@ -13,12 +13,9 @@ export default function PostsContentSkeleton() {
     <div aria-busy="true" className="flex flex-col gap-section-dashboard">
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <div className="no-scrollbar flex w-full max-w-full gap-1 overflow-x-auto rounded-control border border-border bg-surface-muted p-1 md:w-fit">
+          <div className="no-scrollbar flex w-full max-w-full gap-6 overflow-x-auto border-b border-border md:w-fit">
             {TABS.map((key) => (
-              <Skeleton
-                key={key}
-                className="h-9 w-20 shrink-0 rounded-control"
-              />
+              <Skeleton key={key} className="h-9 w-16 shrink-0 rounded-none" />
             ))}
           </div>
 

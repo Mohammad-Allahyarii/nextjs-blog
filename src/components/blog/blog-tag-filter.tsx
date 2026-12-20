@@ -1,5 +1,5 @@
-import Link from "next/link";
-
+import Chip from "@/src/components/ui/chip";
+import CloseIcon from "@/src/components/icons/close-icon";
 import { BLOG_PATH } from "@/src/lib/constants/blog-routes.constants";
 
 type BlogTagFilterProps = {
@@ -11,15 +11,16 @@ type BlogTagFilterProps = {
 export default function BlogTagFilter({ name }: BlogTagFilterProps) {
   return (
     <section className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface p-card shadow-card">
-      <h2 className="text-body-lg font-medium text-foreground">
+      <h2 className="text-title-md text-foreground">
         {`مقاله‌های برچسب «${name}»`}
       </h2>
-      <Link
+      <Chip
         href={BLOG_PATH}
-        className="rounded-chip text-body-sm text-primary motion-fast focus-ring hover:text-primary-hover"
+        variant="with-icon"
+        icon={<CloseIcon className="size-4" />}
       >
         حذف فیلتر
-      </Link>
+      </Chip>
     </section>
   );
 }

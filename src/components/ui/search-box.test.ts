@@ -32,7 +32,7 @@ describe("SearchBox", () => {
 
     expect(html).toContain('aria-label="پاک کردن جستجو"');
     expect(html).toContain('type="button"');
-    expect(html).toContain("size-8");
+    expect(html).toContain("size-9");
     expect(html).toContain("end-0");
   });
 

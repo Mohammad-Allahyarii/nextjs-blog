@@ -1,9 +1,12 @@
 import Pagination from "@/src/components/ui/pagination";
 import { BLOG_PATH } from "@/src/lib/constants/blog-routes.constants";
+import { PUBLIC_POSTS_PAGE_SIZE } from "@/src/lib/constants/public-post.constants";
 
 type BlogPaginationProps = {
   page: number;
   pageCount: number;
+  /** Total number of posts in the current filter; enables the range text. */
+  total?: number;
   categorySlug?: string | null;
   tagSlug?: string | null;
   searchQuery?: string | null;
@@ -38,17 +41,20 @@ function getPageHref(
 export default function BlogPagination({
   page,
   pageCount,
+  total,
   categorySlug = null,
   tagSlug = null,
   searchQuery = null,
 }: BlogPaginationProps) {
-
   // The shared pagination already handles links, aria-current, disabled states
   // and the ellipsis, so it only needs the URLs of this route.
   return (
     <Pagination
       page={page}
       pageCount={pageCount}
+      total={total}
+      pageSize={PUBLIC_POSTS_PAGE_SIZE}
+      itemLabel="مقاله"
       getHref={(target) =>
         getPageHref(target, categorySlug, tagSlug, searchQuery)
       }

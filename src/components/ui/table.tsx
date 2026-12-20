@@ -26,7 +26,7 @@ export function TableHeader({
   return (
     <thead
       className={cn(
-        "border-b border-border bg-surface-muted/60 text-muted-foreground",
+        "border-b border-border bg-surface-notebook text-label-sm text-muted-foreground",
         className,
       )}
       {...props}
@@ -35,13 +35,13 @@ export function TableHeader({
 }
 
 export function TableBody({ className, ...props }: ComponentProps<"tbody">) {
-  return <tbody className={cn("divide-y divide-border", className)} {...props} />;
+  return <tbody className={cn("divide-y divide-rule-line", className)} {...props} />;
 }
 
 export function TableRow({ className, ...props }: ComponentProps<"tr">) {
   return (
     <tr
-      className={cn("motion-fast hover:bg-surface-muted/60", className)}
+      className={cn("motion-fast hover:bg-surface-notebook", className)}
       {...props}
     />
   );
@@ -52,7 +52,7 @@ export function TableHead({ className, ...props }: ComponentProps<"th">) {
     <th
       scope="col"
       className={cn(
-        "px-4 py-3 text-start align-middle text-label font-medium",
+        "px-4 py-3 text-start align-middle text-label-sm font-medium",
         className,
       )}
       {...props}

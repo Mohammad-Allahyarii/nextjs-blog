@@ -16,6 +16,8 @@ type DialogProps = {
   onClose: () => void;
   title: string;
   description?: string;
+  /** Optional icon shown before the title, for example a warning sign. */
+  icon?: ReactNode;
   children?: ReactNode;
   footer?: ReactNode;
   className?: string;
@@ -26,6 +28,7 @@ export default function Dialog({
   onClose,
   title,
   description,
+  icon,
   children,
   footer,
   className,
@@ -86,17 +89,25 @@ export default function Dialog({
         className,
       )}
     >
-      <div className="flex flex-col gap-4 p-card">
+      <div className="flex flex-col gap-5 p-card">
         <header className="flex items-start justify-between gap-4">
-          <div className="flex flex-col gap-1 text-start">
-            <h2 id={titleId} className="text-headline-sm text-foreground">
-              {title}
-            </h2>
-            {description ? (
-              <p id={descriptionId} className="text-body-sm text-muted-foreground">
-                {description}
-              </p>
+          <div className="flex items-start gap-3 text-start">
+            {icon !== undefined ? (
+              <span className="shrink-0">{icon}</span>
             ) : null}
+            <div className="flex flex-col gap-1.5 text-start">
+              <h2 id={titleId} className="text-title-lg text-foreground">
+                {title}
+              </h2>
+              {description ? (
+                <p
+                  id={descriptionId}
+                  className="text-body-md text-muted-foreground"
+                >
+                  {description}
+                </p>
+              ) : null}
+            </div>
           </div>
           <Button
             variant="ghost"

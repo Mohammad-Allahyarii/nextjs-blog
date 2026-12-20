@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import Chip from "@/src/components/ui/chip";
 import { getBlogTagPath } from "@/src/lib/constants/blog-routes.constants";
 
 type ArticleTagsProps = {
@@ -20,7 +19,7 @@ export default function ArticleTags({ tags }: ArticleTagsProps) {
     >
       <h2
         id="article-tags-heading"
-        className="text-body-sm font-medium text-foreground"
+        className="text-label-md text-foreground"
       >
         برچسب‌ها
       </h2>
@@ -28,12 +27,7 @@ export default function ArticleTags({ tags }: ArticleTagsProps) {
       <ul className="flex flex-wrap gap-2">
         {tags.map((tag) => (
           <li key={tag.slug}>
-            <Link
-              href={getBlogTagPath(tag.slug)}
-              className="inline-flex h-9 items-center rounded-chip bg-surface px-4 text-body-sm text-muted-foreground shadow-card motion-fast focus-ring hover:bg-surface-muted"
-            >
-              {tag.name}
-            </Link>
+            <Chip href={getBlogTagPath(tag.slug)}>{tag.name}</Chip>
           </li>
         ))}
       </ul>

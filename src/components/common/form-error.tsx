@@ -11,7 +11,7 @@ export default function FormError({ id, children }: FormErrorProps) {
     <p
       id={id}
       role="alert"
-      className="mt-1 flex items-center gap-1 text-body-sm font-medium text-danger"
+      className="flex items-center gap-1.5 text-label-md text-danger"
     >
       <AlertIcon className="size-4 shrink-0" />
       <span>{children}</span>

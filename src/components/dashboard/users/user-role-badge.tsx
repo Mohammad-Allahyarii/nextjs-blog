@@ -4,7 +4,7 @@ import { roleLabels } from "@/src/lib/types/user.types";
 
 const roleVariants: Record<Role, BadgeVariant> = {
   user: "neutral",
-  moderator: "info",
+  moderator: "neutral",
   editor: "warning",
   admin: "success",
 };

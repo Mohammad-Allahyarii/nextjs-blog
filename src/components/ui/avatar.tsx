@@ -7,9 +7,9 @@ import { cn } from "@/src/lib/utils/ui.utils";
 export type AvatarSize = "sm" | "md" | "lg";
 
 const sizeStyles: Record<AvatarSize, string> = {
-  sm: "size-8 min-w-8 min-h-8 text-label",
-  md: "size-10 min-w-10 min-h-10 text-body-sm",
-  lg: "size-14 min-w-14 min-h-14 text-headline-sm",
+  sm: "size-8 min-w-8 min-h-8 text-label-sm",
+  md: "size-10 min-w-10 min-h-10 text-label-md",
+  lg: "size-14 min-w-14 min-h-14 text-title-lg",
 };
 
 function getInitials(name: string): string {
@@ -67,7 +67,7 @@ export default function Avatar({
   return (
     <span
       className={cn(
-        "inline-grid shrink-0 place-items-center overflow-hidden rounded-chip bg-avatar text-avatar-foreground",
+        "inline-grid shrink-0 place-items-center overflow-hidden rounded-chip border border-border bg-primary-soft font-medium text-primary-soft-foreground",
         sizeStyles[size],
         className,
       )}

@@ -6,6 +6,7 @@ import StaffPostsToolbar from "@/src/components/dashboard/posts/review/staff-pos
 import EmptyState from "@/src/components/ui/empty-state";
 import PageHeader from "@/src/components/ui/page-header";
 import Pagination from "@/src/components/ui/pagination";
+import { POSTS_PAGE_SIZE } from "@/src/lib/constants/post.constants";
 import { hasPermission, requirePermission } from "@/src/lib/dal";
 import { getSiteSettings } from "@/src/lib/db/settings";
 import { listStaffPosts } from "@/src/lib/db/staff-posts";
@@ -100,6 +101,9 @@ async function StaffPostsContent({ searchParams }: StaffPostsPageProps) {
         <Pagination
           page={result.page}
           pageCount={result.pageCount}
+          total={result.total}
+          pageSize={POSTS_PAGE_SIZE}
+          itemLabel="مقاله"
           getHref={buildHref(params)}
         />
       ) : null}

@@ -100,4 +100,14 @@ describe("BlogPagination", () => {
     expect(html).not.toContain("category=");
     expect(html).not.toContain("tag=");
   });
+
+  it("shows the range text when the total is known", () => {
+    const html = render({ page: 2, pageCount: 3, total: 30 });
+
+    expect(html).toContain("نمایش ۱۳ تا ۲۴ از ۳۰ مقاله");
+  });
+
+  it("renders no range text without a total", () => {
+    expect(render()).not.toContain("نمایش");
+  });
 });

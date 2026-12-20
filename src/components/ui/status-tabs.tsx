@@ -21,7 +21,7 @@ type StatusTabsProps = {
 };
 
 /**
- * Segmented status strip. It only renders the links it is given; the caller
+ * Underline status strip. It only renders the links it is given; the caller
  * builds every href. On small screens the strip scrolls sideways and keeps the
  * active tab in view.
  */
@@ -55,7 +55,7 @@ export default function StatusTabs({
       ref={navRef}
       aria-label={ariaLabel}
       className={cn(
-        "no-scrollbar flex w-full max-w-full gap-1 overflow-x-auto rounded-control border border-border bg-surface-muted p-1 md:w-fit",
+        "no-scrollbar flex w-full max-w-full gap-6 overflow-x-auto border-b border-border md:w-fit",
         className,
       )}
     >
@@ -65,15 +65,22 @@ export default function StatusTabs({
           href={item.href}
           aria-current={item.active ? "page" : undefined}
           className={cn(
-            "focus-ring inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control px-3 text-body-sm motion-fast",
+            "focus-ring inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-1 text-label-md motion-fast",
             item.active
-              ? "bg-primary-soft font-medium text-primary-soft-foreground"
-              : "text-muted-foreground hover:bg-surface hover:text-foreground",
+              ? "border-primary text-primary"
+              : "border-transparent text-muted-foreground hover:border-border-strong hover:text-foreground",
           )}
         >
           {item.label}
           {typeof item.count === "number" ? (
-            <span className="text-label text-muted-foreground">
+            <span
+              className={cn(
+                "inline-flex min-w-6 items-center justify-center rounded-chip px-2 py-0.5 text-label-sm tabular-nums",
+                item.active
+                  ? "bg-primary-soft text-primary-soft-foreground"
+                  : "bg-surface-muted text-subtle-foreground",
+              )}
+            >
               {toPersianDigits(String(item.count))}
             </span>
           ) : null}

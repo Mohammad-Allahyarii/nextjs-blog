@@ -34,7 +34,7 @@ const buttonVariants = cva(
         soft: "bg-primary-soft text-primary-soft-foreground hover:bg-primary-soft/70",
         secondary: "bg-surface-muted text-foreground hover:bg-border",
         outline:
-          "border border-border-strong bg-surface text-foreground hover:bg-surface-muted",
+          "border border-border bg-surface text-foreground hover:border-border-strong hover:bg-surface-muted",
         ghost:
           "text-muted-foreground hover:bg-surface-muted hover:text-foreground",
         // text-on-primary روی danger در هر دو تم کنتراست ≥ 4.5 دارد (محاسبه‌شده).
@@ -43,8 +43,8 @@ const buttonVariants = cva(
         link: "h-auto rounded-none p-0 text-primary underline-offset-4 hover:text-primary-hover hover:underline active:scale-100",
       },
       size: {
-        sm: "h-9 px-3 text-body-sm [&_svg]:size-4",
-        md: "h-11 px-5 text-body-md [&_svg]:size-5",
+        sm: "h-9 px-3.5 text-label-md [&_svg]:size-4",
+        md: "h-11 px-6 text-label-md [&_svg]:size-5",
         lg: "h-12 px-7 text-body-md [&_svg]:size-5",
         "icon-sm": "size-9 text-body-sm [&_svg]:size-4",
         icon: "size-11 [&_svg]:size-5",

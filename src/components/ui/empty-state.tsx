@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import NotebookIllustration from "@/src/components/ui/notebook-illustration";
 import { cn } from "@/src/lib/utils/ui.utils";
 
 type EmptyStateProps = {
@@ -9,6 +10,10 @@ type EmptyStateProps = {
   className?: string;
 };
 
+/**
+ * Centered message for an empty list. Without an icon it shows the notebook
+ * illustration; callers in compact panels can pass their own icon instead.
+ */
 export default function EmptyState({
   icon,
   title,
@@ -19,22 +24,24 @@ export default function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center gap-2 rounded-card border border-dashed border-border bg-surface px-5 py-12 text-center",
+        "flex flex-col items-center gap-3 rounded-card border border-border bg-surface px-5 py-section text-center shadow-card",
         className,
       )}
     >
-      {icon ? (
-        <span className="mb-1 grid size-12 place-items-center rounded-chip bg-surface-muted text-muted-foreground">
+      {icon !== undefined ? (
+        <span className="grid size-12 place-items-center rounded-chip bg-surface-muted text-muted-foreground">
           {icon}
         </span>
-      ) : null}
-      <p className="text-headline-sm text-foreground">{title}</p>
+      ) : (
+        <NotebookIllustration />
+      )}
+      <p className="text-headline-md text-foreground">{title}</p>
       {description ? (
-        <p className="max-w-prose text-body-sm text-muted-foreground">
+        <p className="max-w-prose text-body-md text-muted-foreground">
           {description}
         </p>
       ) : null}
-      {action ? <div className="mt-2">{action}</div> : null}
+      {action ? <div className="mt-1">{action}</div> : null}
     </div>
   );
 }

@@ -79,6 +79,7 @@ describe("StatusTabs", () => {
     const pending =
       html.match(/<a[^>]*href="\/comments"[^>]*>[\s\S]*?<\/a>/)?.[0] ?? "";
 
-    expect(pending).not.toContain("text-label");
+    expect(pending).not.toContain("text-label-sm");
+    expect(pending).not.toContain("bg-primary-soft");
   });
 });

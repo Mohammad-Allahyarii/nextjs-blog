@@ -39,10 +39,11 @@ export default function BlogSearchBox({ query = null }: BlogSearchBoxProps) {
   }
 
   return (
-    <form role="search" onSubmit={handleSubmit} className="w-full md:max-w-sm">
+    <form role="search" onSubmit={handleSubmit} className="w-full md:max-w-lg">
       <Input
         ref={inputRef}
         type="search"
+        variant="notebook"
         label="جستجو در مقاله‌ها"
         className="search-clearable"
         hideLabel

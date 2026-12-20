@@ -3,6 +3,7 @@ import UsersToolbar from "@/src/components/dashboard/users/users-toolbar";
 import PageHeader from "@/src/components/ui/page-header";
 import Pagination from "@/src/components/ui/pagination";
 import Skeleton from "@/src/components/ui/skeleton";
+import { USERS_PAGE_SIZE } from "@/src/lib/constants/user-management.constants";
 import { hasPermission, requirePermission } from "@/src/lib/dal";
 import { countAdmins, listUsers } from "@/src/lib/db/users";
 import { getAvailableUserActions } from "@/src/lib/user-guards";
@@ -100,6 +101,9 @@ async function UsersContent({ params }: { params: UserListParams }) {
       <Pagination
         page={result.page}
         pageCount={result.pageCount}
+        total={result.total}
+        pageSize={USERS_PAGE_SIZE}
+        itemLabel="کاربر"
         getHref={buildHref(params)}
       />
     </>

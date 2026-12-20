@@ -18,7 +18,7 @@ export default function PostCoverThumb({
     return (
       <div
         aria-hidden="true"
-        className="aspect-video w-24 shrink-0 rounded-lg bg-surface-muted"
+        className="aspect-video w-24 shrink-0 rounded-control border border-border bg-surface-notebook"
       />
     );
   }
@@ -32,7 +32,7 @@ export default function PostCoverThumb({
       loading="lazy"
       decoding="async"
       referrerPolicy="no-referrer"
-      className="aspect-video w-24 shrink-0 rounded-lg object-cover"
+      className="aspect-video w-24 shrink-0 rounded-control border border-border object-cover"
     />
   );
 }

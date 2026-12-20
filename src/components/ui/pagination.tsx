@@ -7,6 +7,12 @@ type PaginationProps = {
   page: number;
   pageCount: number;
   getHref: (page: number) => string;
+  /** Total number of items over all pages. Shows the range text with `pageSize`. */
+  total?: number;
+  /** Items per page. Shows the range text with `total`. */
+  pageSize?: number;
+  /** Plural noun at the end of the range, for example «مقاله». */
+  itemLabel?: string;
   className?: string;
 };
 
@@ -29,73 +35,121 @@ function buildPageItems(page: number, pageCount: number): PageItem[] {
   });
 }
 
+function buildRangeText(
+  page: number,
+  total: number,
+  pageSize: number,
+  itemLabel: string | undefined,
+): string {
+  const first = Math.min((page - 1) * pageSize + 1, total);
+  const last = Math.min(page * pageSize, total);
+  const range = `نمایش ${toPersianDigits(String(first))} تا ${toPersianDigits(String(last))} از ${toPersianDigits(String(total))}`;
+
+  return itemLabel === undefined ? range : `${range} ${itemLabel}`;
+}
+
 const itemBase =
-  "inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-control px-2 text-body-sm motion-fast focus-ring";
+  "inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-control border px-3 text-body-sm motion-fast focus-ring";
+const itemIdle =
+  "border-border bg-surface text-muted-foreground hover:border-border-strong hover:bg-surface-muted hover:text-foreground";
+const itemActive = "border-primary bg-primary font-medium text-on-primary";
+const itemDisabled =
+  "cursor-not-allowed border-border bg-surface text-subtle-foreground opacity-60";
 
 export default function Pagination({
   page,
   pageCount,
   getHref,
+  total,
+  pageSize,
+  itemLabel,
   className,
 }: PaginationProps) {
   const items = buildPageItems(page, pageCount);
   const hasPrevious = page > 1;
   const hasNext = page < pageCount;
+  const range =
+    total !== undefined && pageSize !== undefined && total > 0
+      ? buildRangeText(page, total, pageSize, itemLabel)
+      : null;
 
   return (
     <nav
       aria-label="صفحه‌بندی"
-      className={cn("flex items-center justify-center gap-1", className)}
+      className={cn(
+        "flex flex-col gap-3 sm:flex-row sm:items-center",
+        range === null ? "justify-center" : "justify-between",
+        className,
+      )}
     >
-      {hasPrevious ? (
-        <Link href={getHref(page - 1)} className={cn(itemBase, "text-muted-foreground hover:bg-surface-muted hover:text-foreground")}>
-          <ChevronIcon direction="start" className="size-4" />
-          <span className="hidden sm:inline">قبلی</span>
-        </Link>
-      ) : (
-        <span aria-disabled="true" className={cn(itemBase, "cursor-not-allowed text-subtle-foreground opacity-60")}>
-          <ChevronIcon direction="start" className="size-4" />
-          <span className="hidden sm:inline">قبلی</span>
-        </span>
-      )}
+      {range !== null ? (
+        <p className="text-label-md text-muted-foreground tabular-nums">
+          {range}
+        </p>
+      ) : null}
 
-      {items.map((item, index) =>
-        item === "ellipsis" ? (
-          <span
-            key={`ellipsis-${index}`}
-            aria-hidden="true"
-            className="inline-flex h-9 min-w-6 items-center justify-center text-body-sm text-subtle-foreground"
-          >
-            …
-          </span>
-        ) : (
-          <Link
-            key={item}
-            href={getHref(item)}
-            aria-current={item === page ? "page" : undefined}
-            className={cn(
-              itemBase,
-              item === page
-                ? "bg-primary-soft font-medium text-primary-soft-foreground"
-                : "text-muted-foreground hover:bg-surface-muted hover:text-foreground",
-            )}
-          >
-            {toPersianDigits(String(item))}
-          </Link>
-        ),
-      )}
+      <ul className="flex flex-wrap items-center justify-center gap-1.5">
+        <li>
+          {hasPrevious ? (
+            <Link
+              href={getHref(page - 1)}
+              className={cn(itemBase, itemIdle)}
+            >
+              <ChevronIcon direction="start" className="size-4" />
+              <span className="hidden sm:inline">قبلی</span>
+            </Link>
+          ) : (
+            <span
+              aria-disabled="true"
+              className={cn(itemBase, itemDisabled)}
+            >
+              <ChevronIcon direction="start" className="size-4" />
+              <span className="hidden sm:inline">قبلی</span>
+            </span>
+          )}
+        </li>
 
-      {hasNext ? (
-        <Link href={getHref(page + 1)} className={cn(itemBase, "text-muted-foreground hover:bg-surface-muted hover:text-foreground")}>
-          <span className="hidden sm:inline">بعدی</span>
-          <ChevronIcon direction="end" className="size-4" />
-        </Link>
-      ) : (
-        <span aria-disabled="true" className={cn(itemBase, "cursor-not-allowed text-subtle-foreground opacity-60")}>
-          <span className="hidden sm:inline">بعدی</span>
-          <ChevronIcon direction="end" className="size-4" />
-        </span>
-      )}
+        {items.map((item, index) =>
+          item === "ellipsis" ? (
+            <li key={`ellipsis-${index}`} aria-hidden="true">
+              <span className="inline-flex h-10 min-w-8 items-center justify-center text-body-sm text-subtle-foreground">
+                …
+              </span>
+            </li>
+          ) : (
+            <li key={item}>
+              <Link
+                href={getHref(item)}
+                aria-current={item === page ? "page" : undefined}
+                className={cn(
+                  itemBase,
+                  "px-3 tabular-nums",
+                  item === page ? itemActive : itemIdle,
+                )}
+              >
+                {toPersianDigits(String(item))}
+              </Link>
+            </li>
+          ),
+        )}
+
+        <li>
+          {hasNext ? (
+            <Link href={getHref(page + 1)} className={cn(itemBase, itemIdle)}>
+              <span className="hidden sm:inline">بعدی</span>
+              <ChevronIcon direction="end" className="size-4" />
+            </Link>
+          ) : (
+            <span
+              aria-disabled="true"
+              className={cn(itemBase, itemDisabled)}
+            >
+              <span className="hidden sm:inline">بعدی</span>
+              <ChevronIcon direction="end" className="size-4" />
+            </span>
+          )}
+        </li>
+      </ul>
     </nav>
   );
 }

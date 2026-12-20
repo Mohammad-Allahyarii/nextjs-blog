@@ -6,6 +6,7 @@ import TaxonomyList from "@/src/components/dashboard/taxonomy/taxonomy-list";
 import TaxonomyToolbar from "@/src/components/dashboard/taxonomy/taxonomy-toolbar";
 import PageHeader from "@/src/components/ui/page-header";
 import Pagination from "@/src/components/ui/pagination";
+import { TAXONOMY_PAGE_SIZE } from "@/src/lib/constants/taxonomy.constants";
 import { requirePermission } from "@/src/lib/dal";
 import { listTagMergeOptions, listTags } from "@/src/lib/db/taxonomy";
 import {
@@ -103,6 +104,9 @@ async function TagsContent({ searchParams }: TagsPageProps) {
       <Pagination
         page={result.page}
         pageCount={result.pageCount}
+        total={result.total}
+        pageSize={TAXONOMY_PAGE_SIZE}
+        itemLabel="برچسب"
         getHref={buildHref(params)}
       />
     </>

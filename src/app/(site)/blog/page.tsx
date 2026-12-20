@@ -145,6 +145,7 @@ async function BlogListContent({ searchParams }: BlogPageProps) {
         <BlogPagination
           page={result.page}
           pageCount={result.pageCount}
+          total={result.total}
           categorySlug={categorySlug}
           tagSlug={tagKey}
         />
@@ -235,6 +236,7 @@ async function BlogSearchContent({ page, query }: BlogSearchContentProps) {
         <BlogPagination
           page={search.result.page}
           pageCount={search.result.pageCount}
+          total={search.result.total}
           searchQuery={query}
         />
       ) : null}

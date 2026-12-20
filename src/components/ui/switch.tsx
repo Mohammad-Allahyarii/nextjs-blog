@@ -65,27 +65,23 @@ export default function Switch({
           <span
             aria-hidden="true"
             className={cn(
-              "block h-6 w-11 rounded-full bg-border",
-              "transition-colors duration-300 ease-out",
+              "block h-7 w-12 rounded-chip bg-border",
+              "transition-colors motion-fast",
               "peer-checked:bg-primary",
-              "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-soft",
+              "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary",
               "peer-disabled:opacity-50",
               "motion-reduce:transition-none",
             )}
           />
 
-          {/* Thumb: springy slide, stretches while pressed (iOS-like).
+          {/* Thumb: slides to the other end when checked.
               `rtl:` counter-translates so it still travels inward. */}
           <span
             aria-hidden="true"
             className={cn(
-              "pointer-events-none absolute start-0.5 top-0.5 h-5 w-5 rounded-full bg-on-primary shadow-sm",
-              "transition-[transform,width] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
+              "pointer-events-none absolute start-0.5 top-0.5 size-6 rounded-chip bg-surface shadow-sm",
+              "transition-transform motion-fast",
               "peer-checked:translate-x-5 rtl:peer-checked:-translate-x-5",
-              // Pressed: thumb gets wider. When checked it must shift less,
-              // so its far edge stays inside the track.
-              "peer-active:w-6",
-              "peer-checked:peer-active:translate-x-4 rtl:peer-checked:peer-active:-translate-x-4",
               "motion-reduce:transition-none",
             )}
           />

@@ -6,6 +6,7 @@ import ModerationCommentsToolbar from "@/src/components/dashboard/comments/moder
 import EmptyState from "@/src/components/ui/empty-state";
 import PageHeader from "@/src/components/ui/page-header";
 import Pagination from "@/src/components/ui/pagination";
+import { COMMENT_MODERATION_PAGE_SIZE } from "@/src/lib/constants/comments.constants";
 import { requirePermission } from "@/src/lib/dal";
 import { listCommentsForModeration } from "@/src/lib/db/comment-moderation";
 import { getCommentModerationHref } from "@/src/lib/utils/comment-moderation.utils";
@@ -83,6 +84,9 @@ async function CommentModerationContent({
         <Pagination
           page={result.page}
           pageCount={result.pageCount}
+          total={result.total}
+          pageSize={COMMENT_MODERATION_PAGE_SIZE}
+          itemLabel="دیدگاه"
           getHref={(page) =>
             getCommentModerationHref({
               status,

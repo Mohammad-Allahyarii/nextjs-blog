@@ -87,6 +87,7 @@ describe("CategoryCard", () => {
       expect(html).not.toContain("<img");
       expect(html).toContain('aria-hidden="true"');
       expect(html).toContain(">R<");
+      expect(html).toContain("bg-surface-notebook");
     }
   });
 
@@ -98,7 +99,7 @@ describe("CategoryCard", () => {
   });
 
   it("shows the published post count", () => {
-    expect(render()).toContain("12 مقاله");
+    expect(render()).toContain("۱۲ مقاله");
   });
 
   it("keeps exactly one anchor, so the stretched link does not nest", () => {

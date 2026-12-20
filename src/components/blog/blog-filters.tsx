@@ -1,23 +1,16 @@
 import Link from "next/link";
 
 import BlogSearchBox from "@/src/components/blog/blog-search-box";
+import Chip from "@/src/components/ui/chip";
 import {
   BLOG_PATH,
   getBlogCategoryPath,
 } from "@/src/lib/constants/blog-routes.constants";
 import type { PublicCategoryChip } from "@/src/lib/utils/public-categories.utils";
-import { cn } from "@/src/lib/utils/ui.utils";
 
 const SECTION_ID = "blog-filters-heading";
 
 const ALL_CATEGORIES_HREF = "/categories";
-
-// A chip is one class set shared by the plain and the active state, so the row
-// stays even and only the colors change.
-const CHIP_CLASS = "inline-flex items-center h-9 rounded-chip px-4 text-body-sm motion-fast focus-ring";
-const ACTIVE_CHIP_CLASS = "bg-primary-soft text-primary-soft-foreground";
-const INACTIVE_CHIP_CLASS =
-  "bg-surface text-muted-foreground shadow-card hover:bg-surface-muted";
 
 type BlogFiltersProps = {
   /** The category chips in render order, built from the cached list by the page. */
@@ -50,38 +43,27 @@ export default function BlogFilters({
 
       {showCategories ? (
         <nav aria-label="دسته‌بندی‌ها" className="mt-5">
-          <ul className="flex items-center gap-3 overflow-x-auto pb-2">
+          <ul className="no-scrollbar flex items-center gap-2 overflow-x-auto py-1">
             <li className="shrink-0">
               {/* The active chip points at the clean list, so a tap clears the filter. */}
-              <Link
-                href={BLOG_PATH}
-                aria-current={allActive ? "page" : undefined}
-                className={cn(
-                  CHIP_CLASS,
-                  allActive ? ACTIVE_CHIP_CLASS : INACTIVE_CHIP_CLASS,
-                )}
-              >
+              <Chip href={BLOG_PATH} active={allActive}>
                 همه
-              </Link>
+              </Chip>
             </li>
             {chips.map((chip) => (
               <li key={chip.slug} className="shrink-0">
-                <Link
+                <Chip
                   href={chip.isActive ? BLOG_PATH : getBlogCategoryPath(chip.slug)}
-                  aria-current={chip.isActive ? "page" : undefined}
-                  className={cn(
-                    CHIP_CLASS,
-                    chip.isActive ? ACTIVE_CHIP_CLASS : INACTIVE_CHIP_CLASS,
-                  )}
+                  active={chip.isActive}
                 >
                   {chip.name}
-                </Link>
+                </Chip>
               </li>
             ))}
             <li className="shrink-0">
               <Link
                 href={ALL_CATEGORIES_HREF}
-                className="text-body-sm text-muted-foreground focus-ring rounded-control motion-fast"
+                className="rounded-control text-label-md text-muted-foreground motion-fast focus-ring hover:text-primary"
               >
                 همه‌ی دسته‌ها
               </Link>
