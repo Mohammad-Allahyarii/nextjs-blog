@@ -4,39 +4,60 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ==========================================================================
-   Design tokens — source of truth: DESIGN.md
-   Anything marked (derived) is NOT defined in DESIGN.md. Decide it, then
-   write it back into DESIGN.md so the two files never drift again.
+   Design tokens — source: Stitch redesign export
+   (ui-pages/re-designs: Home page 01 light / 02 dark, plus DESIGN.md).
+
+   Values marked "derived, not from Stitch" are not defined by the design.
+   Decided values (border-strong, dark subtle-foreground, dark margin-rule /
+   marker, dark primary-soft) come from the token brief.
    Never use raw hex in components; use only the token utilities.
 
-   Primary = Teal. Palette steps (Tailwind teal):
-     light: 700 base · 800 hover · 100 soft · 800 soft-foreground
-     dark : 400 base · 300 hover · 14% tint soft · 300 soft-foreground
-   Contrast (WCAG, computed): on-primary/primary 5.47 light, 10.55 dark;
-   primary on background 5.24 light, 10.55 dark. All >= 4.5.
+   Primary = Terracotta (Stitch primary, primary-hover, chip-surface, on-chip).
+     light: #B5472D base · #8A3420 hover · #F8E6DE soft · #8A3420 soft-foreground
+     dark : #F2906F base · #E27D5C hover · 16% tint soft · #F2906F soft-foreground
+   Status colors (success, warning, danger + soft) are unchanged from before.
+   Danger is visually close to the terracotta primary; kept as-is, see report.
+   The design forbids gradients and glass; bg-hero-glow is legacy only.
+
+   WCAG 2.x contrast, computed from sRGB relative luminance:
+     Pair                                    Light   Dark
+     on-primary on primary                    5.38    8.05
+     primary on background                    5.12    8.05
+     primary on surface                       5.38    7.55
+     foreground on background                16.27   16.72
+     muted-foreground on background          6.18    7.43
+     subtle-foreground on background         4.93    5.80
+     primary-soft-foreground on primary-soft  6.70    5.71
+   In dark mode primary-soft is translucent rgba(242,144,111,0.16); its ratio
+   is measured over primary-soft composited on surface (#1C1815 -> #3E2B23).
+   Over background it is 6.20. All listed pairs are >= 4.5:1.
    ========================================================================== */
 
 :root {
   color-scheme: light;
 
   /* Canvas & surfaces */
-  --background: #fafafa;
-  --surface: #ffffff;
-  --surface-muted: #f4f4f5;
-  --border: #e4e4e7;
-  --border-strong: #d4d4d8; /* card hover border */
+  --background: #fbf9f5; /* Stitch surface */
+  --surface: #ffffff; /* Stitch surface-card */
+  --surface-muted: #f2f0ed; /* Stitch surface-subtle */
+  --surface-notebook: #fefcf8; /* Stitch surface-notebook */
+  --border: #e8e2d9; /* Stitch border-hairline */
+  --border-strong: #d6cdbf; /* decided (brief) */
+  --rule-line: #eae3d7; /* Stitch rule-line */
+  --margin-rule: #d97c67; /* Stitch margin-rule */
+  --marker: #f5b544; /* Stitch amber-marker: hero title underline only */
 
   /* Ink */
-  --foreground: #18181b;
-  --muted-foreground: #52525b;
-  --subtle-foreground: #71717a;
+  --foreground: #1b1c1a; /* Stitch on-surface */
+  --muted-foreground: #5e5e5c; /* Stitch on-surface-muted */
+  --subtle-foreground: #6d6d6b; /* Stitch on-surface-subtle */
 
-  /* Primary — teal (Single Accent Rule: one primary element per viewport) */
-  --primary: #0f766e; /* teal-700 */
-  --primary-hover: #115e59; /* teal-800 */
-  --primary-soft: #ccfbf1; /* teal-100: topic chips, soft highlights */
-  --primary-soft-foreground: #115e59; /* teal-800: text on primary-soft */
-  --on-primary: #ffffff;
+  /* Primary — terracotta (Single Accent Rule: one primary element per viewport) */
+  --primary: #b5472d; /* Stitch primary */
+  --primary-hover: #8a3420; /* Stitch primary-hover */
+  --primary-soft: #f8e6de; /* Stitch chip-surface: topic chips, soft highlights */
+  --primary-soft-foreground: #8a3420; /* Stitch on-chip: text on primary-soft */
+  --on-primary: #ffffff; /* Stitch on-primary */
 
   /* Status */
   --success: #15803d;
@@ -46,27 +67,26 @@
   --danger: #dc2626;
   --danger-soft: #fee2e2;
 
-  /* Cards */
-  --card-shadow: 0 1px 2px rgba(24, 24, 27, 0.04);
-  --card-shadow-hover: 0 8px 24px rgba(24, 24, 27, 0.08);
+  /* Cards — warm shadows (brief: rgba(74, 52, 30, ...)); geometry and alphas follow Stitch */
+  --card-shadow: 0 2px 10px rgba(74, 52, 30, 0.03);
+  --card-shadow-hover: 0 8px 24px rgba(74, 52, 30, 0.08);
 
-  /* Layout (responsive) — mobile first */
-  --page-gutter-x: 1.25rem; /* 20 */
-  --section-y: 3.5rem; /* 56 */
-  --section-y-article: 4rem; /* 64 */
-  --section-y-dashboard: 1.5rem; /* 24 */
-  --grid-gap: 1.5rem; /* 24 */
-  --card-padding: 1.25rem; /* 20 */
-  --featured-card-padding: 2rem; /* 32 */
-  --hero-padding-y: 3rem; /* 48 */
+  /* Layout (responsive) — mobile first. Mobile values: derived, not from Stitch */
+  --page-gutter-x: 1.25rem; /* 20 — derived, not from Stitch */
+  --section-y: 3.5rem; /* 56 — derived, not from Stitch */
+  --section-y-article: 4rem; /* 64 — derived, not from Stitch */
+  --section-y-dashboard: 1.5rem; /* 24 — derived, not from Stitch */
+  --grid-gap: 1.5rem; /* 24 — derived, not from Stitch */
+  --card-padding: 1.25rem; /* 20 — derived, not from Stitch */
+  --featured-card-padding: 2rem; /* 32 — derived, not from Stitch */
+  --hero-padding-y: 3rem; /* 48 — derived, not from Stitch */
 
-  /* Motion (use via the motion-fast / motion-base utilities below) */
+  /* Motion (use via the motion-fast / motion-base / motion-lift utilities below) */
   --motion-fast: 150ms ease-out; /* hover, focus, click */
-  --motion-base: 250ms ease-out; /* lift, zoom, expand */
+  --motion-base: 250ms ease-out; /* zoom, expand */
+  --motion-lift: 200ms cubic-bezier(0.2, 0, 0, 1); /* card lift (Stitch card-lift) */
 
-  /* Dashboard navbar — DECISION: all tokens now point at the main palette.
-     The Stitch navbar (#fbf8fc) and avatar (#3525cd) were purple-tinted and
-     clash with teal. Write this decision back into DESIGN.md. */
+  /* Dashboard navbar: all tokens point at the main terracotta palette. */
   --navbar-background: var(--background);
   --navbar-foreground: var(--muted-foreground); /* icons */
   --chip-background: var(--surface-muted);
@@ -94,47 +114,60 @@
   }
 }
 
-/* Tablet: only the gutter has its own value (28) in DESIGN.md */
+/* Tablet: derived, not from Stitch (the design only defines the desktop canvas) */
 @media (min-width: 768px) {
   :root {
-    --page-gutter-x: 1.75rem; /* 28 */
-    --section-y: 4.5rem; /* 72 */
-    --section-y-article: 6rem; /* 96 */
-    --section-y-dashboard: 2rem; /* 32 */
-    --grid-gap: 2rem; /* 32 */
-    --card-padding: 1.5rem; /* 24 */
-    --hero-padding-y: 4.5rem; /* 72 */
+    --page-gutter-x: 1.75rem; /* 28 — derived, not from Stitch */
+    --section-y: 4rem; /* 64 — derived, not from Stitch */
+    --section-y-article: 4rem; /* 64 — derived, not from Stitch */
+    --section-y-dashboard: 2rem; /* 32 — derived, not from Stitch */
+    --grid-gap: 1.5rem; /* 24 — derived, not from Stitch */
+    --card-padding: 1.5rem; /* 24 — derived, not from Stitch */
+    --hero-padding-y: 4rem; /* 64 — derived, not from Stitch */
   }
 }
 
+/* Desktop: aligned to Stitch (1440 canvas, 1200 container, 32px gutter,
+   48-64px section rhythm, 24px card padding and grid gap). */
 @media (min-width: 1024px) {
   :root {
-    --page-gutter-x: 2rem; /* 32 */
+    --page-gutter-x: 2rem; /* 32 — Stitch page-margin / gutter-xl */
+    --section-y: 4rem; /* 64 — Stitch section-lg */
+    --section-y-article: 4rem; /* 64 — Stitch section-lg (article rhythm mapped) */
+    --section-y-dashboard: 2rem; /* 32 — derived, not from Stitch */
+    --grid-gap: 1.5rem; /* 24 — Stitch gutter-lg */
+    --card-padding: 1.5rem; /* 24 — Stitch gutter-lg (card internals) */
+    --featured-card-padding: 2rem; /* 32 — Stitch gutter-xl (featured card internals) */
+    --hero-padding-y: 4rem; /* 64 — Stitch section-lg (hero padding mapped) */
   }
 }
 
 .dark {
   color-scheme: dark;
 
-  /* Values from DESIGN.md (dark overrides) */
-  --background: #0b0b0f;
-  --surface: #141419;
-  --surface-muted: #1c1c23;
-  --border: #2a2a33;
-  --border-strong: #3f3f46;
+  /* Values from Stitch dark palette (DESIGN.md) + decided values (brief) */
+  --background: #14110f; /* Stitch dark-surface */
+  --surface: #1c1815; /* Stitch dark-surface-card */
+  --surface-muted: #241f1b; /* Stitch dark-surface-subtle */
+  --surface-notebook: #191512; /* Stitch dark-surface-notebook */
+  --border: #2e2823; /* Stitch dark-border-hairline */
+  --border-strong: #463e36; /* decided (brief) */
+  --rule-line: #2b2520; /* Stitch dark-rule-line */
+  --margin-rule: #d97c67; /* decided (brief): same as light */
+  --marker: #f5b544; /* decided (brief): same as light; hero underline only */
 
-  --foreground: #f4f4f5;
-  --muted-foreground: #a1a1aa;
-  --subtle-foreground: #8b8b96;
+  --foreground: #f5f1ec; /* Stitch dark-on-surface */
+  --muted-foreground: #a8a29a; /* Stitch dark-on-surface-muted */
+  --subtle-foreground: #948e86; /* decided (brief) */
 
-  /* Primary — teal (derived: update DESIGN.md) */
-  --primary: #2dd4bf; /* teal-400 */
-  --primary-hover: #5eead4; /* teal-300 */
-  --primary-soft: rgba(45, 212, 191, 0.14); /* translucent: works on any surface */
-  --primary-soft-foreground: #5eead4; /* teal-300 */
-  --on-primary: #0b0b0f;
+  /* Primary — terracotta dark */
+  --primary: #f2906f; /* Stitch dark-primary */
+  --primary-hover: #e27d5c; /* Stitch dark-primary-hover */
+  --primary-soft: rgba(242, 144, 111, 0.16); /* decided (brief): translucent */
+  --primary-soft-foreground: #f2906f; /* Stitch dark-on-chip */
+  --on-primary: #14110f; /* Stitch dark-on-primary */
 
-  /* (derived) DESIGN.md has no dark status colors */
+  /* Status colors: unchanged; Stitch has no dark status colors */
   --success: #4ade80;
   --success-soft: rgba(34, 197, 94, 0.16);
   --warning: #fbbf24;
@@ -166,8 +199,12 @@
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-surface-muted: var(--surface-muted);
+  --color-surface-notebook: var(--surface-notebook);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
+  --color-rule-line: var(--rule-line);
+  --color-margin-rule: var(--margin-rule);
+  --color-marker: var(--marker);
 
   --color-foreground: var(--foreground);
   --color-muted-foreground: var(--muted-foreground);
@@ -210,61 +247,101 @@
 
 /* Static tokens (not theme-dependent) */
 @theme {
-  /* Font: one token, swappable. Load Vazirmatn with next/font and expose
-     it as --font-vazirmatn.
-     IMPORTANT: put `vazirmatn.variable` on <html>, not <body>. This token
-     is resolved on :root, which is <html>. */
+  /* Fonts: --font-sans is Vazirmatn. --font-article is the article face:
+     Parastoo first, fallback to the sans token. To point it back at the sans
+     font, change this one line. Parastoo is loaded in src/app/layout.tsx and
+     exposed as --font-parastoo (not applied anywhere yet).
+     IMPORTANT: put the font variable classes on <html>, not <body>. These
+     tokens resolve on :root, which is <html>. */
   --font-sans: var(--font-vazirmatn), "Vazirmatn", Tahoma, -apple-system,
     BlinkMacSystemFont, sans-serif;
+  --font-article: var(--font-parastoo), var(--font-sans);
 
   /* Radii */
+  --radius-sm: 0.5rem; /* 8: Stitch rounded.sm */
   --radius-control: 0.625rem; /* 10: buttons, inputs */
   --radius-card: 0.875rem; /* 14: cards, surfaces, images */
   --radius-chip: 9999px; /* pills, avatars, tags */
 
   /* Containers: max-w-canvas / max-w-reading / max-w-auth */
-  --container-canvas: 1220px;
-  --container-reading: 720px;
-  --container-auth: 420px;
+  --container-canvas: 1200px; /* Stitch 1200px content container */
+  --container-reading: 720px; /* unchanged by this task */
+  --container-auth: 420px; /* unchanged by this task */
 
   /* Fixed widths: w-sidebar */
   --spacing-sidebar: 15.5rem; /* 248 */
 
-  /* Type scale (DESIGN.md §3). Headings 1.4, body 1.8, reading column 1.95.
-     DESIGN.md gives no mobile sizes: scale down with breakpoints, e.g.
-     text-headline-lg md:text-display */
-  --text-label: 0.75rem; /* 12 / 500: labels, badges, topic chips */
-  --text-label--line-height: 1.8;
-  --text-label--font-weight: 500;
+  /* Type scale — Stitch (DESIGN.md typography). Headings 1.4, body 1.8,
+     article body 1.95. Use text-display-lg-mobile with a breakpoint up to
+     text-display-lg for responsive display headings. */
+  --text-display-lg-mobile: 2rem; /* 32 / 800 — Stitch display-lg-mobile */
+  --text-display-lg-mobile--line-height: 1.4;
+  --text-display-lg-mobile--font-weight: 800;
 
-  --text-body-sm: 0.875rem; /* 14 / 400-500: meta, helper text */
-  --text-body-sm--line-height: 1.8;
-  --text-body-sm--font-weight: 400;
+  --text-display-lg: 2.75rem; /* 44 / 800 — Stitch display-lg */
+  --text-display-lg--line-height: 1.4;
+  --text-display-lg--font-weight: 800;
 
-  --text-body-md: 1rem; /* 16 / 400-500: inputs, buttons, nav */
+  --text-headline-lg: 1.75rem; /* 28 / 700 — Stitch headline-lg (was 30) */
+  --text-headline-lg--line-height: 1.4;
+  --text-headline-lg--font-weight: 700;
+
+  --text-headline-md: 1.375rem; /* 22 / 700 — Stitch headline-md (was 24) */
+  --text-headline-md--line-height: 1.4;
+  --text-headline-md--font-weight: 700;
+
+  --text-title-lg: 1.125rem; /* 18 / 700 — Stitch title-lg */
+  --text-title-lg--line-height: 1.4;
+  --text-title-lg--font-weight: 700;
+
+  --text-title-md: 1rem; /* 16 / 600 — Stitch title-md */
+  --text-title-md--line-height: 1.4;
+  --text-title-md--font-weight: 600;
+
+  --text-body-article: 1.125rem; /* 18 / 400 — Stitch body-article (reading column) */
+  --text-body-article--line-height: 1.95;
+  --text-body-article--font-weight: 400;
+
+  --text-body-lg: 1.0625rem; /* 17 / 400 — Stitch body-lg (was 18) */
+  --text-body-lg--line-height: 1.8;
+  --text-body-lg--font-weight: 400;
+
+  --text-body-md: 0.9375rem; /* 15 / 400 — Stitch body-md (was 16) */
   --text-body-md--line-height: 1.8;
   --text-body-md--font-weight: 400;
 
-  --text-body-lg: 1.125rem; /* 18 / 400: article body */
-  --text-body-lg--line-height: 1.95;
-  --text-body-lg--font-weight: 400;
+  --text-body-sm: 0.8125rem; /* 13 / 400 — Stitch body-sm (was 14) */
+  --text-body-sm--line-height: 1.8;
+  --text-body-sm--font-weight: 400;
 
+  --text-label-lg: 0.9375rem; /* 15 / 600 — Stitch label-lg */
+  --text-label-lg--line-height: 1.4;
+  --text-label-lg--font-weight: 600;
+
+  --text-label-md: 0.8125rem; /* 13 / 500 — Stitch label-md */
+  --text-label-md--line-height: 1.4;
+  --text-label-md--font-weight: 500;
+
+  --text-label-sm: 0.75rem; /* 12 / 500 — Stitch label-sm (line-height was 1.8) */
+  --text-label-sm--line-height: 1.4;
+  --text-label-sm--font-weight: 500;
+
+  /* legacy: kept so existing markup keeps working; not in the Stitch scale */
+  --text-label: 0.75rem; /* legacy — 12 / 500: labels, badges, topic chips */
+  --text-label--line-height: 1.8;
+  --text-label--font-weight: 500;
+
+  /* legacy */
   --text-headline-sm: 1.25rem; /* 20 / 700: post card title */
   --text-headline-sm--line-height: 1.4;
   --text-headline-sm--font-weight: 700;
 
-  --text-headline-md: 1.5rem; /* 24 / 700: section titles (H3) */
-  --text-headline-md--line-height: 1.4;
-  --text-headline-md--font-weight: 700;
-
-  --text-headline-lg: 1.875rem; /* 30 / 700: article titles (H2) */
-  --text-headline-lg--line-height: 1.4;
-  --text-headline-lg--font-weight: 700;
-
+  /* legacy */
   --text-headline-xl: 2.25rem; /* 36 / 700: tablet titles, dashboard headers */
   --text-headline-xl--line-height: 1.4;
   --text-headline-xl--font-weight: 700;
 
+  /* legacy */
   --text-display: 3rem; /* 48 / 700: desktop hero */
   --text-display--line-height: 1.4;
   --text-display--font-weight: 700;
@@ -294,7 +371,7 @@
     font-size: 1rem;
     line-height: 1.8;
     letter-spacing: 0; /* tracking breaks Persian letter joining */
-    font-feature-settings: "ss01", "ss02"; /* Persian digits (DESIGN.md §3) */
+    font-feature-settings: "ss01", "ss02"; /* Persian digits (Stitch typography) */
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -427,7 +504,7 @@
    Utilities
    ========================================================================== */
 
-/* Inputs & interactive: 2px primary ring, 2px offset (DESIGN.md §6) */
+/* Inputs & interactive: 2px primary ring, 2px offset */
 @utility focus-ring {
   &:focus-visible {
     outline: 2px solid var(--primary);
@@ -484,6 +561,19 @@
     rotate var(--motion-base);
 }
 
+@utility motion-lift {
+  transition:
+    color var(--motion-lift),
+    background-color var(--motion-lift),
+    border-color var(--motion-lift),
+    box-shadow var(--motion-lift),
+    opacity var(--motion-lift),
+    transform var(--motion-lift),
+    translate var(--motion-lift),
+    scale var(--motion-lift),
+    rotate var(--motion-lift);
+}
+
 /* Horizontal strip that still scrolls but hides its scrollbar. */
 @utility no-scrollbar {
   scrollbar-width: none;
@@ -493,8 +583,9 @@
   }
 }
 
-/* Soft teal glow for hero sections (use on a relative section). Mixes the
-   current primary, so it follows light/dark automatically. */
+/* Legacy: soft primary glow for hero sections. The Stitch redesign forbids
+   gradients, so do not use this in new work; kept so existing classes keep
+   working. Mixes the current primary, so it follows light/dark automatically. */
 @utility bg-hero-glow {
   background-image: radial-gradient(
     60% 50% at 50% 0%,
@@ -502,11 +593,6 @@
     transparent 70%
   );
 }
-
-/* ==========================================================================
-   Stitch-reconciled colors go here, after mapping each to an existing token
-   or adding a new semantic token (with its .dark counterpart).
-   ========================================================================== */
 
 @layer components {
   /* Drawer on a native <dialog>: slides in from the inline-start edge. */

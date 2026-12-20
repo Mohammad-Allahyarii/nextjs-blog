@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Vazirmatn } from "next/font/google";
+import { Parastoo, Vazirmatn } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
 import DevNavbar from "@/src/components/dev/dev-navbar";
@@ -19,6 +19,16 @@ const vazirmatn = Vazirmatn({
   subsets: ["arabic"],
   variable: "--font-vazirmatn",
   display: "swap",
+});
+
+// Article face, exposed as --font-article in globals.css. preload is off
+// because nothing uses font-article yet.
+const parastoo = Parastoo({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-parastoo",
+  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -46,7 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="fa"
       dir="rtl"
-      className={`${vazirmatn.variable} h-full antialiased`}
+      className={`${vazirmatn.variable} ${parastoo.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
