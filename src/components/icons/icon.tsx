@@ -11,6 +11,7 @@ import DashboardIcon from "./dashboard-icon";
 import EditDocumentIcon from "./edit-document-icon";
 import EditNoteIcon from "./edit-note-icon";
 import EditSquareIcon from "./edit-square-icon";
+import FilterOffIcon from "./filter-off-icon";
 import ForumIcon from "./forum-icon";
 import GroupIcon from "./group-icon";
 import HeadingIcon from "./heading-icon";
@@ -44,6 +45,7 @@ export type IconName =
   | "edit_document"
   | "edit_note"
   | "edit_square"
+  | "filter_off"
   | "forum"
   | "group"
   | "heading"
@@ -76,6 +78,7 @@ const icons: Record<IconName, ComponentType<IconProps>> = {
   edit_document: EditDocumentIcon,
   edit_note: EditNoteIcon,
   edit_square: EditSquareIcon,
+  filter_off: FilterOffIcon,
   forum: ForumIcon,
   group: GroupIcon,
   heading: HeadingIcon,
