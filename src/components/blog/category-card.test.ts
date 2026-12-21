@@ -109,7 +109,9 @@ describe("CategoryCard", () => {
     expect(html).toContain("after:absolute after:inset-0");
   });
 
-  it("uses an h2 for the name", () => {
+  it("uses an h2 for the name by default and h3 when the page asks for it", () => {
     expect(render()).toContain("<h2");
+    expect(render({ headingLevel: "h3" })).toContain("<h3");
+    expect(render({ headingLevel: "h3" })).not.toContain("<h2");
   });
 });

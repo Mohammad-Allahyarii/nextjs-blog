@@ -1,0 +1,37 @@
+import Input from "@/src/components/common/input";
+import { Button } from "@/src/components/common/Button";
+import SearchIcon from "@/src/components/icons/search-icon";
+import { BLOG_PATH } from "@/src/lib/constants/blog-routes.constants";
+import { SEARCH_QUERY_MAX_LENGTH } from "@/src/lib/constants/public-post.constants";
+
+/**
+ * Hero search: a plain GET form to the blog archive, so it works without
+ * client JavaScript and lands on /blog?q=…
+ */
+export default function HomeSearch() {
+  return (
+    <form
+      role="search"
+      action={BLOG_PATH}
+      method="get"
+      className="flex w-full max-w-md flex-col items-start gap-3 pt-2 sm:flex-row sm:items-end"
+    >
+      <Input
+        type="search"
+        variant="notebook"
+        label="جستجو در مقاله‌ها"
+        hideLabel
+        name="q"
+        placeholder="دنبال چه می‌گردی؟"
+        maxLength={SEARCH_QUERY_MAX_LENGTH}
+        autoComplete="off"
+        enterKeyHint="search"
+        startAdornment={<SearchIcon className="size-5" />}
+        className="flex-1"
+      />
+      <Button type="submit" variant="outline" size="md">
+        جستجو
+      </Button>
+    </form>
+  );
+}

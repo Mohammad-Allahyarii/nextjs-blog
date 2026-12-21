@@ -10,9 +10,16 @@ type CategoryCardProps = {
   category: PublicCategory;
   /** Needed to build the cover URL; an empty value falls back to the letter. */
   cloudName: string;
+  /** Keeps the outline right: h2 on the categories page, h3 under a home section. */
+  headingLevel?: "h2" | "h3";
 };
 
-export default function CategoryCard({ category, cloudName }: CategoryCardProps) {
+export default function CategoryCard({
+  category,
+  cloudName,
+  headingLevel = "h2",
+}: CategoryCardProps) {
+  const Heading = headingLevel;
   const coverSrc =
     category.coverImage !== null
       ? buildCoverImageUrl(category.coverImage, cloudName, "card")
@@ -44,7 +51,7 @@ export default function CategoryCard({ category, cloudName }: CategoryCardProps)
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-card">
-        <h2 className="text-title-lg text-foreground">
+        <Heading className="text-title-lg text-foreground">
           {/* The pseudo-element makes the whole card clickable while keeping one link. */}
           <Link
             href={getBlogCategoryPath(category.slug)}
@@ -52,7 +59,7 @@ export default function CategoryCard({ category, cloudName }: CategoryCardProps)
           >
             {category.name}
           </Link>
-        </h2>
+        </Heading>
 
         {category.description !== null ? (
           <p className="line-clamp-2 text-body-md text-muted-foreground">
