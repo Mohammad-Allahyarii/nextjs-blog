@@ -37,17 +37,17 @@ export default function WriteCta() {
   return (
     <section
       aria-labelledby={SECTION_ID}
-      className="relative isolate overflow-hidden rounded-card border border-border bg-surface-notebook p-card ps-8 shadow-card md:p-featured md:ps-12"
+      className="relative isolate overflow-hidden rounded-card border border-border bg-surface-notebook p-card ps-8 shadow-card md:p-featured md:ps-16"
     >
       <RuledLines />
       {/* Notebook margin rule on the inline-start edge. */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 start-4 w-px bg-margin-rule opacity-60 md:start-6"
+        className="pointer-events-none absolute inset-y-0 start-6 w-px bg-margin-rule opacity-60 md:start-10"
       />
 
-      <div className="relative z-10 flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
-        <div className="flex flex-col gap-2">
+      <div className="relative z-10 flex flex-col items-start gap-4 py-1 md:flex-row md:items-center md:justify-between md:gap-6 md:py-2">
+        <div className="flex flex-col gap-1">
           <h2
             id={SECTION_ID}
             className="text-headline-md text-foreground md:text-headline-lg"
@@ -60,7 +60,7 @@ export default function WriteCta() {
           </p>
         </div>
 
-        <WriteCtaButton />
+        <WriteCtaButton className="w-full md:w-auto" />
       </div>
     </section>
   );
