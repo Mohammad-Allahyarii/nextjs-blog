@@ -33,7 +33,7 @@ export default function HeaderUserMenu() {
   if (user === undefined) {
     return (
       <div className={STATE_BOX}>
-        <ButtonLink href="/auth" variant="outline" size="md">
+        <ButtonLink href="/auth" variant="primary" size="md">
           {LOGIN_LABEL}
         </ButtonLink>
       </div>
@@ -45,7 +45,7 @@ export default function HeaderUserMenu() {
       <Link
         href="/dashboard"
         aria-label={`داشبورد ${user.name}`}
-        className="focus-ring motion-fast rounded-chip h-8"
+        className="focus-ring motion-fast inline-flex size-11 items-center justify-center rounded-chip"
       >
         <Avatar name={user.name} src={user.image} size="sm" />
       </Link>

@@ -106,7 +106,7 @@ export function SearchDialogPanel({
       <div className="flex-1 overflow-y-auto p-card">
         {tags.length > 0 ? (
           <section className="flex flex-col gap-3">
-            <h2 className="text-label text-subtle-foreground">
+            <h2 className="text-label-sm text-subtle-foreground">
               برچسب‌های پیشنهادی
             </h2>
             <ul className="flex flex-wrap gap-2">
@@ -121,7 +121,9 @@ export function SearchDialogPanel({
 
         {categories.length > 0 ? (
           <section className="mt-6 flex flex-col gap-3">
-            <h2 className="text-label text-subtle-foreground">دسته‌بندی‌ها</h2>
+            <h2 className="text-label-sm text-subtle-foreground">
+              دسته‌بندی‌ها
+            </h2>
             <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
               {categories.map((category) => (
                 <li key={category.slug}>
@@ -138,7 +140,7 @@ export function SearchDialogPanel({
                     <span className="min-w-0 flex-1 truncate text-body-sm text-foreground">
                       {category.name}
                     </span>
-                    <span className="shrink-0 text-label text-subtle-foreground">
+                    <span className="shrink-0 text-label-sm text-subtle-foreground">
                       {toPersianDigits(String(category.publishedPostCount))} مقاله
                     </span>
                   </Link>
@@ -149,7 +151,7 @@ export function SearchDialogPanel({
         ) : null}
       </div>
 
-      <div className="hidden items-center gap-4 border-t border-border px-4 py-2 text-label text-subtle-foreground md:flex">
+      <div className="hidden items-center gap-4 border-t border-border px-4 py-2 text-label-sm text-subtle-foreground md:flex">
         <span>Enter برای جستجو</span>
         <span>Esc برای بستن</span>
       </div>
@@ -290,7 +292,7 @@ export default function SearchDialog({
       {open ? (
         <motion.div
           key="search-dialog"
-          className="fixed inset-0 z-50 flex justify-center bg-foreground/40 backdrop-blur-sm md:items-start md:pt-[10vh]"
+          className="fixed inset-0 z-50 flex justify-center bg-foreground/40 md:items-start md:pt-[10vh]"
           initial={reduceMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

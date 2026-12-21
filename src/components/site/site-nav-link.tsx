@@ -12,11 +12,14 @@ const ARIA_CURRENT: Record<Exclude<NavActiveState, null>, "page" | "true"> = {
   parent: "true",
 };
 
-// The category links reuse these, so a category looks exactly like a nav link.
+// The header nav links share one underline style: the active link carries a
+// primary rule under the label, the idle link a transparent rule of the same
+// width so the row never jumps.
 export const NAV_LINK_BASE =
-  "focus-ring motion-fast rounded-control px-3 py-2 text-body-md";
-export const NAV_LINK_ACTIVE = "bg-surface-muted text-foreground";
-export const NAV_LINK_IDLE = "text-muted-foreground hover:text-foreground";
+  "focus-ring motion-fast inline-block border-b-2 px-1 py-1 text-label-lg";
+export const NAV_LINK_ACTIVE = "border-primary text-primary";
+export const NAV_LINK_IDLE =
+  "border-transparent text-muted-foreground hover:text-foreground";
 
 type SiteNavLinkProps = {
   item: SiteNavItem;

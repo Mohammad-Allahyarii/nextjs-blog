@@ -55,20 +55,22 @@ describe("SiteSearch", () => {
     expect(attrs).toContain('aria-expanded="false"');
   });
 
-  it("shows the shortcut hint on desktop", () => {
-    const html = render();
+  it("uses the bounded icon button style", () => {
+    const attrs = trigger(render());
 
-    expect(html).toContain("Ctrl K");
-    expect(html).toContain("جستجو در مقاله‌ها…");
-    expect(html).toContain("hidden truncate md:inline");
+    expect(attrs).toContain("size-10");
+    expect(attrs).toContain("rounded-control");
+    expect(attrs).toContain("border-border");
+    expect(attrs).toContain("bg-surface");
+    expect(attrs).toContain("hover:border-primary");
+    expect(attrs).toContain("focus-ring");
   });
 
   it("hides the header trigger below md, where the bottom bar has search", () => {
     const attrs = trigger(render());
 
     expect(attrs).toContain("hidden");
-    expect(attrs).toContain("md:flex");
-    expect(attrs).toContain("md:w-56");
+    expect(attrs).toContain("md:grid");
   });
 
   it("keeps the dialog closed at first", () => {

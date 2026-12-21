@@ -10,11 +10,7 @@ import {
 } from "react";
 
 import ChevronIcon from "@/src/components/icons/chevron-icon";
-import SiteNavLink, {
-  NAV_LINK_ACTIVE,
-  NAV_LINK_BASE,
-  NAV_LINK_IDLE,
-} from "@/src/components/site/site-nav-link";
+import SiteNavLink from "@/src/components/site/site-nav-link";
 import { getBlogCategoryPath } from "@/src/lib/constants/blog-routes.constants";
 import type {
   SiteNavCategory,
@@ -31,10 +27,11 @@ const ALL_CATEGORIES_LABEL = "همه‌ی دسته‌ها";
 // Long enough to cross the gap between the trigger and the panel with a mouse.
 const HOVER_CLOSE_DELAY_MS = 150;
 
-const CATEGORY_LINK_CLASS = cn(
-  NAV_LINK_BASE,
-  "flex w-full items-center text-body-sm",
-);
+const CATEGORY_LINK_CLASS =
+  "focus-ring motion-fast flex w-full items-center rounded-control px-3 py-2 text-body-sm";
+const CATEGORY_LINK_ACTIVE = "bg-primary-soft text-primary-soft-foreground";
+const CATEGORY_LINK_IDLE =
+  "text-muted-foreground hover:bg-surface-muted hover:text-foreground";
 
 type SiteCategoriesMenuProps = {
   item: SiteNavItem;
@@ -175,7 +172,7 @@ export default function SiteCategoriesMenu({
         aria-controls={PANEL_ID}
         aria-label={isOpen ? CLOSE_LABEL : OPEN_LABEL}
         onClick={handleToggle}
-        className="focus-ring motion-fast grid size-7 shrink-0 place-items-center rounded-control text-muted-foreground hover:bg-surface-muted hover:text-foreground"
+        className="focus-ring motion-fast grid size-9 shrink-0 place-items-center rounded-control text-muted-foreground hover:bg-surface-muted hover:text-foreground"
       >
         <ChevronIcon
           direction={isOpen ? "up" : "down"}
@@ -186,7 +183,7 @@ export default function SiteCategoriesMenu({
       <div
         id={PANEL_ID}
         className={cn(
-          "absolute start-0 top-full mt-2 w-64 rounded-card border border-border bg-surface p-2 shadow-card-hover transition-all duration-250 ease-out",
+          "absolute start-0 top-full mt-2 w-64 rounded-card border border-border bg-surface p-2 shadow-card-hover transition-all duration-200 ease-out",
           isOpen
             ? "visible translate-y-0 opacity-100"
             : "invisible -translate-y-2 opacity-0",
@@ -204,7 +201,7 @@ export default function SiteCategoriesMenu({
                   onClick={close}
                   className={cn(
                     CATEGORY_LINK_CLASS,
-                    isActive ? NAV_LINK_ACTIVE : NAV_LINK_IDLE,
+                    isActive ? CATEGORY_LINK_ACTIVE : CATEGORY_LINK_IDLE,
                   )}
                 >
                   <span className="min-w-0 truncate">{category.name}</span>
@@ -217,7 +214,7 @@ export default function SiteCategoriesMenu({
             <Link
               href="/categories"
               onClick={close}
-              className={cn(CATEGORY_LINK_CLASS, NAV_LINK_IDLE)}
+              className={cn(CATEGORY_LINK_CLASS, CATEGORY_LINK_IDLE)}
             >
               <span className="truncate">{ALL_CATEGORIES_LABEL}</span>
             </Link>

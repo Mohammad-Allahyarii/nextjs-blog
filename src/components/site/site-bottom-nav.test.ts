@@ -147,7 +147,7 @@ describe("SiteBottomNav active state", () => {
 
     const html = render();
 
-    expect(linkTag(html, NEW_POST_PATH)).toContain("ring-[5px]");
+    expect(linkTag(html, NEW_POST_PATH)).toContain("ring-4");
     expect(html).not.toContain("data-bottom-nav-pill");
   });
 });

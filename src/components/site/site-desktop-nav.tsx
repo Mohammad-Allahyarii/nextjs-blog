@@ -9,7 +9,7 @@ import {
   type SiteNavCategory,
 } from "@/src/lib/constants/site-nav.constants";
 
-const NAV_CLASS = "ms-12 hidden items-center gap-2 md:flex";
+const NAV_CLASS = "hidden items-center gap-6 md:flex";
 
 type SiteDesktopNavProps = {
   categories: readonly SiteNavCategory[];

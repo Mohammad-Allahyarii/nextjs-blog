@@ -43,13 +43,17 @@ export default async function SiteHeader() {
 
   return (
     <SiteHeaderScroll>
-      <div className="mx-auto flex h-16 w-full max-w-canvas items-center justify-between px-gutter md:h-18">
-        <div className="flex items-center">
+      <div className="mx-auto flex h-16 w-full max-w-canvas items-center justify-between gap-4 px-gutter">
+        <div className="flex items-center gap-6 md:gap-10">
           <Link
             href="/"
-            className="focus-ring motion-fast rounded-control text-headline-sm text-foreground hover:text-primary"
+            className="focus-ring motion-fast inline-flex min-h-11 items-center gap-2 rounded-control text-title-lg text-foreground hover:text-primary"
           >
-            {BLOG_NAME}
+            <span
+              aria-hidden="true"
+              className="size-2.5 shrink-0 rounded-chip bg-primary"
+            />
+            <span className="truncate">{BLOG_NAME}</span>
           </Link>
 
           {/* usePathname() and useSearchParams() suspend while the page
@@ -60,7 +64,7 @@ export default async function SiteHeader() {
           </Suspense>
         </div>
 
-        <div className="flex items-center gap-1 md:gap-4">
+        <div className="flex items-center gap-1 md:gap-2">
           {/* The trigger reads the query of the address, so it streams in over
               the same closed button. */}
           <Suspense fallback={<SearchTrigger />}>

@@ -18,14 +18,10 @@ import {
 
 const TRIGGER_LABEL = "جستجو در مقاله‌ها";
 
-// The field look only starts at md. Below md the bottom nav carries the search
+// The button look only starts at md. Below md the bottom nav carries the search
 // action, so the header trigger stays hidden.
 const TRIGGER_CLASS =
-  "focus-ring motion-fast hidden shrink-0 place-items-center rounded-control text-muted-foreground md:flex md:h-10 md:w-56 md:items-center md:gap-2 md:rounded-control md:border md:border-border md:bg-background md:px-3 md:text-body-sm md:text-subtle-foreground md:hover:border-border-strong md:hover:bg-background md:hover:text-muted-foreground";
-
-const LABEL_CLASS = "hidden truncate md:inline";
-const KEY_CLASS =
-  "ms-auto hidden rounded border border-border px-1.5 text-label md:inline text-nowrap";
+  "focus-ring motion-fast hidden size-10 shrink-0 place-items-center rounded-control border border-border bg-surface text-muted-foreground hover:border-primary hover:text-primary md:grid";
 
 type SearchTriggerProps = {
   onClick?: () => void;
@@ -51,8 +47,6 @@ export function SearchTrigger({
       className={TRIGGER_CLASS}
     >
       <SearchIcon className="size-5 shrink-0" />
-      <span className={LABEL_CLASS}>{`${TRIGGER_LABEL}…`}</span>
-      <kbd className={KEY_CLASS}>Ctrl K</kbd>
     </button>
   );
 }
