@@ -204,23 +204,29 @@ describe("PostCard", () => {
     expect(html).toContain("mt-auto");
   });
 
-  it("renders the read-more text only in the featured variant", () => {
-    const featured = render({ variant: "featured" });
-    const def = render();
-
-    expect(featured).toContain("ادامه‌ی مطالعه");
-    expect(def).not.toContain("ادامه‌ی مطالعه");
-  });
-
   it("keeps the featured anchor count unchanged", () => {
     expect(render({ variant: "featured", post: { ...POST, categoryName: null, categorySlug: null } }).match(/<a /g)).toHaveLength(1);
     expect(render({ variant: "featured" }).match(/<a /g)).toHaveLength(2);
   });
 
-  it("renders the read-more text inside an aria-hidden span", () => {
+  it("keeps the featured cover frame at 16:9 at every breakpoint", () => {
     const html = render({ variant: "featured" });
 
-    expect(/<span[^>]*aria-hidden="true"[^>]*>[\s\S]*ادامه‌ی مطالعه[\s\S]*<\/span>/.test(html)).toBe(true);
+    expect(html).toContain(
+      'class="relative aspect-video w-full overflow-hidden bg-surface-muted lg:order-2 lg:col-span-5 lg:self-center"',
+    );
+    expect(html).not.toContain("aspect-3/2");
+    expect(html).not.toContain("lg:aspect-auto");
+  });
+
+  it("keeps the featured notebook fallback in the same 16:9 frame", () => {
+    const html = render({
+      variant: "featured",
+      post: { ...POST, coverImage: null },
+    });
+
+    expect(html).toContain("aspect-video");
+    expect(html).toContain("bg-surface-notebook");
   });
 
   it("adds data-card-link and the focus-visible outline classes", () => {

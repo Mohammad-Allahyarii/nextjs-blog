@@ -2,7 +2,6 @@ import Link from "next/link";
 
 import NotebookCover from "@/src/components/blog/notebook-cover";
 import Badge from "@/src/components/ui/badge";
-import ChevronIcon from "@/src/components/icons/chevron-icon";
 import {
   getBlogCategoryPath,
   getBlogPostPath,
@@ -55,24 +54,23 @@ function PostMeta({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-x-1.5 gap-y-1 border-t border-border pt-4 text-body-sm text-muted-foreground",
+        "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border pt-4 text-body-sm text-subtle-foreground",
         className,
       )}
     >
       {post.authorName !== null ? (
-        <>
-          <span
-            className="max-w-40 truncate"
-            style={{ unicodeBidi: "isolate" }}
-          >
-            {post.authorName}
-          </span>
-          <span aria-hidden="true">·</span>
-        </>
+        <span
+          className="max-w-40 truncate text-label-md text-foreground"
+          style={{ unicodeBidi: "isolate" }}
+        >
+          {post.authorName}
+        </span>
       ) : null}
-      <time dateTime={publishedIso}>{formatDate(publishedIso)}</time>
-      <span aria-hidden="true">·</span>
-      <span>{formatReadingTime(post.readingTimeMinutes)}</span>
+      <span className="ms-auto inline-flex items-center gap-2 tabular-nums">
+        <time dateTime={publishedIso}>{formatDate(publishedIso)}</time>
+        <span aria-hidden="true">·</span>
+        <span>{formatReadingTime(post.readingTimeMinutes)}</span>
+      </span>
     </div>
   );
 }
@@ -110,8 +108,8 @@ export default function PostCard({
           CARD_FOCUS,
         )}
       >
-        {/* The box keeps its ratio with or without a cover, so nothing shifts. */}
-        <div className="relative aspect-3/2 w-full overflow-hidden bg-surface-muted lg:order-2 lg:col-span-5 lg:aspect-auto">
+        {/* Always 16:9, like the cover URL, so the image is never cropped by the card height. */}
+        <div className="relative aspect-video w-full overflow-hidden bg-surface-muted lg:order-2 lg:col-span-5 lg:self-center">
           {coverSrc !== null ? (
             // The URL is already an optimized Cloudinary delivery URL, so next/image is not needed.
             // eslint-disable-next-line @next/next/no-img-element
@@ -135,7 +133,7 @@ export default function PostCard({
         <div className="flex flex-1 flex-col gap-4 p-card lg:order-1 lg:col-span-7 lg:p-featured">
           <CategoryChip post={post} />
 
-          <Heading className="line-clamp-2 text-headline-md text-foreground motion-fast group-hover:text-primary group-focus-visible:text-primary">
+          <Heading className="line-clamp-2 text-title-lg text-foreground motion-fast group-hover:text-primary group-focus-visible:text-primary md:text-headline-md">
             {/* The pseudo-element makes the whole card clickable while keeping one link. */}
             <Link
               href={getBlogPostPath(post.slug)}
@@ -152,20 +150,7 @@ export default function PostCard({
             </p>
           ) : null}
 
-          <div className="mt-auto flex flex-col gap-4">
-            <span
-              aria-hidden="true"
-              className="hidden items-center gap-1.5 text-label-md text-primary md:inline-flex"
-            >
-              ادامه‌ی مطالعه
-              <ChevronIcon
-                direction="end"
-                className="size-4 motion-fast group-hover:-translate-x-1 motion-reduce:group-hover:translate-x-0"
-              />
-            </span>
-
-            <PostMeta post={post} />
-          </div>
+          <PostMeta post={post} className="mt-auto" />
         </div>
       </article>
     );
