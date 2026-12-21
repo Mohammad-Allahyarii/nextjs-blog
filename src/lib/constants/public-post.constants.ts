@@ -11,3 +11,6 @@ export const SEARCH_MAX_WORDS = 5;
 // the panel never turns into a second category page.
 export const SEARCH_SUGGESTED_TAG_LIMIT = 8;
 export const SEARCH_SUGGESTED_CATEGORY_LIMIT = 6;
+
+// The category page shows a short row of suggested tags under the header.
+export const CATEGORY_POPULAR_TAGS_LIMIT = 6;

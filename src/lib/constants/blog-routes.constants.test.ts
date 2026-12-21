@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   BLOG_PATH,
+  CATEGORIES_PATH,
   getBlogPostPath,
   getBlogTagPath,
+  getCategoryPath,
 } from "@/src/lib/constants/blog-routes.constants";
 
 describe("blog routes", () => {
@@ -22,5 +24,11 @@ describe("blog routes", () => {
   it("encodes the symbols of a key", () => {
     expect(getBlogTagPath("c#")).toBe("/blog?tag=c%23");
     expect(getBlogTagPath("a&b")).toBe("/blog?tag=a%26b");
+  });
+
+  it("builds a category page path from a slug", () => {
+    expect(CATEGORIES_PATH).toBe("/categories");
+    expect(getCategoryPath("react")).toBe("/categories/react");
+    expect(getCategoryPath("a&b")).toBe("/categories/a%26b");
   });
 });

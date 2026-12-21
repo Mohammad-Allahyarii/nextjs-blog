@@ -1,4 +1,5 @@
 export const BLOG_PATH = "/blog";
+export const CATEGORIES_PATH = "/categories";
 
 export function getBlogPostPath(slug: string): string {
   return `${BLOG_PATH}/${slug}`;
@@ -8,6 +9,11 @@ export function getBlogPostPath(slug: string): string {
 // reaches the address.
 export function getBlogCategoryPath(slug: string): string {
   return `${BLOG_PATH}?category=${encodeURIComponent(slug)}`;
+}
+
+/** The page of one category, for example `/categories/react`. */
+export function getCategoryPath(slug: string): string {
+  return `${CATEGORIES_PATH}/${encodeURIComponent(slug)}`;
 }
 
 // A tag key may hold "#" or "+", so it is encoded like a category slug.

@@ -22,6 +22,34 @@ export function BlogListSkeleton() {
   );
 }
 
+// Mirrors the category page: ruled header band, tag row and the post grid.
+export function CategoryPageSkeleton() {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-6 md:gap-8">
+      <div className="flex flex-col gap-3 rounded-card border border-border bg-surface-notebook py-6 pe-6 ps-8 shadow-card md:gap-4 md:py-8 md:pe-8 md:ps-section">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Skeleton className="h-5 w-40" />
+          <Skeleton className="h-6 w-20 rounded-chip" />
+        </div>
+        <Skeleton className="h-8 w-56 md:h-11" />
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-5 w-full" />
+          <Skeleton className="h-5 w-2/3" />
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 border-b border-border pb-4">
+        <Skeleton className="h-5 w-28" />
+        {TAG_PLACEHOLDERS.concat([3, 4, 5]).map((key) => (
+          <Skeleton key={key} className="h-11 w-24 rounded-chip md:h-9" />
+        ))}
+      </div>
+
+      <BlogListSkeleton />
+    </div>
+  );
+}
+
 // Mirrors the article page: header with lead and meta row, wide cover, body,
 // tags and the related section, all at the same widths as the real blocks.
 export function BlogPostSkeleton() {
