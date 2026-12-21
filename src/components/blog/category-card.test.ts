@@ -50,16 +50,16 @@ function render(props: Partial<CardProps> = {}): string {
 }
 
 describe("CategoryCard", () => {
-  it("links the name to the filtered list", () => {
+  it("links the name to the category page", () => {
     const html = render();
 
-    expect(html).toContain('href="/blog?category=react"');
+    expect(html).toContain('href="/categories/react"');
     expect(html).toContain("React");
   });
 
   it("encodes a slug with reserved characters", () => {
     expect(render({ category: { ...CATEGORY, slug: "a&page=9" } })).toContain(
-      'href="/blog?category=a%26page%3D9"',
+      'href="/categories/a%26page%3D9"',
     );
   });
 

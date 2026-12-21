@@ -123,11 +123,11 @@ describe("SearchDialogPanel", () => {
     expect(html).toContain('href="/blog?tag=c%23"');
   });
 
-  it("links every category to its filter with the published count", () => {
+  it("links every category to its page with the published count", () => {
     const html = renderPanel();
 
-    expect(html).toContain('href="/blog?category=barname-nevisi"');
-    expect(html).toContain('href="/blog?category=tarahi"');
+    expect(html).toContain('href="/categories/barname-nevisi"');
+    expect(html).toContain('href="/categories/tarahi"');
     expect(html).toContain("۱۲ مقاله");
     expect(html).toContain("۷ مقاله");
   });

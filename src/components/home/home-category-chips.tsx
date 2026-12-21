@@ -1,7 +1,7 @@
 import Chip from "@/src/components/ui/chip";
 import {
   BLOG_PATH,
-  getBlogCategoryPath,
+  getCategoryPath,
 } from "@/src/lib/constants/blog-routes.constants";
 import type { PublicCategory } from "@/src/lib/types/public-category.types";
 import { cn } from "@/src/lib/utils/ui.utils";
@@ -45,7 +45,7 @@ export default function HomeCategoryChips({
           <Chip
             key={category.id}
             variant="action"
-            href={getBlogCategoryPath(category.slug)}
+            href={getCategoryPath(category.slug)}
             className={CHIP_CLASS}
           >
             {category.name}

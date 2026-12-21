@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import NotebookCover from "@/src/components/blog/notebook-cover";
-import { getBlogCategoryPath } from "@/src/lib/constants/blog-routes.constants";
+import { getCategoryPath } from "@/src/lib/constants/blog-routes.constants";
 import type { PublicCategory } from "@/src/lib/types/public-category.types";
 import { buildCoverImageUrl } from "@/src/lib/utils/cloudinary.utils";
 import { toPersianDigits } from "@/src/lib/utils/digits.utils";
@@ -47,7 +47,7 @@ export default function CategoryCard({ category, cloudName }: CategoryCardProps)
         <h2 className="text-title-lg text-foreground">
           {/* The pseudo-element makes the whole card clickable while keeping one link. */}
           <Link
-            href={getBlogCategoryPath(category.slug)}
+            href={getCategoryPath(category.slug)}
             className="rounded-control after:absolute after:inset-0 focus-ring motion-fast group-hover:text-primary group-focus-within:text-primary"
           >
             {category.name}

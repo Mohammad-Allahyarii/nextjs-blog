@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import Chip from "@/src/components/ui/chip";
-import { getBlogCategoryPath } from "@/src/lib/constants/blog-routes.constants";
+import { getCategoryPath } from "@/src/lib/constants/blog-routes.constants";
 import ArticleMeta from "./article-meta";
 
 type ArticleHeaderProps = {
@@ -31,7 +31,7 @@ export default function ArticleHeader({
   const categoryLink =
     categoryName !== null && categorySlug !== null ? (
       <Chip
-        href={getBlogCategoryPath(categorySlug)}
+        href={getCategoryPath(categorySlug)}
         className="min-h-11 px-4 md:min-h-9"
       >
         {categoryName}

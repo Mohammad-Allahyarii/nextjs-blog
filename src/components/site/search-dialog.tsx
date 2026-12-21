@@ -18,9 +18,7 @@ import { Button } from "@/src/components/common/Button";
 import Input from "@/src/components/common/input";
 import CloseIcon from "@/src/components/icons/close-icon";
 import SearchIcon from "@/src/components/icons/search-icon";
-import {
-  getBlogCategoryPath,
-} from "@/src/lib/constants/blog-routes.constants";
+import { getCategoryPath } from "@/src/lib/constants/blog-routes.constants";
 import { SEARCH_QUERY_MAX_LENGTH } from "@/src/lib/constants/public-post.constants";
 import type {
   SearchCategorySuggestion,
@@ -128,7 +126,7 @@ export function SearchDialogPanel({
               {categories.map((category) => (
                 <li key={category.slug}>
                   <Link
-                    href={getBlogCategoryPath(category.slug)}
+                    href={getCategoryPath(category.slug)}
                     className="focus-ring motion-fast flex items-center gap-3 rounded-control border border-border p-2.5 hover:border-primary hover:bg-surface-muted"
                   >
                     <span

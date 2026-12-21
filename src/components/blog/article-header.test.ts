@@ -41,13 +41,13 @@ describe("ArticleHeader", () => {
   it("links the category chip to its filter", () => {
     const html = render();
 
-    expect(html).toContain('href="/blog?category=react"');
+    expect(html).toContain('href="/categories/react"');
     expect(html).toContain("React");
   });
 
   it("encodes a slug with reserved characters", () => {
     expect(render({ categorySlug: "a&page=9" })).toContain(
-      'href="/blog?category=a%26page%3D9"',
+      'href="/categories/a%26page%3D9"',
     );
   });
 
@@ -56,7 +56,7 @@ describe("ArticleHeader", () => {
       render({ categoryName: null }),
       render({ categorySlug: null }),
     ]) {
-      expect(html).not.toContain("/blog?category=");
+      expect(html).not.toContain('href="/categories/');
       expect(html).not.toContain("<a");
     }
   });

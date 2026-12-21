@@ -52,10 +52,10 @@ describe("HomeCategories", () => {
     expect(render({ categories: [] })).toBe("");
   });
 
-  it("links each tile to the blog category filter", () => {
+  it("links each tile to the category page", () => {
     const html = render();
 
-    expect(html).toContain('href="/blog?category=cat-1"');
+    expect(html).toContain('href="/categories/cat-1"');
     expect(html).toContain("دسته‌بندی‌ها");
     expect(html).toContain('href="/categories"');
   });

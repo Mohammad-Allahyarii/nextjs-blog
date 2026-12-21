@@ -56,8 +56,8 @@ describe("CategoryGrid", () => {
     const html = render();
 
     expect(html.match(/<article/g)).toHaveLength(2);
-    expect(html).toContain('href="/blog?category=react"');
-    expect(html).toContain('href="/blog?category=css"');
+    expect(html).toContain('href="/categories/react"');
+    expect(html).toContain('href="/categories/css"');
   });
 
   it("renders no card for an empty list", () => {

@@ -98,21 +98,21 @@ describe("PostCard", () => {
   it("links the category chip before the title", () => {
     const html = render();
 
-    expect(html).toContain('href="/blog?category=react"');
+    expect(html).toContain('href="/categories/react"');
     expect(html).toContain("self-start rounded-chip");
     expect(html).not.toContain("absolute start-3 top-3 z-10");
-    expect(html.indexOf('href="/blog?category=react"')).toBeLessThan(
+    expect(html.indexOf('href="/categories/react"')).toBeLessThan(
       html.indexOf("<h3"),
     );
-    expect(html.match(/href="\/blog\?category=react"/g)).toHaveLength(1);
+    expect(html.match(/href="\/categories\/react"/g)).toHaveLength(1);
     expect(html.match(/<a /g)).toHaveLength(2);
   });
 
   it("links the category chip in the featured card too", () => {
     const html = render({ variant: "featured" });
 
-    expect(html).toContain('href="/blog?category=react"');
-    expect(html.indexOf('href="/blog?category=react"')).toBeLessThan(
+    expect(html).toContain('href="/categories/react"');
+    expect(html.indexOf('href="/categories/react"')).toBeLessThan(
       html.indexOf("<h3"),
     );
     expect(html.match(/<a /g)).toHaveLength(2);
@@ -120,7 +120,7 @@ describe("PostCard", () => {
 
   it("encodes the category slug", () => {
     expect(render({ post: { ...POST, categorySlug: "a&page=9" } })).toContain(
-      "/blog?category=a%26page%3D9",
+      "/categories/a%26page%3D9",
     );
   });
 
@@ -129,7 +129,7 @@ describe("PostCard", () => {
       render({ post: { ...POST, categoryName: null } }),
       render({ post: { ...POST, categorySlug: null } }),
     ]) {
-      expect(html).not.toContain("/blog?category=");
+      expect(html).not.toContain('href="/categories/');
       expect(html.match(/<a /g)).toHaveLength(1);
     }
   });

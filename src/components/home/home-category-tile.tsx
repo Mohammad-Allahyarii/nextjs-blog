@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import ChevronIcon from "@/src/components/icons/chevron-icon";
-import { getBlogCategoryPath } from "@/src/lib/constants/blog-routes.constants";
+import { getCategoryPath } from "@/src/lib/constants/blog-routes.constants";
 import type { PublicCategory } from "@/src/lib/types/public-category.types";
 import { toPersianDigits } from "@/src/lib/utils/digits.utils";
 import { cn } from "@/src/lib/utils/ui.utils";
@@ -58,7 +58,7 @@ export default function HomeCategoryTile({
       >
         {/* The pseudo-element makes the whole tile clickable while keeping one link. */}
         <Link
-          href={getBlogCategoryPath(category.slug)}
+          href={getCategoryPath(category.slug)}
           data-card-link
           className="rounded-control after:absolute after:inset-0 focus-visible:outline-none"
         >

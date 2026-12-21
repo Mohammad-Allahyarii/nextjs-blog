@@ -62,11 +62,11 @@ describe("HomeCategoryChips", () => {
     expect(html).not.toContain('aria-current="page"');
   });
 
-  it("links every category chip to the blog category filter", () => {
+  it("links every category chip to the category page", () => {
     const html = render();
 
-    expect(html).toContain('href="/blog?category=cat-1"');
-    expect(html).toContain('href="/blog?category=cat-2"');
+    expect(html).toContain('href="/categories/cat-1"');
+    expect(html).toContain('href="/categories/cat-2"');
   });
 
   it("scrolls horizontally without a scrollbar", () => {
@@ -83,7 +83,7 @@ describe("HomeCategoryChips", () => {
     );
     const html = render({ categories });
 
-    expect(html.match(/href="\/blog\?category=/g)).toHaveLength(
+    expect(html.match(/href="\/categories\/cat-/g)).toHaveLength(
       HOME_CATEGORY_CHIP_LIMIT,
     );
     expect(html).not.toContain("cat-11");

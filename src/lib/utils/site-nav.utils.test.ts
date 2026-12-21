@@ -48,9 +48,15 @@ describe("getActiveCategorySlug", () => {
     expect(getActiveCategorySlug("/blog", "page=2")).toBeNull();
   });
 
-  it("ignores the filter outside the blog list", () => {
+  it("reads the category of a category page", () => {
+    expect(getActiveCategorySlug("/categories/react", "")).toBe("react");
+    expect(getActiveCategorySlug("/categories/a%26b", "")).toBe("a&b");
+  });
+
+  it("ignores the filter outside the blog list and category pages", () => {
     expect(getActiveCategorySlug("/blog/my-post", "category=react")).toBeNull();
     expect(getActiveCategorySlug("/categories", "category=react")).toBeNull();
+    expect(getActiveCategorySlug("/categories/react/extra", "")).toBeNull();
     expect(getActiveCategorySlug("/", "category=react")).toBeNull();
   });
 });

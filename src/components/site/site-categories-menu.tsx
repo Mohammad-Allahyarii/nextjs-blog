@@ -11,7 +11,7 @@ import {
 
 import ChevronIcon from "@/src/components/icons/chevron-icon";
 import SiteNavLink from "@/src/components/site/site-nav-link";
-import { getBlogCategoryPath } from "@/src/lib/constants/blog-routes.constants";
+import { getCategoryPath } from "@/src/lib/constants/blog-routes.constants";
 import type {
   SiteNavCategory,
   SiteNavItem,
@@ -196,7 +196,7 @@ export default function SiteCategoriesMenu({
             return (
               <li key={category.slug} className="min-w-0">
                 <Link
-                  href={getBlogCategoryPath(category.slug)}
+                  href={getCategoryPath(category.slug)}
                   aria-current={isActive ? "page" : undefined}
                   onClick={close}
                   className={cn(

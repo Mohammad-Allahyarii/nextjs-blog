@@ -3,8 +3,8 @@ import Link from "next/link";
 import NotebookCover from "@/src/components/blog/notebook-cover";
 import Badge from "@/src/components/ui/badge";
 import {
-  getBlogCategoryPath,
   getBlogPostPath,
+  getCategoryPath,
 } from "@/src/lib/constants/blog-routes.constants";
 import type { PublicPostListItem } from "@/src/lib/types/public-post.types";
 import { buildCoverImageUrl } from "@/src/lib/utils/cloudinary.utils";
@@ -32,7 +32,7 @@ function CategoryChip({ post }: { post: PublicPostListItem }) {
 
   return (
     <Link
-      href={getBlogCategoryPath(post.categorySlug)}
+      href={getCategoryPath(post.categorySlug)}
       className="inline-flex self-start rounded-chip focus-ring"
     >
       <Badge variant="info" className="px-3 py-1">
