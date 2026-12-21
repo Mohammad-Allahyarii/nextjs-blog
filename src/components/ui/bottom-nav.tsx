@@ -38,16 +38,16 @@ type BottomNavProps = {
   className?: string;
 };
 
-// Fixed glass bar: 14px inline gap, 16px plus the safe area from the bottom,
-// 68px tall with 6px padding, one border and the hover card shadow.
+// Floating solid bar: 20px inset from each inline edge, 20px plus the safe area
+// from the bottom, 68px tall with 6px padding, one border and the hover shadow.
 const BAR_CLASS =
-  "fixed start-[14px] end-[14px] bottom-[calc(16px+env(safe-area-inset-bottom))] z-40 h-[68px] rounded-chip border border-border p-[6px] shadow-card-hover backdrop-blur-[18px] backdrop-saturate-[1.8] bg-[color-mix(in_srgb,var(--surface)_75%,transparent)] transition-[translate,opacity] duration-300 ease-out data-[hidden=true]:pointer-events-none data-[hidden=true]:translate-y-[calc(100%+24px)] data-[hidden=true]:opacity-0";
+  "fixed start-5 end-5 bottom-[calc(20px+env(safe-area-inset-bottom))] z-40 h-17 rounded-card border border-border bg-surface p-1.5 shadow-card-hover transition-[translate,opacity] duration-300 ease-out data-[hidden=true]:pointer-events-none data-[hidden=true]:translate-y-[calc(100%+24px)] data-[hidden=true]:opacity-0";
 
 const ITEM_CLASS =
-  "focus-ring motion-fast relative z-10 flex h-full min-w-0 flex-col items-center justify-center gap-1 rounded-chip px-1 active:scale-[0.92]";
+  "focus-ring motion-fast relative z-10 flex h-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-control px-1 active:scale-[0.92]";
 
 const PRIMARY_CLASS =
-  "focus-ring motion-fast relative z-10 grid size-[54px] place-items-center justify-self-center rounded-chip bg-primary text-on-primary active:scale-[0.92]";
+  "focus-ring motion-fast relative z-10 grid size-13.5 place-items-center justify-self-center rounded-chip bg-primary text-on-primary active:scale-[0.92]";
 
 // A pointer or a finger inside one of these means the reader is typing, and a
 // bar over the field would cover it.
@@ -180,7 +180,7 @@ export default function BottomNav({
           <span
             aria-hidden="true"
             data-bottom-nav-pill=""
-            className="pointer-events-none absolute top-0 z-0 h-[54px] rounded-chip bg-foreground"
+            className="pointer-events-none absolute top-0 z-0 h-13.5 rounded-chip bg-primary-soft"
             style={{
               insetInlineStart: `${activeIndex * columnWidth}%`,
               width: `${columnWidth}%`,
@@ -203,10 +203,10 @@ export default function BottomNav({
                 aria-current={current}
                 className={cn(
                   PRIMARY_CLASS,
-                  active && "rotate-[8deg] ring-[5px] ring-primary-soft",
+                  active && "ring-4 ring-primary-soft",
                 )}
               >
-                <Icon className="size-[22px] shrink-0" />
+                <Icon className="size-5.5 shrink-0" />
               </Link>
             );
           }
@@ -214,7 +214,7 @@ export default function BottomNav({
           const content = (
             <>
               <span className="relative">
-                <Icon className="size-[22px] shrink-0" />
+                <Icon className="size-5.5 shrink-0" />
                 {item.dot ? (
                   <span
                     aria-hidden="true"
@@ -222,7 +222,9 @@ export default function BottomNav({
                   />
                 ) : null}
               </span>
-              <span className="text-label text-center leading-tight">{item.label}</span>
+              <span className="text-center text-label-sm leading-tight">
+                {item.label}
+              </span>
               {item.dot && item.dotLabel ? (
                 <span className="sr-only">{item.dotLabel}</span>
               ) : null}
@@ -232,8 +234,8 @@ export default function BottomNav({
           const itemClass = cn(
             ITEM_CLASS,
             active
-              ? "text-background"
-              : "text-muted-foreground hover:text-foreground",
+              ? "text-primary-soft-foreground"
+              : "text-muted-foreground hover:text-primary",
           );
 
           if (item.href !== undefined) {

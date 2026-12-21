@@ -64,7 +64,7 @@ export function DropdownMenu({
         type="button"
         popoverTarget={popoverId}
         aria-label={label}
-        className="focus-ring motion-fast grid size-9 place-items-center rounded-control text-muted-foreground hover:bg-surface-muted hover:text-foreground"
+        className="focus-ring motion-fast grid size-11 place-items-center rounded-control border border-border bg-surface text-muted-foreground hover:border-primary hover:text-primary lg:size-10"
       >
         {trigger ?? <MoreIcon className="size-5" />}
       </button>
@@ -74,7 +74,7 @@ export function DropdownMenu({
         id={popoverId}
         popover="auto"
         onToggle={handleToggle}
-        className="inset-auto m-0 min-w-48 rounded-control border border-border bg-surface p-1 text-foreground shadow-card-hover"
+        className="inset-auto m-0 min-w-48 rounded-card border border-border bg-surface p-1 text-foreground shadow-card-hover"
       >
         <div className="flex flex-col">{children}</div>
       </div>

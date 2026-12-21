@@ -61,24 +61,22 @@ function render(items: BottomNavItem[] = BASE_ITEMS): string {
 }
 
 describe("BottomNav shell", () => {
-  it("draws the fixed glass bar with the given sizes and tokens", () => {
+  it("draws the floating solid bar with the given sizes and tokens", () => {
     const html = render();
 
     expect(html).toContain('aria-label="ناوبری پایین"');
     expect(html).toContain('data-hidden="false"');
-    expect(html).toContain("start-[14px]");
-    expect(html).toContain("end-[14px]");
-    expect(html).toContain("bottom-[calc(16px+env(safe-area-inset-bottom))]");
-    expect(html).toContain("h-[68px]");
-    expect(html).toContain("p-[6px]");
-    expect(html).toContain("rounded-chip");
+    expect(html).toContain("start-5");
+    expect(html).toContain("end-5");
+    expect(html).toContain("bottom-[calc(20px+env(safe-area-inset-bottom))]");
+    expect(html).toContain("h-17");
+    expect(html).toContain("p-1.5");
+    expect(html).toContain("rounded-card");
     expect(html).toContain("border-border");
+    expect(html).toContain("bg-surface");
     expect(html).toContain("shadow-card-hover");
-    expect(html).toContain("backdrop-blur-[18px]");
-    expect(html).toContain("backdrop-saturate-[1.8]");
-    expect(html).toContain(
-      "bg-[color-mix(in_srgb,var(--surface)_75%,transparent)]",
-    );
+    expect(html).not.toContain("backdrop-blur");
+    expect(html).not.toContain("color-mix");
     expect(html).toContain("z-40");
   });
 
@@ -86,7 +84,7 @@ describe("BottomNav shell", () => {
     const html = render();
 
     expect(html).toContain("grid-template-columns:repeat(5, minmax(0, 1fr))");
-    expect(html.match(/size-\[22px\]/g)).toHaveLength(5);
+    expect(html.match(/size-5\.5/g)).toHaveLength(5);
   });
 
   it("renders a button item without an aria-label that would hide its text", () => {
@@ -107,10 +105,10 @@ describe("BottomNav active pill", () => {
     const home = html.match(/<a[^>]*href="\/home"[^>]*>/)?.[0] ?? "";
 
     expect(home).toContain('aria-current="page"');
-    expect(home).toContain("text-background");
+    expect(home).toContain("text-primary-soft-foreground");
     expect(html).toContain("data-bottom-nav-pill");
-    expect(html).toContain("bg-foreground");
-    expect(html).toContain("h-[54px]");
+    expect(html).toContain("bg-primary-soft");
+    expect(html).toContain("h-13.5");
     expect(html).toContain("inset-inline-start:0%");
     expect(html).toContain("width:20%");
     expect(html).toContain(
@@ -138,14 +136,13 @@ describe("BottomNav active pill", () => {
     expect(html).not.toContain("data-bottom-nav-pill");
   });
 
-  it("marks the primary action with a ring and rotation and hides the pill", () => {
+  it("marks the primary action with a ring and hides the pill", () => {
     const html = render(withState("write", { active: true }));
     const write = html.match(/<a[^>]*href="\/new"[^>]*>/)?.[0] ?? "";
 
     expect(write).toContain('aria-label="نوشتن"');
-    expect(write).toContain("ring-[5px]");
+    expect(write).toContain("ring-4");
     expect(write).toContain("ring-primary-soft");
-    expect(write).toContain("rotate-[8deg]");
     expect(write).toContain("aria-current=\"page\"");
     expect(html).not.toContain("data-bottom-nav-pill");
   });
@@ -156,7 +153,7 @@ describe("BottomNav primary action", () => {
     const html = render();
     const write = html.match(/<a[^>]*href="\/new"[^>]*>/)?.[0] ?? "";
 
-    expect(write).toContain("size-[54px]");
+    expect(write).toContain("size-13.5");
     expect(write).toContain("bg-primary");
     expect(write).toContain("rounded-chip");
     expect(write).toContain("active:scale-[0.92]");
@@ -167,8 +164,8 @@ describe("BottomNav primary action", () => {
     const html = render();
     const write = html.match(/<a[^>]*href="\/new"[^>]*>/)?.[0] ?? "";
 
-    expect(write).not.toContain("ring-[5px]");
-    expect(write).not.toContain("rotate-[8deg]");
+    expect(write).not.toContain("ring-4");
+    expect(write).not.toContain("ring-primary-soft");
   });
 });
 

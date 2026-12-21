@@ -17,16 +17,14 @@ export default function PageHeader({
   return (
     <header
       className={cn(
-        "flex flex-col gap-4 md:flex-row md:items-start md:justify-between",
+        "flex flex-col gap-4 md:flex-row md:items-center md:justify-between",
         className,
       )}
     >
       <div className="flex flex-col gap-1 text-start">
-        <h1 className="text-headline-lg text-foreground md:text-headline-xl">
-          {title}
-        </h1>
+        <h1 className="text-headline-lg text-foreground">{title}</h1>
         {description ? (
-          <p className="text-body-sm text-muted-foreground">{description}</p>
+          <p className="text-body-md text-muted-foreground">{description}</p>
         ) : null}
       </div>
       {actions ? (

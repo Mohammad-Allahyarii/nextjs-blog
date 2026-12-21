@@ -690,20 +690,21 @@
   }
 
   /* Toasts clear the floating bottom bar where that bar is on screen: public
-     pages below md, the dashboard below lg. The offset is 16px, the bar gap. */
+     pages below md, the dashboard below lg. The bar sits 20px above the safe
+     area and is 68px tall when it shows on screen; the rest is the 12px gap. */
   [data-sonner-toaster] {
-    --toaster-bar-offset: 16px;
+    --toaster-bar-offset: 20px;
   }
 
   @media (max-width: 767px) {
     [data-sonner-toaster].toaster-public {
-      --toaster-bar-offset: calc(16px + 68px + 12px + env(safe-area-inset-bottom));
+      --toaster-bar-offset: calc(20px + 68px + 12px + env(safe-area-inset-bottom));
     }
   }
 
   @media (max-width: 1023px) {
     [data-sonner-toaster].toaster-dashboard {
-      --toaster-bar-offset: calc(16px + 68px + 12px + env(safe-area-inset-bottom));
+      --toaster-bar-offset: calc(20px + 68px + 12px + env(safe-area-inset-bottom));
     }
   }
 }

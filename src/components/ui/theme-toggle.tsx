@@ -196,7 +196,7 @@ export default function ThemeToggle() {
         aria-controls={menuId}
         onClick={() => setOpen((isOpen) => !isOpen)}
         onKeyDown={handleTriggerKeyDown}
-        className="focus-ring motion-fast grid size-11 shrink-0 place-items-center rounded-control text-muted-foreground hover:bg-surface-muted hover:text-foreground"
+        className="focus-ring motion-fast grid size-11 shrink-0 place-items-center rounded-control border border-border bg-surface text-muted-foreground hover:border-primary hover:text-primary"
       >
         <ThemeIcon theme={current} className="size-5" />
       </button>
@@ -226,9 +226,9 @@ export default function ThemeToggle() {
               onClick={() => handleSelect(option.value)}
               onKeyDown={(event) => handleItemKeyDown(event, index)}
               className={cn(
-                "focus-ring motion-fast flex w-full items-center gap-2 rounded-control px-3 py-2 text-start text-body-sm",
+                "focus-ring motion-fast flex w-full items-center gap-2 rounded-control px-3 py-2 text-start text-label-md",
                 selected
-                  ? "text-primary"
+                  ? "bg-primary-soft text-primary-soft-foreground"
                   : "text-foreground hover:bg-surface-muted",
               )}
             >
