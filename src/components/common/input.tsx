@@ -78,7 +78,7 @@ export default function Input({
     : "hover:not-focus-visible:border-border-strong";
 
   const resolvedSizeStyles = isNotebook
-    ? "h-auto py-1.5 text-body-md"
+    ? "min-h-11 py-1.5 text-body-md md:min-h-0"
     : sizeStyles[size];
 
   // Padding only grows when an adornment actually occupies that side.

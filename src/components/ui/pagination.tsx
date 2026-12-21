@@ -49,7 +49,7 @@ function buildRangeText(
 }
 
 const itemBase =
-  "inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-control border px-3 text-body-sm motion-fast focus-ring";
+  "inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-control border px-3 text-label-md motion-fast focus-ring sm:h-10 sm:min-w-10";
 const itemIdle =
   "border-border bg-surface text-muted-foreground hover:border-border-strong hover:bg-surface-muted hover:text-foreground";
 const itemActive = "border-primary bg-primary font-medium text-on-primary";
@@ -83,7 +83,7 @@ export default function Pagination({
       )}
     >
       {range !== null ? (
-        <p className="text-label-md text-muted-foreground tabular-nums">
+        <p className="text-label-md text-subtle-foreground tabular-nums">
           {range}
         </p>
       ) : null}
@@ -112,7 +112,7 @@ export default function Pagination({
         {items.map((item, index) =>
           item === "ellipsis" ? (
             <li key={`ellipsis-${index}`} aria-hidden="true">
-              <span className="inline-flex h-10 min-w-8 items-center justify-center text-body-sm text-subtle-foreground">
+              <span className="inline-flex h-11 min-w-8 items-center justify-center text-label-md text-subtle-foreground sm:h-10">
                 …
               </span>
             </li>
