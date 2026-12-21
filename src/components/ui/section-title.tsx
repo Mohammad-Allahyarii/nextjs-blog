@@ -36,7 +36,7 @@ export default function SectionTitle({
       {viewAllHref !== undefined ? (
         <Link
           href={viewAllHref}
-          className="focus-ring motion-fast inline-flex shrink-0 items-center gap-1 rounded-control text-label-lg text-primary hover:text-primary-hover"
+          className="focus-ring motion-fast inline-flex min-h-11 shrink-0 items-center gap-1 rounded-control text-label-lg text-primary hover:text-primary-hover md:min-h-0"
         >
           <span>{viewAllLabel}</span>
           <ChevronIcon direction="end" className="size-4 shrink-0" />
