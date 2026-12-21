@@ -159,7 +159,7 @@ export default function CommentList({
   return (
     <div className="flex flex-col gap-4">
       {canReply ? (
-        <div className="rounded-card bg-surface p-6 shadow-card">
+        <div className="rounded-card border border-border bg-surface p-card shadow-card">
           <CommentForm postId={postId} onCreated={handleCreated} />
         </div>
       ) : null}

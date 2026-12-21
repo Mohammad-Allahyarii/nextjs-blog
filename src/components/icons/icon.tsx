@@ -19,6 +19,7 @@ import ImageIcon from "./image-icon";
 import InsightsIcon from "./insights-icon";
 import LibraryBooksIcon from "./library-books-icon";
 import LinkIcon from "./link-icon";
+import LockIcon from "./lock-icon";
 import LogoutIcon from "./logout-icon";
 import MenuIcon from "./menu-icon";
 import NotificationsIcon from "./notifications-icon";
@@ -53,6 +54,7 @@ export type IconName =
   | "insights"
   | "library_books"
   | "link"
+  | "lock"
   | "logout"
   | "menu"
   | "notifications"
@@ -86,6 +88,7 @@ const icons: Record<IconName, ComponentType<IconProps>> = {
   insights: InsightsIcon,
   library_books: LibraryBooksIcon,
   link: LinkIcon,
+  lock: LockIcon,
   logout: LogoutIcon,
   menu: MenuIcon,
   notifications: NotificationsIcon,

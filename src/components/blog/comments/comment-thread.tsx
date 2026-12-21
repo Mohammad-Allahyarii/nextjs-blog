@@ -365,7 +365,7 @@ export default function CommentThread({
       entering={newId === thread.id}
       onEntered={onEntered}
     >
-      <article className="flex flex-col gap-3 rounded-card bg-surface p-4 shadow-card sm:p-5">
+      <article className="flex flex-col gap-3 rounded-card border border-border bg-surface p-card shadow-card">
         <Crossfade visible={!thread.placeholder}>
           {(state) =>
             state === "comment" && !thread.placeholder ? (

@@ -83,8 +83,13 @@ export default function CommentForm({
         hint="دست‌کم ۲ نویسه و حداکثر ۲۰۰۰ نویسه."
       />
 
-      <div>
-        <Button type="submit" size="sm" loading={pending}>
+      <div className="flex justify-end">
+        <Button
+          type="submit"
+          size="md"
+          loading={pending}
+          className="w-full sm:w-auto"
+        >
           {isReply ? "ثبت پاسخ" : "ثبت دیدگاه"}
         </Button>
       </div>
