@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   getCachedFeaturedPost,
+  getCachedMostLikedPosts,
   getCachedPublishedPost,
   getCachedPublishedPosts,
   getCachedPublicCategories,
@@ -15,22 +16,28 @@ import {
 import type { PublicCategory } from "@/src/lib/types/public-category.types";
 import type { PublicTag } from "@/src/lib/types/public-tag.types";
 import type {
+  PublicMostLikedPost,
   PublicPostDetail,
   PublicPostListItem,
   PublicPostListResult,
 } from "@/src/lib/types/public-post.types";
+
+type CacheLifeProfile =
+  | string
+  | { stale?: number; revalidate?: number; expire?: number };
 
 const {
   cacheTagMock,
   cacheLifeMock,
   listPublishedPostsMock,
   getFeaturedPublishedPostMock,
+  getMostLikedPostsMock,
   getPublishedPostBySlugMock,
   getPublicCategoriesMock,
   getPublicTagsMock,
 } = vi.hoisted(() => ({
   cacheTagMock: vi.fn<(tag: string) => void>(),
-  cacheLifeMock: vi.fn<(profile: string) => void>(),
+  cacheLifeMock: vi.fn<(profile: CacheLifeProfile) => void>(),
   listPublishedPostsMock:
     vi.fn<
       (input: {
@@ -43,6 +50,7 @@ const {
     vi.fn<(slug: string) => Promise<PublicPostDetail | null>>(),
   getFeaturedPublishedPostMock:
     vi.fn<() => Promise<PublicPostListItem | null>>(),
+  getMostLikedPostsMock: vi.fn<(limit: number) => Promise<PublicMostLikedPost[]>>(),
   getPublicCategoriesMock: vi.fn<() => Promise<PublicCategory[]>>(),
   getPublicTagsMock: vi.fn<() => Promise<PublicTag[]>>(),
 }));
@@ -56,6 +64,7 @@ vi.mock("@/src/lib/db/public-posts", () => ({
   listPublishedPosts: listPublishedPostsMock,
   getPublishedPostBySlug: getPublishedPostBySlugMock,
   getFeaturedPublishedPost: getFeaturedPublishedPostMock,
+  getMostLikedPosts: getMostLikedPostsMock,
 }));
 
 vi.mock("@/src/lib/db/public-categories", () => ({
@@ -116,6 +125,18 @@ const CATEGORIES: PublicCategory[] = [
   },
 ];
 
+const MOST_LIKED: PublicMostLikedPost[] = [
+  {
+    id: 5,
+    title: "مقاله‌ی محبوب",
+    slug: "liked-post",
+    coverImage: null,
+    authorName: null,
+    categoryName: null,
+    likeCount: 7,
+  },
+];
+
 const FEATURED_ITEM: PublicPostListItem = {
   id: 2,
   title: "مقاله‌ی ویژه",
@@ -135,6 +156,7 @@ beforeEach(() => {
   listPublishedPostsMock.mockResolvedValue(PAGE_RESULT);
   getPublishedPostBySlugMock.mockResolvedValue(POST);
   getFeaturedPublishedPostMock.mockResolvedValue(FEATURED_ITEM);
+  getMostLikedPostsMock.mockResolvedValue(MOST_LIKED);
   getPublicCategoriesMock.mockResolvedValue(CATEGORIES);
   getPublicTagsMock.mockResolvedValue(TAGS);
 });
@@ -200,6 +222,20 @@ describe("getCachedPublicCategories", () => {
     expect(getPublicCategoriesMock).toHaveBeenCalledTimes(1);
     expect(cacheTagMock).toHaveBeenCalledWith(PUBLIC_POSTS_CACHE_TAG);
     expect(cacheLifeMock).toHaveBeenCalledWith("hours");
+  });
+});
+
+describe("getCachedMostLikedPosts", () => {
+  it("caches the list for five minutes without a cache tag", async () => {
+    await expect(getCachedMostLikedPosts(5)).resolves.toBe(MOST_LIKED);
+
+    expect(getMostLikedPostsMock).toHaveBeenCalledWith(5);
+    expect(cacheLifeMock).toHaveBeenCalledWith({
+      stale: 300,
+      revalidate: 300,
+      expire: 3600,
+    });
+    expect(cacheTagMock).not.toHaveBeenCalled();
   });
 });
 

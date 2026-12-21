@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PostStatus } from "@/src/generated/prisma/enums";
 import { PUBLIC_POSTS_PAGE_SIZE } from "@/src/lib/constants/public-post.constants";
 import {
+  getMostLikedPosts,
   getPublishedPostBySlug,
   listPublishedPosts,
   searchPublishedPosts,
@@ -337,6 +338,74 @@ describe("searchPublishedPosts", () => {
     expect(sql).toContain('FROM "Post"');
     expect(sql).toContain('"publishedAt" IS NOT NULL');
     expect(sql).toContain("search_normalize");
+  });
+});
+
+describe("getMostLikedPosts", () => {
+  const LIKED_ROW = {
+    id: 9,
+    title: "مقاله‌ی محبوب",
+    slug: "liked-post",
+    coverImage: "https://res.cloudinary.com/demo/image/upload/v1/blog/u/a.jpg",
+    author: { firstName: "سارا", lastName: "احمدی" },
+    category: { name: "React" },
+    _count: { likes: 12 },
+  };
+
+  it("keeps only published, liked posts and orders by likes then date", async () => {
+    postFindManyMock.mockResolvedValue([LIKED_ROW]);
+
+    const result = await getMostLikedPosts(5);
+
+    expect(postFindManyMock).toHaveBeenCalledWith({
+      where: { ...VISIBILITY, likes: { some: {} } },
+      orderBy: [
+        { likes: { _count: "desc" } },
+        { publishedAt: "desc" },
+        { id: "desc" },
+      ],
+      take: 5,
+      select: expect.objectContaining({
+        id: true,
+        title: true,
+        slug: true,
+        coverImage: true,
+        author: { select: { firstName: true, lastName: true } },
+        category: { select: { name: true } },
+        _count: { select: { likes: true } },
+      }),
+    });
+    expect(result).toEqual([
+      {
+        id: 9,
+        title: "مقاله‌ی محبوب",
+        slug: "liked-post",
+        coverImage: LIKED_ROW.coverImage,
+        authorName: "سارا احمدی",
+        categoryName: "React",
+        likeCount: 12,
+      },
+    ]);
+  });
+
+  it("selects only the fields of the list, never the body, excerpt or private fields", async () => {
+    postFindManyMock.mockResolvedValue([LIKED_ROW]);
+
+    await getMostLikedPosts(5);
+
+    const select = postFindManyMock.mock.calls[0]?.[0]?.select;
+
+    expect(select).not.toHaveProperty("content");
+    expect(select).not.toHaveProperty("excerpt");
+    expect(JSON.stringify(select)).not.toContain("email");
+  });
+
+  it("maps a missing category to null", async () => {
+    postFindManyMock.mockResolvedValue([{ ...LIKED_ROW, category: null }]);
+
+    const result = await getMostLikedPosts(5);
+
+    expect(result[0]?.categoryName).toBeNull();
   });
 });
 

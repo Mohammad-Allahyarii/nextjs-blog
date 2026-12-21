@@ -11,6 +11,17 @@ export type PublicPostListItem = {
   readingTimeMinutes: number;
 };
 
+// The most-liked list on the home page: only the fields its rows render.
+export type PublicMostLikedPost = {
+  id: number;
+  title: string;
+  slug: string;
+  coverImage: string | null;
+  authorName: string | null;
+  categoryName: string | null;
+  likeCount: number;
+};
+
 export type PublicPostDetail = PublicPostListItem & {
   content: string;
   updatedAt: Date;

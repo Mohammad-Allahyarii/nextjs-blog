@@ -6,6 +6,7 @@ import { PUBLIC_POSTS_PAGE_SIZE } from "@/src/lib/constants/public-post.constant
 import { SITE_SETTINGS_ID } from "@/src/lib/constants/settings.constants";
 import { db } from "@/src/lib/db";
 import type {
+  PublicMostLikedPost,
   PublicPostDetail,
   PublicPostListItem,
   PublicPostListResult,
@@ -325,6 +326,55 @@ export async function getFeaturedPublishedPost(): Promise<PublicPostListItem | n
   }
 
   return toListItem(row);
+}
+
+// The most-liked list only needs the row fields and the like total, never the
+// excerpt or the body.
+const mostLikedPostSelect = {
+  id: true,
+  title: true,
+  slug: true,
+  coverImage: true,
+  author: { select: { firstName: true, lastName: true } },
+  category: { select: { name: true } },
+  _count: { select: { likes: true } },
+} satisfies Prisma.PostSelect;
+
+type MostLikedPostRow = Prisma.PostGetPayload<{
+  select: typeof mostLikedPostSelect;
+}>;
+
+function toMostLikedPost(row: MostLikedPostRow): PublicMostLikedPost {
+  return {
+    id: row.id,
+    title: row.title,
+    slug: row.slug,
+    coverImage: row.coverImage,
+    authorName: buildAuthorName(row.author),
+    categoryName: row.category?.name ?? null,
+    likeCount: row._count.likes,
+  };
+}
+
+/**
+ * Published posts with at least one like, most liked first, then newest.
+ * The like total is the count of the PostLike rows of the post.
+ */
+export async function getMostLikedPosts(
+  limit: number,
+): Promise<PublicMostLikedPost[]> {
+  const rows = await db.post.findMany({
+    where: { ...publishedPostWhere, likes: { some: {} } },
+    orderBy: [
+      { likes: { _count: "desc" } },
+      { publishedAt: "desc" },
+      { id: "desc" },
+    ],
+    take: limit,
+    select: mostLikedPostSelect,
+  });
+
+  return rows.map(toMostLikedPost);
 }
 
 export async function getPublishedPostBySlug(

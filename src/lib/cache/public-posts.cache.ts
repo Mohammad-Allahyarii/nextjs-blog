@@ -9,6 +9,7 @@ import {
 import { getPublicCategories } from "@/src/lib/db/public-categories";
 import {
   getFeaturedPublishedPost,
+  getMostLikedPosts,
   getPublishedPostBySlug,
   listPublishedPostSlugs,
   listPublishedPosts,
@@ -18,6 +19,7 @@ import { getPublicTags } from "@/src/lib/db/public-tags";
 import type { PublicCategory } from "@/src/lib/types/public-category.types";
 import type { PublicTag } from "@/src/lib/types/public-tag.types";
 import type {
+  PublicMostLikedPost,
   PublicPostDetail,
   PublicPostListItem,
   PublicPostListResult,
@@ -65,6 +67,17 @@ export async function getCachedPublicTags(): Promise<PublicTag[]> {
   cacheLife("hours");
 
   return getPublicTags();
+}
+
+// Likes change often, so this list has no cache tag: it refreshes on time only
+// (five minutes), instead of expiring on every like.
+export async function getCachedMostLikedPosts(
+  limit: number,
+): Promise<PublicMostLikedPost[]> {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 300, expire: 3600 });
+
+  return getMostLikedPosts(limit);
 }
 
 export async function getCachedPublishedPost(
