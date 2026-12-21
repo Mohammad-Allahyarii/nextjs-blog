@@ -10,10 +10,12 @@ import {
 
 import CloseIcon from "@/src/components/icons/close-icon";
 import NavList from "@/src/components/dashboard/layout/nav-list";
+import Badge from "@/src/components/ui/badge";
+import { BLOG_NAME } from "@/src/lib/constants/initial.constants";
 import type { NavGroup } from "@/src/lib/constants/dashboard.constants";
 import type { NavBadgeCounts } from "@/src/lib/types/dashboardUi.types";
 
-type MoreSheetProps = {
+type NavDrawerProps = {
   open: boolean;
   onClose: () => void;
   groups: NavGroup[];
@@ -21,16 +23,18 @@ type MoreSheetProps = {
   userCard: ReactNode;
 };
 
+export const DRAWER_ID = "dashboard-drawer";
+
 const PROFILE_HREF = "/dashboard/settings/profile";
 
-const SHEET_CLASS =
-  "fixed bottom-[calc(10px+env(safe-area-inset-bottom))] start-[10px] end-[10px] top-auto m-0 w-auto max-h-[85dvh] max-w-none overflow-hidden rounded-[28px] border border-border bg-surface p-0 text-foreground shadow-card-hover open:flex flex-col backdrop:bg-foreground/20 backdrop:backdrop-blur-sm lg:hidden";
+const DRAWER_CLASS =
+  "fixed inset-y-0 start-0 end-auto m-0 h-dvh w-70 max-w-[85vw] overflow-hidden border-0 border-e border-border bg-surface-notebook p-0 text-foreground shadow-card-hover open:flex open:flex-col backdrop:bg-foreground/40 lg:hidden";
 
 const CLOSE_BUTTON_CLASS =
-  "focus-ring motion-fast sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:end-3 focus-visible:top-3 focus-visible:z-10 focus-visible:grid focus-visible:size-9 focus-visible:place-items-center focus-visible:rounded-control focus-visible:bg-surface-muted focus-visible:text-foreground";
+  "focus-ring motion-fast grid size-11 shrink-0 place-items-center rounded-control text-muted-foreground hover:bg-surface-muted hover:text-foreground";
 
-// The user card already links to the profile page, so the sheet hides that item.
-function getSheetGroups(groups: NavGroup[]): NavGroup[] {
+// The user card already links to the profile page, so the drawer hides that item.
+function getDrawerGroups(groups: NavGroup[]): NavGroup[] {
   return groups
     .map((group) => ({
       ...group,
@@ -40,19 +44,20 @@ function getSheetGroups(groups: NavGroup[]): NavGroup[] {
 }
 
 /**
- * The "more" bottom sheet of the dashboard bar. It sits on a native dialog,
- * which gives the focus trap and Escape handling of a modal window.
+ * The side drawer of the dashboard mobile shell. It sits on a native dialog,
+ * which gives the focus trap and Escape handling of a modal window, and uses
+ * the shared dialog[data-drawer] motion styles.
  */
-export default function MoreSheet({
+export default function NavDrawer({
   open,
   onClose,
   groups,
   badgeCounts,
   userCard,
-}: MoreSheetProps) {
+}: NavDrawerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
-  const visibleGroups = getSheetGroups(groups);
+  const visibleGroups = getDrawerGroups(groups);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -106,39 +111,49 @@ export default function MoreSheet({
   return (
     <dialog
       ref={dialogRef}
-      data-bottom-sheet=""
+      id={DRAWER_ID}
+      data-drawer=""
       onClose={handleClose}
       onCancel={handleCancel}
       onClick={handleBackdropClick}
       aria-label="بیشتر"
-      className={SHEET_CLASS}
+      className={DRAWER_CLASS}
     >
-      <div onClick={handleContentClick} className="flex min-h-0 flex-1 flex-col">
-        <div className="flex shrink-0 justify-center pt-2">
-          <span
-            aria-hidden="true"
-            className="h-1 w-10 rounded-chip bg-border"
-          />
+      <div
+        onClick={handleContentClick}
+        className="flex min-h-0 flex-1 flex-col"
+      >
+        <div className="flex shrink-0 items-center justify-between gap-2 px-4 pt-4">
+          <div className="flex min-w-0 items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="size-2.5 shrink-0 rounded-chip bg-primary"
+            />
+            <span className="truncate text-title-lg text-foreground">
+              {BLOG_NAME}
+            </span>
+            <Badge variant="info" className="shrink-0">
+              تحریریه
+            </Badge>
+          </div>
+          <button
+            type="button"
+            aria-label="بستن منو"
+            onClick={() => dialogRef.current?.close()}
+            className={CLOSE_BUTTON_CLASS}
+          >
+            <CloseIcon className="size-5" />
+          </button>
         </div>
 
-        <button
-          type="button"
-          aria-label="بستن منو"
-          onClick={() => dialogRef.current?.close()}
-          className={CLOSE_BUTTON_CLASS}
-        >
-          <CloseIcon className="size-5" />
-        </button>
-
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="px-3 pt-1">{userCard}</div>
+          <div className="px-3 pt-2">{userCard}</div>
           <div aria-hidden="true" className="mx-4 h-px bg-border" />
           <div className="px-4 pb-4 pt-3">
             <NavList
               groups={visibleGroups}
               label="منوی بیشتر"
               badgeCounts={badgeCounts}
-              variant="sheet"
             />
           </div>
         </div>

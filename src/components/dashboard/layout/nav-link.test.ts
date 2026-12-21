@@ -4,14 +4,18 @@ import { describe, expect, it, vi } from "vitest";
 
 import NavLink from "@/src/components/dashboard/layout/nav-link";
 
+const state = vi.hoisted(() => ({ pathname: "/dashboard/admin/posts" }));
+
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/dashboard/admin/posts",
+  usePathname: () => state.pathname,
 }));
 
 const HREF = "/dashboard/admin/posts";
 const LABEL = "همه‌ی پست‌ها";
 
 function render(count?: number): string {
+  state.pathname = HREF;
+
   return renderToStaticMarkup(
     createElement(NavLink, {
       href: HREF,
@@ -45,6 +49,7 @@ describe("NavLink badge", () => {
     expect(html).toContain("sr-only");
     expect(html).toContain("۷ مقاله در انتظار بررسی");
     expect(html).toContain(LABEL);
+    expect(html).toContain("ms-auto");
   });
 
   it("collapses a count above the limit in both labels", () => {
@@ -56,27 +61,32 @@ describe("NavLink badge", () => {
   });
 });
 
-describe("NavLink sheet variant", () => {
-  it("renders a tile with the active state and the badge on the corner", () => {
+describe("NavLink row state", () => {
+  it("marks the current page with the soft primary pill", () => {
+    const html = render();
+
+    expect(html).toContain('aria-current="page"');
+    expect(html).toContain("bg-primary-soft");
+    expect(html).toContain("text-primary-soft-foreground");
+    expect(html).toContain("h-11");
+    expect(html).toContain("rounded-control");
+    expect(html).toContain("text-label-md");
+    expect(html).toContain("focus-ring");
+  });
+
+  it("keeps the idle row muted and tinted on hover", () => {
+    state.pathname = "/dashboard/posts";
     const html = renderToStaticMarkup(
       createElement(NavLink, {
         href: HREF,
         icon: "library_books",
         label: LABEL,
-        variant: "sheet",
-        count: 7,
       }),
     );
 
-    expect(html).toContain("min-h-[76px]");
-    expect(html).toContain("rounded-card");
-    expect(html).toContain("active:scale-[0.97]");
-    expect(html).toContain("focus-ring");
-    expect(html).toContain("line-clamp-2");
-    expect(html).toContain('aria-current="page"');
-    expect(html).toContain("bg-primary-soft");
-    expect(html).toContain("text-primary-soft-foreground");
-    expect(html).toContain("absolute end-1 top-1");
-    expect(html).toContain("۷ مقاله در انتظار بررسی");
+    expect(html).not.toContain('aria-current');
+    expect(html).toContain("text-muted-foreground");
+    expect(html).toContain("hover:bg-surface-muted");
+    expect(html).not.toContain("bg-primary-soft");
   });
 });

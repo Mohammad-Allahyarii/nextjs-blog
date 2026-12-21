@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import MobileShell from "@/src/components/dashboard/layout/mobile-shell";
 import Topbar from "@/src/components/dashboard/layout/topbar";
 import UserCard from "@/src/components/dashboard/layout/user-card";
-import MoreSheet from "@/src/components/dashboard/layout/more-sheet";
+import NavDrawer from "@/src/components/dashboard/layout/nav-drawer";
 
 const PROFILE_HREF = "/dashboard/settings/profile";
 const PROFILE_LABEL = "تنظیمات پروفایل";
@@ -103,9 +103,9 @@ describe("Dashboard profile links", () => {
     expect(logout).not.toBe("");
   });
 
-  it("keeps the same profile link inside the mobile more sheet", () => {
+  it("keeps the same profile link inside the mobile more drawer", () => {
     const html = renderToStaticMarkup(
-      createElement(MoreSheet, {
+      createElement(NavDrawer, {
         open: false,
         onClose: () => {},
         groups: [],

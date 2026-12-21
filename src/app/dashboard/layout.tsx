@@ -6,7 +6,7 @@ import {
   navGroups,
   type NavGroup,
 } from "@/src/lib/constants/dashboard.constants";
-import { getCurrentUser, hasPermission, requireUser } from "@/src/lib/dal";
+import { getCurrentUser, getRole, hasPermission, requireUser } from "@/src/lib/dal";
 import type { PermissionInput } from "@/src/lib/permissions";
 import type { NavBadgeCounts } from "@/src/lib/types/dashboardUi.types";
 import NavList from "@/src/components/dashboard/layout/nav-list";
@@ -52,7 +52,7 @@ function permissionKey(permission: PermissionInput): string {
     .join("|");
 }
 
-// Cached so the sidebar, the more sheet and the bottom nav share one permission pass.
+// Cached so the sidebar, the more drawer and the bottom nav share one permission pass.
 const getVisibleNavGroups = cache(async (): Promise<NavGroup[]> => {
   const requirements = new Map<string, PermissionInput>();
 
@@ -102,7 +102,7 @@ const getNavBadgeCounts = cache(async (): Promise<NavBadgeCounts> => {
   return counts;
 });
 
-// Links the bottom bar shows itself; the "more" sheet holds what is left.
+// Links the bottom bar shows itself; the "more" drawer holds what is left.
 const BOTTOM_BAR_HREFS = [
   DASHBOARD_HOME_PATH,
   POSTS_PATH,
@@ -147,6 +147,7 @@ async function UserCardWithUser() {
 
 const Dashboard = async ({ children }: LayoutProps<"/dashboard">) => {
   const user = await requireUser();
+  const role = await getRole();
 
   // The bell reads the current time and the viewer's own rows, so it streams
   // inside its own boundary instead of holding up the rest of the shell.
@@ -167,6 +168,7 @@ const Dashboard = async ({ children }: LayoutProps<"/dashboard">) => {
       <SkipLink />
       <div className="min-h-dvh bg-background">
         <Sidebar
+          role={role ?? undefined}
           nav={
             <Suspense fallback={<SidebarNavSkeleton />}>
               <NavListWithPermissions />

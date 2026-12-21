@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 
 import EllipsisIcon from "@/src/components/icons/ellipsis-icon";
 import FileTextIcon from "@/src/components/icons/file-text-icon";
@@ -11,13 +11,19 @@ import SquarePenIcon from "@/src/components/icons/square-pen-icon";
 import BottomNavBar, {
   type BottomNavItem,
 } from "@/src/components/ui/bottom-nav";
-import MoreSheet from "@/src/components/dashboard/layout/more-sheet";
+import NavDrawer from "@/src/components/dashboard/layout/nav-drawer";
 import type { NavGroup } from "@/src/lib/constants/dashboard.constants";
 import { NEW_POST_PATH } from "@/src/lib/constants/post-routes.constants";
 import type {
   NavBadgeCounts,
   NavItem,
 } from "@/src/lib/types/dashboardUi.types";
+import {
+  getDashboardDrawerServerSnapshot,
+  getDashboardDrawerSnapshot,
+  setDashboardDrawerOpen,
+  subscribeDashboardDrawer,
+} from "@/src/lib/utils/dashboard-drawer.utils";
 import {
   DASHBOARD_HOME_PATH,
   getDashboardBottomNavState,
@@ -47,7 +53,7 @@ type BottomNavProps = {
   posts: NavItem | null;
   /** The permitted comments item, or null when it is filtered out. */
   comments: NavItem | null;
-  /** The permitted groups the "more" sheet shows. */
+  /** The permitted groups the "more" drawer shows. */
   moreGroups: NavGroup[];
   badgeCounts: NavBadgeCounts;
   userCard: ReactNode;
@@ -61,7 +67,11 @@ export default function BottomNav({
   userCard,
 }: BottomNavProps) {
   const pathname = usePathname();
-  const [moreOpen, setMoreOpen] = useState(false);
+  const moreOpen = useSyncExternalStore(
+    subscribeDashboardDrawer,
+    getDashboardDrawerSnapshot,
+    getDashboardDrawerServerSnapshot,
+  );
 
   const items: BottomNavItem[] = [
     withActiveState(
@@ -116,7 +126,7 @@ export default function BottomNav({
     key: "more",
     label: "بیشتر",
     icon: EllipsisIcon,
-    onClick: () => setMoreOpen(true),
+    onClick: () => setDashboardDrawerOpen(true),
     ariaHaspopup: "dialog",
     ariaExpanded: moreOpen,
     dot: hasPendingWork(badgeCounts),
@@ -131,9 +141,9 @@ export default function BottomNav({
         routeKey={pathname}
         className={NAV_CLASS}
       />
-      <MoreSheet
+      <NavDrawer
         open={moreOpen}
-        onClose={() => setMoreOpen(false)}
+        onClose={() => setDashboardDrawerOpen(false)}
         groups={moreGroups}
         badgeCounts={badgeCounts}
         userCard={userCard}

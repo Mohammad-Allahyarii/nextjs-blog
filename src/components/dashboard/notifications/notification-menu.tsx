@@ -81,14 +81,19 @@ export default function NotificationMenu({
         </span>
       }
     >
-      <div className="flex w-80 max-w-[80vw] flex-col gap-1">
-        <div className="flex items-center justify-between gap-2 border-b border-border px-2 pb-2">
-          <p className="text-body-sm font-bold text-foreground">اعلان‌ها</p>
+      <div className="flex w-96 max-w-[80vw] flex-col">
+        <div className="flex items-center justify-between gap-2 border-b border-border bg-surface-notebook px-4 py-3">
+          <div className="flex items-center gap-2">
+            <p className="text-title-md text-foreground">اعلان‌ها</p>
+            {unreadCount > 0 ? (
+              <Badge variant="info">{`${badgeText} جدید`}</Badge>
+            ) : null}
+          </div>
           {unreadCount > 0 ? (
             <button
               type="button"
               onClick={markAllRead}
-              className="focus-ring motion-fast rounded-control px-2 py-1 text-label text-primary hover:bg-surface-muted"
+              className="focus-ring motion-fast rounded-control px-2 py-1 text-label-sm text-primary hover:text-primary-hover"
             >
               همه را خوانده‌شده کن
             </button>
@@ -96,34 +101,54 @@ export default function NotificationMenu({
         </div>
 
         {items.length === 0 ? (
-          <p className="px-3 py-6 text-center text-body-sm text-muted-foreground">
+          <p className="bg-surface px-4 py-8 text-center text-body-sm text-muted-foreground">
             اعلانی وجود ندارد.
           </p>
         ) : (
-          <ul className="max-h-96 overflow-y-auto">
+          <ul className="max-h-96 divide-y divide-rule-line overflow-y-auto">
             {items.map((item) => {
               const content = (
                 <>
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "mt-1.5 size-1.5 shrink-0 rounded-chip",
-                      item.isRead ? "bg-transparent" : "bg-primary",
+                      "grid size-9 shrink-0 place-items-center rounded-control",
+                      item.isRead
+                        ? "bg-surface-muted text-muted-foreground"
+                        : "bg-primary-soft text-primary-soft-foreground",
                     )}
-                  />
+                  >
+                    <Icon name="notifications" className="size-5" />
+                  </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="text-body-sm text-foreground">
+                    <span
+                      className={cn(
+                        "text-body-sm",
+                        item.isRead
+                          ? "text-muted-foreground"
+                          : "text-foreground",
+                      )}
+                    >
                       {item.message}
                     </span>
                     {item.reason !== null ? (
-                      <span className="line-clamp-2 text-label text-muted-foreground">
+                      <span className="line-clamp-2 text-label-sm text-muted-foreground">
                         دلیل: {item.reason}
                       </span>
                     ) : null}
-                    <span className="text-label text-muted-foreground">
+                    <span className="text-label-sm text-subtle-foreground">
                       {item.timeLabel}
                     </span>
                   </span>
+                  {item.isRead ? null : (
+                    <span className="mt-2 shrink-0">
+                      <span
+                        aria-hidden="true"
+                        className="block size-2 rounded-chip bg-primary"
+                      />
+                      <span className="sr-only">خوانده‌نشده</span>
+                    </span>
+                  )}
                 </>
               );
 
@@ -132,14 +157,28 @@ export default function NotificationMenu({
                   {/* Navigation is never cancelled: the row is marked read
                       while the browser follows the link. */}
                   {item.href === null ? (
-                    <div className="flex gap-2 px-2 py-2">{content}</div>
+                    <div
+                      className={cn(
+                        "flex items-start gap-3 px-4 py-4",
+                        item.isRead
+                          ? "bg-surface"
+                          : "bg-surface-notebook",
+                      )}
+                    >
+                      {content}
+                    </div>
                   ) : (
                     <Link
                       href={item.href}
                       onClick={() => {
                         if (!item.isRead) markRead(item.id);
                       }}
-                      className="focus-ring motion-fast flex gap-2 rounded-control px-2 py-2 hover:bg-surface-muted"
+                      className={cn(
+                        "focus-ring motion-fast flex items-start gap-3 px-4 py-4 hover:bg-surface-muted",
+                        item.isRead
+                          ? "bg-surface"
+                          : "bg-surface-notebook",
+                      )}
                     >
                       {content}
                     </Link>
@@ -150,7 +189,7 @@ export default function NotificationMenu({
           </ul>
         )}
 
-        <p className="border-t border-border px-2 pt-2 text-label text-muted-foreground">
+        <p className="border-t border-border bg-surface-notebook px-4 py-3 text-label-sm text-subtle-foreground">
           اعلان‌های خوانده‌شده پس از ۲۴ ساعت حذف می‌شوند.
         </p>
       </div>
