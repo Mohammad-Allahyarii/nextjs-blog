@@ -6,7 +6,7 @@ type ArticleTagsProps = {
   tags: readonly { name: string; slug: string }[];
 };
 
-// No tag means no block: the article keeps its layout without an empty heading.
+// No tag means no block: the article keeps its layout without an empty row.
 export default function ArticleTags({ tags }: ArticleTagsProps) {
   if (tags.length === 0) {
     return null;
@@ -14,20 +14,22 @@ export default function ArticleTags({ tags }: ArticleTagsProps) {
 
   return (
     <section
-      aria-labelledby="article-tags-heading"
-      className="flex flex-col gap-3 max-w-reading mx-auto w-full"
+      aria-label="برچسب‌ها"
+      className="mx-auto flex w-full max-w-reading flex-wrap items-center gap-2 border-t border-border pt-6"
     >
-      <h2
-        id="article-tags-heading"
-        className="text-label-md text-foreground"
-      >
-        برچسب‌ها
-      </h2>
+      <span className="me-1 text-label-md text-subtle-foreground">
+        برچسب‌ها:
+      </span>
 
-      <ul className="flex flex-wrap gap-2">
+      <ul className="flex flex-wrap items-center gap-2">
         {tags.map((tag) => (
           <li key={tag.slug}>
-            <Chip href={getBlogTagPath(tag.slug)}>{tag.name}</Chip>
+            <Chip
+              href={getBlogTagPath(tag.slug)}
+              className="min-h-11 md:min-h-9"
+            >
+              {tag.name}
+            </Chip>
           </li>
         ))}
       </ul>

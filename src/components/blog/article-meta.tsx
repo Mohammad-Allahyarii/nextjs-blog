@@ -18,32 +18,23 @@ export default function ArticleMeta({
   // The date comes first and the reading time follows it, with the same
   // separator the post cards use on the public pages.
   const details = (
-    <>
+    <div className="flex flex-wrap items-center gap-2 text-body-sm text-subtle-foreground tabular-nums">
       <time dateTime={publishedIso}>{formatDate(publishedIso)}</time>
       <span aria-hidden="true">·</span>
       <span>{formatReadingTime(readingTimeMinutes)}</span>
-    </>
+    </div>
   );
 
   if (authorName === null) {
-    // flex-wrap keeps both items on their own lines on a narrow screen.
-    return (
-      <div className="flex flex-wrap items-center gap-1.5 text-body-sm text-muted-foreground">
-        {details}
-      </div>
-    );
+    return details;
   }
 
   return (
-    <div className="flex items-center gap-3">
-      <Avatar name={authorName} size="md" />
-      <div className="flex flex-col">
-        <span className="text-body-md font-semibold text-foreground">
-          {authorName}
-        </span>
-        <div className="flex flex-wrap items-center gap-1.5 text-label text-muted-foreground">
-          {details}
-        </div>
+    <div className="flex items-center gap-3 md:gap-4">
+      <Avatar name={authorName} size="md" className="size-11 md:size-12" />
+      <div className="flex flex-col gap-0.5">
+        <span className="text-title-md text-foreground">{authorName}</span>
+        {details}
       </div>
     </div>
   );

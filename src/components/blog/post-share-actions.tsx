@@ -11,10 +11,9 @@ const COPY_FAILED_MESSAGE = "کپی انجام نشد";
 // One fixed id, so a new click replaces the previous toast instead of stacking.
 const FEEDBACK_TOAST_ID = "post-link-copy";
 
-// The same quiet chip look as the other actions. A client module cannot be
-// imported by the Server Component above it, so the string is kept in sync here.
+// The same outlined look as the like button next to it.
 const ACTION_BUTTON =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-control bg-background px-2.5 text-body-sm text-foreground motion-fast hover:bg-surface-muted focus-ring sm:h-9 sm:px-3.5";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-control border border-border bg-surface px-4 text-label-md text-muted-foreground motion-fast hover:border-primary hover:text-primary focus-ring sm:h-10";
 
 /** The old selection method, for a browser without the async clipboard API. */
 function legacyCopy(text: string): boolean {
@@ -99,7 +98,7 @@ export default function PostShareActions({ title }: PostShareActionsProps) {
       <button
         type="button"
         onClick={handleCopy}
-        className={`${ACTION_BUTTON} hidden text-muted-foreground hover:text-foreground sm:inline-flex`}
+        className={`${ACTION_BUTTON} hidden sm:inline-flex`}
       >
         <Icon name="link" className="size-5" />
         {COPY_LABEL}
@@ -107,12 +106,11 @@ export default function PostShareActions({ title }: PostShareActionsProps) {
 
       <button
         type="button"
-        aria-label={SHARE_LABEL}
-        title={SHARE_LABEL}
         onClick={handleShare}
-        className={`${ACTION_BUTTON} size-11 px-2! text-muted-foreground hover:text-foreground sm:size-9`}
+        className={ACTION_BUTTON}
       >
-        <Icon name="share" className="size-7" />
+        <Icon name="share" className="size-5" />
+        {SHARE_LABEL}
       </button>
     </div>
   );

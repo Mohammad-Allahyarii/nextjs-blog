@@ -3,17 +3,21 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { BlogPostSkeleton } from "@/src/components/blog/blog-skeletons";
-import ArticleActionBar from "@/src/components/blog/article-action-bar";
+import ArticleActions from "@/src/components/blog/article-actions";
 import ArticleBody from "@/src/components/blog/article-body";
 import ArticleCover from "@/src/components/blog/article-cover";
 import ArticleHeader from "@/src/components/blog/article-header";
 import ArticleTags from "@/src/components/blog/article-tags";
+import ArticleToc from "@/src/components/blog/article-toc";
 import CommentSection, {
   CommentSectionSkeleton,
 } from "@/src/components/blog/comments/comment-section";
+import ReadingProgress from "@/src/components/blog/reading-progress";
+import RelatedPosts from "@/src/components/blog/related-posts";
 import { getBlogPostPath } from "@/src/lib/constants/blog-routes.constants";
 import { SITE_NAME } from "@/src/lib/constants/site.constants";
 import { getCachedPublishedPost } from "@/src/lib/cache/public-posts.cache";
+import { extractArticleHeadings } from "@/src/lib/utils/article-toc.utils";
 import {
   buildCoverImageUrl,
   getCloudinaryCloudName,
@@ -31,7 +35,7 @@ type BlogPostPageProps = {
 
 export default function BlogPostPage({ params }: BlogPostPageProps) {
   return (
-    <div className="mx-auto w-full max-w-canvas px-gutter py-section-article">
+    <div className="mx-auto w-full max-w-canvas px-gutter py-section">
       <Suspense fallback={<BlogPostSkeleton />}>
         <BlogPostContent params={params} />
       </Suspense>
@@ -64,9 +68,10 @@ async function BlogPostContent({ params }: BlogPostPageProps) {
     updatedAt: post.updatedAt,
     imageUrl: heroImage,
   });
+  const headings = extractArticleHeadings(post.content);
 
   return (
-    <div className="flex flex-col gap-section-article">
+    <div className="flex flex-col gap-section">
       {/* The one raw block allowed: JSON-LD is data for a crawler, and
           serializeJsonLd escapes every "<" so the text cannot close it. */}
       <script
@@ -74,36 +79,51 @@ async function BlogPostContent({ params }: BlogPostPageProps) {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
 
-      <ArticleHeader
-        title={post.title}
-        categoryName={post.categoryName}
-        categorySlug={post.categorySlug}
-        authorName={post.authorName}
-        publishedAt={post.publishedAt}
-        readingTimeMinutes={post.readingTimeMinutes}
-      />
+      <ReadingProgress />
 
-      <ArticleCover
-        coverImage={post.coverImage}
-        cloudName={cloudName}
-        alt={post.title}
-      />
+      <article className="flex flex-col gap-section">
+        <ArticleHeader
+          title={post.title}
+          excerpt={post.excerpt}
+          categoryName={post.categoryName}
+          categorySlug={post.categorySlug}
+          authorName={post.authorName}
+          publishedAt={post.publishedAt}
+          readingTimeMinutes={post.readingTimeMinutes}
+          actions={<ArticleActions postId={post.id} title={post.title} />}
+        />
 
-      <ArticleBody source={post.content} cloudName={cloudName} />
+        <ArticleCover
+          coverImage={post.coverImage}
+          cloudName={cloudName}
+          alt={post.title}
+        />
+
+        {/* In RTL the grid starts at the right: the spacer balances the sticky
+            table of contents on the inline-end side, so the reading column sits
+            in the middle. On mobile the table of contents comes first. */}
+        <div className="grid grid-cols-1 gap-grid lg:grid-cols-12 lg:items-start">
+          <ArticleToc headings={headings} />
+          <div className="lg:col-span-7 lg:col-start-3 lg:row-start-1">
+            <ArticleBody source={post.content} cloudName={cloudName} />
+          </div>
+          <div
+            aria-hidden="true"
+            className="hidden lg:col-span-2 lg:col-start-1 lg:row-start-1 lg:block"
+          />
+        </div>
+      </article>
 
       <ArticleTags tags={post.tags} />
 
-      <ArticleActionBar postId={post.id} title={post.title} />
-
-      {/* TODO(logic): author card needs an author role and bio */}
+      {/* TODO(logic): pass the related posts query result and cloudName here. */}
+      <RelatedPosts />
 
       {/* Its own boundary: the comments read the viewer and the clock, while
           the article above stays in the public cache. */}
       <Suspense fallback={<CommentSectionSkeleton />}>
         <CommentSection postId={post.id} />
       </Suspense>
-
-      {/* TODO(logic): related posts need a related-post query */}
     </div>
   );
 }

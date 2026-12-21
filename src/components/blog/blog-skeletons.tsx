@@ -22,28 +22,37 @@ export function BlogListSkeleton() {
   );
 }
 
-// Mirrors the article column: header and meta, cover, body, tags and the
-// action bar, all at the same reading width as the real blocks.
+// Mirrors the article page: header with lead and meta row, wide cover, body,
+// tags and the related section, all at the same widths as the real blocks.
 export function BlogPostSkeleton() {
   return (
-    <div
-      aria-busy="true"
-      className="flex flex-col gap-section-article"
-    >
-      <header className="mx-auto flex w-full max-w-reading flex-col items-start">
-        <Skeleton className="mb-4 h-7 w-24 rounded-chip" />
-        <Skeleton className="h-8 w-full md:h-12" />
-        <Skeleton className="mb-6 h-8 w-2/3 md:h-12" />
-        <div className="flex items-center gap-3">
-          <Skeleton className="size-10 shrink-0 rounded-chip" />
-          <div className="flex flex-col">
-            <Skeleton className="h-7 w-28" />
-            <Skeleton className="h-5 w-32" />
+    <div aria-busy="true" className="flex flex-col gap-section">
+      <header className="mx-auto flex w-full max-w-reading flex-col gap-4 md:gap-6">
+        <Skeleton className="h-9 w-24 rounded-chip" />
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-8 w-full md:h-12" />
+          <Skeleton className="h-8 w-2/3 md:h-12" />
+        </div>
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-5 w-full" />
+          <Skeleton className="h-5 w-3/4" />
+        </div>
+        <div className="flex flex-col gap-4 border-t border-border pt-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-3">
+            <Skeleton className="size-11 shrink-0 rounded-chip md:size-12" />
+            <div className="flex flex-col gap-1">
+              <Skeleton className="h-5 w-28" />
+              <Skeleton className="h-4 w-32" />
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-11 w-16 sm:h-10" />
+            <Skeleton className="h-11 w-28 sm:h-10" />
           </div>
         </div>
       </header>
 
-      <Skeleton className="mx-auto aspect-video w-4/5 rounded-card" />
+      <Skeleton className="mx-auto aspect-video w-full max-w-5xl rounded-card" />
 
       <div className="mx-auto flex w-full max-w-reading flex-col gap-3">
         {PARAGRAPH_LINES.map((width, index) => (
@@ -51,25 +60,14 @@ export function BlogPostSkeleton() {
         ))}
       </div>
 
-      <section className="mx-auto flex w-full max-w-reading flex-col gap-3">
+      <section className="mx-auto flex w-full max-w-reading flex-col gap-3 border-t border-border pt-6">
         <Skeleton className="h-6 w-16" />
         <div className="flex flex-wrap gap-2">
           {TAG_PLACEHOLDERS.map((key) => (
-            <Skeleton key={key} className="h-9 w-20 rounded-chip" />
+            <Skeleton key={key} className="h-11 w-20 rounded-chip md:h-9" />
           ))}
         </div>
       </section>
-
-      <div className="mx-auto flex w-full max-w-reading items-center justify-between gap-2 rounded-card bg-surface px-3 py-2 shadow-card sm:gap-3 sm:px-6 sm:py-4">
-        <div className="flex items-center gap-2 sm:gap-3">
-          <Skeleton className="h-11 w-24 sm:h-9 sm:w-28" />
-          <Skeleton className="size-11 rounded-control sm:size-9" />
-        </div>
-        <div className="flex items-center gap-2">
-          <Skeleton className="hidden h-9 w-24 sm:block" />
-          <Skeleton className="size-11 rounded-control sm:size-9" />
-        </div>
-      </div>
     </div>
   );
 }

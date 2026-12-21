@@ -1,51 +1,67 @@
-import Link from "next/link";
+import type { ReactNode } from "react";
 
-import Badge from "@/src/components/ui/badge";
+import Chip from "@/src/components/ui/chip";
 import { getBlogCategoryPath } from "@/src/lib/constants/blog-routes.constants";
 import ArticleMeta from "./article-meta";
 
 type ArticleHeaderProps = {
   title: string;
+  /** Lead paragraph under the title; omitted when the post has no excerpt. */
+  excerpt?: string | null;
   categoryName: string | null;
   categorySlug: string | null;
   authorName: string | null;
   publishedAt: Date;
   readingTimeMinutes: number;
+  /** Like and share buttons, rendered at the end of the meta row. */
+  actions?: ReactNode;
 };
 
 export default function ArticleHeader({
   title,
+  excerpt = null,
   categoryName,
   categorySlug,
   authorName,
   publishedAt,
   readingTimeMinutes,
+  actions,
 }: ArticleHeaderProps) {
+  const lead = excerpt?.trim() ?? "";
   const categoryLink =
     categoryName !== null && categorySlug !== null ? (
-      <Link
+      <Chip
         href={getBlogCategoryPath(categorySlug)}
-        className="mb-4 inline-flex rounded-chip focus-ring"
+        className="min-h-11 px-4 md:min-h-9"
       >
-        <Badge variant="info" className="px-3 py-1">
-          {categoryName}
-        </Badge>
-      </Link>
+        {categoryName}
+      </Chip>
     ) : null;
 
   return (
-    <header className="mx-auto flex w-full max-w-reading flex-col items-start">
-      {categoryLink}
+    <header className="mx-auto flex w-full max-w-reading flex-col gap-4 md:gap-6">
+      {categoryLink !== null ? (
+        <div className="flex items-center">{categoryLink}</div>
+      ) : null}
 
-      <h1 className="mb-6 text-headline-md text-foreground md:text-headline-xl">
+      <h1 className="text-headline-lg text-foreground text-balance md:text-display-lg">
         {title}
       </h1>
 
-      <ArticleMeta
-        authorName={authorName}
-        publishedAt={publishedAt}
-        readingTimeMinutes={readingTimeMinutes}
-      />
+      {lead !== "" ? (
+        <p className="text-body-md text-muted-foreground text-pretty md:text-body-lg">
+          {lead}
+        </p>
+      ) : null}
+
+      <div className="flex flex-col gap-4 border-t border-border pt-4 md:flex-row md:flex-wrap md:items-center md:justify-between">
+        <ArticleMeta
+          authorName={authorName}
+          publishedAt={publishedAt}
+          readingTimeMinutes={readingTimeMinutes}
+        />
+        {actions !== undefined ? actions : null}
+      </div>
     </header>
   );
 }

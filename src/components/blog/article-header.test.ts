@@ -25,6 +25,7 @@ type HeaderProps = ComponentProps<typeof ArticleHeader>;
 
 const HEADER: HeaderProps = {
   title: "عنوان مقاله",
+  excerpt: "متن معرفی مقاله",
   categoryName: "React",
   categorySlug: "react",
   authorName: "سارا احمدی",
@@ -67,5 +68,20 @@ describe("ArticleHeader", () => {
     expect(html).toContain("عنوان مقاله");
     expect(html).toContain("سارا احمدی");
     expect(html).toContain("<time");
+  });
+
+  it("shows the excerpt as the lead paragraph and omits it when empty", () => {
+    expect(render()).toContain("متن معرفی مقاله");
+    expect(render({ excerpt: null })).not.toContain("متن معرفی مقاله");
+    expect(render({ excerpt: "   " })).not.toContain("text-body-md text-muted-foreground");
+  });
+
+  it("renders the actions slot in the meta row", () => {
+    const html = render({
+      actions: createElement("button", { type: "button" }, "پسندیدن"),
+    });
+
+    expect(html).toContain("پسندیدن");
+    expect(html.indexOf("سارا احمدی")).toBeLessThan(html.indexOf("پسندیدن"));
   });
 });

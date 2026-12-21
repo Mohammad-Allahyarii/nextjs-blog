@@ -10,7 +10,7 @@ type LikeButtonSlotProps = {
 };
 
 export function LikeButtonSkeleton() {
-  return <Skeleton className="h-11 w-24 sm:h-9 sm:w-28" />;
+  return <Skeleton className="h-11 w-16 sm:h-10 sm:w-20" />;
 }
 
 /**

@@ -11,8 +11,6 @@ import { toPersianDigits } from "@/src/lib/utils/digits.utils";
 import { buildAuthLoginPath } from "@/src/lib/utils/callback-path.utils";
 import { cn } from "@/src/lib/utils/ui.utils";
 
-const IDLE_LABEL = "پسندیدن";
-const LIKED_LABEL = "پسندیده شد";
 const GUEST_MESSAGE = "برای پسندیدن این مطلب وارد حساب کاربری‌ات شو.";
 const LOGIN_LABEL = "ورود";
 const GENERIC_ERROR_MESSAGE = "ثبت پسند انجام نشد. لطفاً دوباره تلاش کنید.";
@@ -30,9 +28,9 @@ type LikeState = {
 };
 
 /**
- * The only client part of the action bar, so the bar itself can stay a Server
- * Component. It shows the optimistic state while the action runs, then settles
- * on the state the server returned.
+ * The only client part of the article actions, so the header around it can stay
+ * a Server Component. It shows the optimistic state while the action runs, then
+ * settles on the state the server returned.
  */
 export default function LikeButton({
   postId,
@@ -105,31 +103,12 @@ export default function LikeButton({
       aria-busy={pending || undefined}
       onClick={handleClick}
       className={cn(
-        // "inline-flex h-11 items-center gap-2 rounded-control bg-background px-2.5 text-body-sm font-medium text-foreground",
-        // "motion-fast hover:bg-surface-muted focus-ring",
-        // "sm:h-auto",
-        // "px-3! py-1!"
-        "inline-flex h-11 items-center justify-center gap-2 rounded-control bg-background px-2.5 text-body-sm text-foreground motion-fast hover:bg-surface-muted focus-ring sm:h-9 sm:px-3.5"
+        "inline-flex h-11 items-center justify-center gap-2 rounded-control border border-border bg-surface px-4 text-label-md tabular-nums motion-fast hover:border-primary hover:text-primary focus-ring sm:h-10",
+        shown.liked ? "text-primary" : "text-muted-foreground",
       )}
     >
-      <HeartIcon
-        filled={shown.liked}
-        className={cn(
-          "size-5 motion-fast",
-          shown.liked ? "text-primary" : "text-muted-foreground",
-        )}
-      />
-      <span>{shown.liked ? LIKED_LABEL : IDLE_LABEL}</span>
-      <span
-        className={cn(
-          "rounded-chip text-label size-6 flex items-center justify-center",
-          shown.liked
-            ? "bg-primary-soft text-primary-soft-foreground"
-            : "bg-surface-muted text-muted-foreground",
-        )}
-      >
-        {toPersianDigits(String(shown.count))}
-      </span>
+      <HeartIcon filled={shown.liked} className="size-5" />
+      <span>{toPersianDigits(String(shown.count))}</span>
     </button>
   );
 }
