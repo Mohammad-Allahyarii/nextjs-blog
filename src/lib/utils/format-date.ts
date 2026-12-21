@@ -12,3 +12,18 @@ export function formatDate(isoDate: string): string {
 
   return dateFormatter.format(date);
 }
+
+// Day and month of the Solar Hijri calendar, always read in Tehran.
+const persianDayMonthFormatter = new Intl.DateTimeFormat("fa-IR", {
+  calendar: "persian",
+  day: "numeric",
+  month: "long",
+  timeZone: "Asia/Tehran",
+});
+
+/** Tehran day and Solar Hijri month in Persian digits, e.g. «۲۴ آذر». */
+export function formatPersianDayMonth(date: Date): string {
+  if (Number.isNaN(date.getTime())) return "—";
+
+  return persianDayMonthFormatter.format(date);
+}

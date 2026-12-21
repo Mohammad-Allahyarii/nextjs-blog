@@ -1,9 +1,13 @@
-import CategoryCard from "@/src/components/blog/category-card";
 import SectionTitle from "@/src/components/ui/section-title";
 import type { PublicCategory } from "@/src/lib/types/public-category.types";
+import HomeCategoryTile from "./home-category-tile";
+import {
+  HOME_CATEGORY_LIMIT,
+  getHomeCategoryLayout,
+} from "./home-category-layout";
+import { cn } from "@/src/lib/utils/ui.utils";
 
-/** Matches the six tiles of the home design; the index page shows all. */
-export const HOME_CATEGORY_LIMIT = 6;
+export { HOME_CATEGORY_LIMIT } from "./home-category-layout";
 
 export const HOME_CATEGORIES_HEADING_ID = "home-categories-heading";
 
@@ -11,15 +15,14 @@ const CATEGORIES_PATH = "/categories";
 
 type HomeCategoriesProps = {
   categories: PublicCategory[];
-  cloudName: string;
 };
 
-export default function HomeCategories({
-  categories,
-  cloudName,
-}: HomeCategoriesProps) {
+export default function HomeCategories({ categories }: HomeCategoriesProps) {
   // Without real categories the section stays out of the page.
   if (categories.length === 0) return null;
+
+  const shown = categories.slice(0, HOME_CATEGORY_LIMIT);
+  const layout = getHomeCategoryLayout(shown.length);
 
   return (
     <section
@@ -32,14 +35,12 @@ export default function HomeCategories({
         viewAllHref={CATEGORIES_PATH}
       />
 
-      <ul className="grid gap-grid sm:grid-cols-2 lg:grid-cols-3">
-        {categories.slice(0, HOME_CATEGORY_LIMIT).map((category) => (
-          <li key={category.id}>
-            {/* The section title is the h2, so every card title is an h3. */}
-            <CategoryCard
+      <ul className={layout.gridClass}>
+        {shown.map((category, index) => (
+          <li key={category.id} className={ cn( index === 0 ? "md:col-span-2" : "", index === shown.length - 1 ? "md:col-span-2" : "" ) }>
+            <HomeCategoryTile
               category={category}
-              cloudName={cloudName}
-              headingLevel="h3"
+              layout={layout.tiles[index] ?? { spanClass: "", tone: "surface", large: false }}
             />
           </li>
         ))}
