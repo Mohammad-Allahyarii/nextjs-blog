@@ -1,9 +1,11 @@
+import type { Element, Root } from "hast";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 
 import { POST_CONTENT_SANITIZE_SCHEMA } from "@/src/lib/constants/post-content.constants";
+import { getArticleHeadingId } from "@/src/lib/utils/article-toc.utils";
 import {
   buildOptimizedImageUrl,
   getCloudinaryCloudName,
@@ -35,11 +37,11 @@ const EXTERNAL_LINK_REL = "nofollow ugc noopener noreferrer";
 const HEADING_BASE_CLASSES = "font-bold text-foreground";
 
 const HEADING_CLASSES = {
-  h2: cn(HEADING_BASE_CLASSES, "text-headline-md"),
-  h3: cn(HEADING_BASE_CLASSES, "text-headline-sm"),
-  h4: cn(HEADING_BASE_CLASSES, "text-body-lg"),
-  h5: cn(HEADING_BASE_CLASSES, "text-body-md"),
-  h6: cn(HEADING_BASE_CLASSES, "text-body-sm"),
+  h2: cn(HEADING_BASE_CLASSES, "text-headline-md md:text-headline-lg"),
+  h3: cn(HEADING_BASE_CLASSES, "text-headline-md"),
+  h4: cn(HEADING_BASE_CLASSES, "text-title-lg"),
+  h5: cn(HEADING_BASE_CLASSES, "text-title-md"),
+  h6: cn(HEADING_BASE_CLASSES, "text-body-lg"),
 } as const;
 
 /** Classes the published page gives to a Markdown heading of the given level. */
@@ -144,25 +146,67 @@ function PostImage({
   );
 }
 
+const HEADING_TAGS = new Set(["h1", "h2", "h3", "h4", "h5", "h6"]);
+
+// Runs after the sanitizer, so the ids it writes are never stripped or prefixed.
+// The order matches extractArticleHeadings, which builds the table of contents.
+function rehypeArticleHeadingIds() {
+  return (tree: Root) => {
+    let index = 0;
+
+    function visit(node: Root | Element) {
+      if (node.type === "element" && HEADING_TAGS.has(node.tagName)) {
+        node.properties = { ...node.properties, id: getArticleHeadingId(index) };
+        index += 1;
+      }
+
+      if ("children" in node) {
+        for (const child of node.children) {
+          if (child.type === "element") visit(child);
+        }
+      }
+    }
+
+    visit(tree);
+  };
+}
+
+function headingIdProps(node: Element | undefined): { id?: string } {
+  const id = node?.properties?.id;
+  return typeof id === "string" ? { id } : {};
+}
+
 const BASE_COMPONENTS: Components = {
   a: PostLink,
-  h1: ({ children }) => (
-    <h2 className={getHeadingClassName(1)}>{children}</h2>
+  h1: ({ children, node }) => (
+    <h2 {...headingIdProps(node)} className={getHeadingClassName(1)}>
+      {children}
+    </h2>
   ),
-  h2: ({ children }) => (
-    <h3 className={getHeadingClassName(2)}>{children}</h3>
+  h2: ({ children, node }) => (
+    <h3 {...headingIdProps(node)} className={getHeadingClassName(2)}>
+      {children}
+    </h3>
   ),
-  h3: ({ children }) => (
-    <h4 className={getHeadingClassName(3)}>{children}</h4>
+  h3: ({ children, node }) => (
+    <h4 {...headingIdProps(node)} className={getHeadingClassName(3)}>
+      {children}
+    </h4>
   ),
-  h4: ({ children }) => (
-    <h5 className={getHeadingClassName(4)}>{children}</h5>
+  h4: ({ children, node }) => (
+    <h5 {...headingIdProps(node)} className={getHeadingClassName(4)}>
+      {children}
+    </h5>
   ),
-  h5: ({ children }) => (
-    <h6 className={getHeadingClassName(5)}>{children}</h6>
+  h5: ({ children, node }) => (
+    <h6 {...headingIdProps(node)} className={getHeadingClassName(5)}>
+      {children}
+    </h6>
   ),
-  h6: ({ children }) => (
-    <h6 className={getHeadingClassName(6)}>{children}</h6>
+  h6: ({ children, node }) => (
+    <h6 {...headingIdProps(node)} className={getHeadingClassName(6)}>
+      {children}
+    </h6>
   ),
   ul: ({ children }) => (
     <ul className={POST_CONTENT_BULLET_LIST_CLASSES}>{children}</ul>
@@ -211,7 +255,10 @@ export default function PostContent({
     <div className={cn(POST_CONTENT_WRAPPER_CLASSES, className)}>
       <ReactMarkdown
         components={createComponents(resolvedCloudName)}
-        rehypePlugins={[[rehypeSanitize, POST_CONTENT_SANITIZE_SCHEMA]]}
+        rehypePlugins={[
+          [rehypeSanitize, POST_CONTENT_SANITIZE_SCHEMA],
+          rehypeArticleHeadingIds,
+        ]}
         remarkPlugins={[remarkGfm]}
       >
         {source}

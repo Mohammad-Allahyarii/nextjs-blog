@@ -388,4 +388,12 @@ describe("headings", () => {
       expect(names).not.toContain("h1");
     });
   }
+
+  it("gives every heading a sequential id for the table of contents", () => {
+    const html = render("# اول\n\n## دوم\n\n### سوم");
+
+    expect(html).toContain('id="article-heading-1"');
+    expect(html).toContain('id="article-heading-2"');
+    expect(html).toContain('id="article-heading-3"');
+  });
 });
