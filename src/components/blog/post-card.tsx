@@ -66,7 +66,7 @@ function PostMeta({
           {post.authorName}
         </span>
       ) : null}
-      <span className="ms-auto inline-flex items-center gap-2 tabular-nums">
+      <span className="ms-auto inline-flex items-center gap-2 text-label-md">
         <time dateTime={publishedIso}>{formatDate(publishedIso)}</time>
         <span aria-hidden="true">·</span>
         <span>{formatReadingTime(post.readingTimeMinutes)}</span>
