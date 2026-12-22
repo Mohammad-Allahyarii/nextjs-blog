@@ -29,6 +29,7 @@ const parastoo = Parastoo({
   variable: "--font-parastoo",
   display: "swap",
   preload: false,
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
