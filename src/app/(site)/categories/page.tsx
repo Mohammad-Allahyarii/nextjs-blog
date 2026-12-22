@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
+import CategoriesHeader from "@/src/components/blog/categories-header";
 import CategoryGrid from "@/src/components/blog/category-grid";
 import EmptyState from "@/src/components/ui/empty-state";
-import PageHeader from "@/src/components/ui/page-header";
 import { getCachedPublicCategories } from "@/src/lib/cache/public-posts.cache";
 import { getCloudinaryCloudName } from "@/src/lib/utils/cloudinary.utils";
 import { selectCategoryGridItems } from "@/src/lib/utils/public-categories.utils";
@@ -18,11 +18,8 @@ export default async function CategoriesPage() {
   const categories = selectCategoryGridItems(await getCachedPublicCategories());
 
   return (
-    <div className="mx-auto flex w-full max-w-canvas flex-col gap-section px-gutter py-section">
-      <PageHeader
-        title="همه‌ی دسته‌ها"
-        description="مقاله‌ها را بر اساس موضوع پیدا کنید."
-      />
+    <div className="mx-auto flex w-full max-w-canvas flex-col gap-6 px-gutter py-section md:gap-8">
+      <CategoriesHeader count={categories.length} />
       {categories.length === 0 ? (
         <EmptyState title="هنوز دسته‌بندی‌ای وجود ندارد" />
       ) : (

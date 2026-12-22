@@ -9,6 +9,8 @@ const TAG_PLACEHOLDERS = [0, 1, 2];
 
 const SEARCH_RESULT_PLACEHOLDERS = [0, 1, 2];
 
+const CATEGORY_PLACEHOLDERS = [0, 1, 2, 3, 4, 5];
+
 // The page header and the filters render outside this boundary, so the
 // fallback only has to stand in for the grid.
 export function BlogListSkeleton() {
@@ -48,6 +50,43 @@ export function CategoryPageSkeleton() {
       </div>
 
       <BlogListSkeleton />
+    </div>
+  );
+}
+
+// Mirrors the categories index: ruled header band and the category cover tiles.
+export function CategoriesPageSkeleton() {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-6 md:gap-8">
+      <p className="sr-only">در حال بارگذاری دسته‌بندی‌ها</p>
+
+      <div className="flex flex-col gap-3 rounded-card border border-border bg-surface-notebook py-6 pe-6 ps-8 shadow-card md:gap-4 md:py-8 md:pe-8 md:ps-section">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Skeleton className="h-5 w-40" />
+          <Skeleton className="h-6 w-24 rounded-chip" />
+        </div>
+        <Skeleton className="h-8 w-56 md:h-11" />
+        <Skeleton className="h-5 w-full md:w-2/3" />
+      </div>
+
+      <div aria-hidden="true" className="grid gap-grid sm:grid-cols-2 lg:grid-cols-3">
+        {CATEGORY_PLACEHOLDERS.map((key) => (
+          <div
+            key={key}
+            className="flex flex-col rounded-card border border-border bg-surface shadow-card"
+          >
+            <div className="p-card pb-0">
+              <Skeleton className="aspect-16/10 w-full rounded-control" />
+            </div>
+            <div className="flex flex-col gap-2 p-card">
+              <Skeleton className="h-6 w-32" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-2/3" />
+              <Skeleton className="mt-2 h-4 w-20" />
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

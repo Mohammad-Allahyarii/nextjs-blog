@@ -29,7 +29,7 @@ const CATEGORIES: PublicCategory[] = [
     id: 1,
     name: "React",
     slug: "react",
-    description: null,
+    description: "نوشته‌های ری‌اکت",
     coverImage: null,
     showInFilter: true,
     publishedPostCount: 3,
@@ -43,6 +43,15 @@ const CATEGORIES: PublicCategory[] = [
     showInFilter: false,
     publishedPostCount: 1,
   },
+  {
+    id: 3,
+    name: "Next",
+    slug: "next",
+    description: null,
+    coverImage: null,
+    showInFilter: true,
+    publishedPostCount: 1,
+  },
 ];
 
 function render(props: Partial<GridProps> = {}): string {
@@ -52,12 +61,41 @@ function render(props: Partial<GridProps> = {}): string {
 }
 
 describe("CategoryGrid", () => {
-  it("renders one card per category", () => {
+  it("renders one index tile per category in a responsive grid", () => {
     const html = render();
 
-    expect(html.match(/<article/g)).toHaveLength(2);
+    expect(html).toContain('aria-label="فهرست دسته‌بندی‌ها"');
+    expect(html).toContain("sm:grid-cols-2");
+    expect(html).toContain("lg:grid-cols-3");
+    expect(html.match(/<article/g)).toHaveLength(3);
     expect(html).toContain('href="/categories/react"');
     expect(html).toContain('href="/categories/css"');
+    expect(html).toContain('href="/categories/next"');
+  });
+
+  it("uses h2 tile titles and the notebook cover fallback", () => {
+    const html = render();
+
+    expect(html.match(/<h2/g)).toHaveLength(3);
+    expect(html).not.toContain("<h1");
+    expect(html).not.toContain("<img");
+    expect(html).toContain("bg-surface-notebook");
+    expect(html).toContain(">R<");
+  });
+
+  it("shows the description only when the category has one", () => {
+    const html = render();
+
+    expect(html).toContain("نوشته‌های ری‌اکت");
+    expect(html).toContain("line-clamp-2");
+    expect(html).toContain("۳ مقاله");
+  });
+
+  it("leaves an odd row without stretched cells or column spans", () => {
+    const html = render();
+
+    expect(html.match(/<article/g)).toHaveLength(3);
+    expect(html).not.toContain("col-span");
   });
 
   it("renders no card for an empty list", () => {
