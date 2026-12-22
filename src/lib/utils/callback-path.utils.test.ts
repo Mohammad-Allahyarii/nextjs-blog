@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildAuthLoginPath,
+  buildOnboardingPath,
   getSafeCallbackPath,
 } from "@/src/lib/utils/callback-path.utils";
 
@@ -84,5 +85,19 @@ describe("buildAuthLoginPath", () => {
   it("falls back to the plain login URL for an unsafe path", () => {
     expect(buildAuthLoginPath("//evil.example")).toBe("/auth");
     expect(buildAuthLoginPath("")).toBe("/auth");
+  });
+});
+
+describe("buildOnboardingPath", () => {
+  it("keeps a safe return path on the onboarding URL", () => {
+    expect(buildOnboardingPath("/blog/a-post")).toBe(
+      "/onboarding?callbackURL=%2Fblog%2Fa-post",
+    );
+  });
+
+  it("drops an unsafe or missing path", () => {
+    expect(buildOnboardingPath(null)).toBe("/onboarding");
+    expect(buildOnboardingPath("//evil.example")).toBe("/onboarding");
+    expect(buildOnboardingPath("https://evil.example")).toBe("/onboarding");
   });
 });

@@ -28,3 +28,14 @@ export function buildAuthLoginPath(pathname: string): string {
 
   return `/auth?callbackURL=${encodeURIComponent(safePath)}`;
 }
+
+/**
+ * The onboarding URL for a new user. A safe return path travels with it, so
+ * the onboarding action can send the user back there after the name step.
+ */
+export function buildOnboardingPath(callbackPath: string | null): string {
+  const safePath = getSafeCallbackPath(callbackPath);
+  if (safePath === null) return "/onboarding";
+
+  return `/onboarding?callbackURL=${encodeURIComponent(safePath)}`;
+}

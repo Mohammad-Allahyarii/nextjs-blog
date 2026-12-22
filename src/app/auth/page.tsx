@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import AuthFlow from "@/src/components/auth/auth-flow";
 import { getAuthErrorMessage } from "@/src/lib/constants/auth-error.constants";
-import { EMAIL_OTP_ENABLED } from "@/src/lib/email";
 import { getSafeCallbackPath } from "@/src/lib/utils/callback-path.utils";
 
 export const metadata: Metadata = {
@@ -22,7 +21,6 @@ async function AuthPageContent({ searchParams }: AuthPageProps) {
   return (
     <AuthFlow
       errorMessage={getAuthErrorMessage(params.error)}
-      emailLoginEnabled={EMAIL_OTP_ENABLED}
       // An unsafe or missing value falls back to the default destination.
       callbackPath={getSafeCallbackPath(params.callbackURL)}
     />
@@ -31,10 +29,8 @@ async function AuthPageContent({ searchParams }: AuthPageProps) {
 
 export default function AuthPage(props: AuthPageProps) {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-gutter py-10">
-      <Suspense fallback={<AuthFlow emailLoginEnabled={EMAIL_OTP_ENABLED} />}>
-        <AuthPageContent {...props} />
-      </Suspense>
-    </main>
+    <Suspense fallback={<AuthFlow />}>
+      <AuthPageContent {...props} />
+    </Suspense>
   );
 }
