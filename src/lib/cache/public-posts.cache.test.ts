@@ -7,12 +7,14 @@ import {
   getCachedPublishedPosts,
   getCachedPublicCategories,
   getCachedPublicTags,
+  getCachedRelatedPosts,
   getPublishedPostsPage,
 } from "@/src/lib/cache/public-posts.cache";
 import {
   PUBLIC_POSTS_CACHE_MAX_PAGE,
   PUBLIC_POSTS_CACHE_TAG,
 } from "@/src/lib/constants/cache-tags.constants";
+import { RELATED_POSTS_LIMIT } from "@/src/lib/constants/public-post.constants";
 import type { PublicCategory } from "@/src/lib/types/public-category.types";
 import type { PublicTag } from "@/src/lib/types/public-tag.types";
 import type {
@@ -33,6 +35,7 @@ const {
   getFeaturedPublishedPostMock,
   getMostLikedPostsMock,
   getPublishedPostBySlugMock,
+  listRelatedPublishedPostsMock,
   getPublicCategoriesMock,
   getPublicTagsMock,
 } = vi.hoisted(() => ({
@@ -51,6 +54,15 @@ const {
   getFeaturedPublishedPostMock:
     vi.fn<() => Promise<PublicPostListItem | null>>(),
   getMostLikedPostsMock: vi.fn<(limit: number) => Promise<PublicMostLikedPost[]>>(),
+  listRelatedPublishedPostsMock:
+    vi.fn<
+      (input: {
+        postId: number;
+        categorySlug: string | null;
+        tagIds: readonly number[];
+        limit: number;
+      }) => Promise<PublicPostListItem[]>
+    >(),
   getPublicCategoriesMock: vi.fn<() => Promise<PublicCategory[]>>(),
   getPublicTagsMock: vi.fn<() => Promise<PublicTag[]>>(),
 }));
@@ -65,6 +77,7 @@ vi.mock("@/src/lib/db/public-posts", () => ({
   getPublishedPostBySlug: getPublishedPostBySlugMock,
   getFeaturedPublishedPost: getFeaturedPublishedPostMock,
   getMostLikedPosts: getMostLikedPostsMock,
+  listRelatedPublishedPosts: listRelatedPublishedPostsMock,
 }));
 
 vi.mock("@/src/lib/db/public-categories", () => ({
@@ -157,6 +170,7 @@ beforeEach(() => {
   getPublishedPostBySlugMock.mockResolvedValue(POST);
   getFeaturedPublishedPostMock.mockResolvedValue(FEATURED_ITEM);
   getMostLikedPostsMock.mockResolvedValue(MOST_LIKED);
+  listRelatedPublishedPostsMock.mockResolvedValue([]);
   getPublicCategoriesMock.mockResolvedValue(CATEGORIES);
   getPublicTagsMock.mockResolvedValue(TAGS);
 });
@@ -257,6 +271,23 @@ describe("getCachedPublishedPost", () => {
     expect(cacheTagMock).toHaveBeenCalledWith(PUBLIC_POSTS_CACHE_TAG);
     expect(cacheLifeMock).toHaveBeenCalledWith("seconds");
     expect(cacheLifeMock).not.toHaveBeenCalledWith("hours");
+  });
+});
+
+describe("getCachedRelatedPosts", () => {
+  it("tags the related list for the public cache and passes the card limit", async () => {
+    await expect(getCachedRelatedPosts(7, "react", [2, 5])).resolves.toEqual(
+      [],
+    );
+
+    expect(listRelatedPublishedPostsMock).toHaveBeenCalledWith({
+      postId: 7,
+      categorySlug: "react",
+      tagIds: [2, 5],
+      limit: RELATED_POSTS_LIMIT,
+    });
+    expect(cacheTagMock).toHaveBeenCalledWith(PUBLIC_POSTS_CACHE_TAG);
+    expect(cacheLifeMock).toHaveBeenCalledWith("hours");
   });
 });
 

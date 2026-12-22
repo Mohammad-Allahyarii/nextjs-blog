@@ -14,6 +14,7 @@ import CommentSection, {
 } from "@/src/components/blog/comments/comment-section";
 import ReadingProgress from "@/src/components/blog/reading-progress";
 import RelatedPosts from "@/src/components/blog/related-posts";
+import RelatedPostsSection from "@/src/components/blog/related-posts-section";
 import { getBlogPostPath } from "@/src/lib/constants/blog-routes.constants";
 import { SITE_NAME } from "@/src/lib/constants/site.constants";
 import { getCachedPublishedPost } from "@/src/lib/cache/public-posts.cache";
@@ -116,8 +117,15 @@ async function BlogPostContent({ params }: BlogPostPageProps) {
 
       <ArticleTags tags={post.tags} />
 
-      {/* TODO(logic): pass the related posts query result and cloudName here. */}
-      <RelatedPosts />
+      {/* Own boundary: the related query streams in after the article body. */}
+      <Suspense fallback={<RelatedPosts />}>
+        <RelatedPostsSection
+          postId={post.id}
+          categorySlug={post.categorySlug}
+          tagIds={post.tags.map((tag) => tag.id)}
+          cloudName={cloudName}
+        />
+      </Suspense>
 
       {/* Its own boundary: the comments read the viewer and the clock, while
           the article above stays in the public cache. */}

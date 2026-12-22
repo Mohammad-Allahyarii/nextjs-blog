@@ -2,7 +2,10 @@ import "server-only";
 
 import type { Prisma } from "@/src/generated/prisma/client";
 import { PostStatus } from "@/src/generated/prisma/enums";
-import { PUBLIC_POSTS_PAGE_SIZE } from "@/src/lib/constants/public-post.constants";
+import {
+  PUBLIC_POSTS_PAGE_SIZE,
+  RELATED_POSTS_CANDIDATE_LIMIT,
+} from "@/src/lib/constants/public-post.constants";
 import { SITE_SETTINGS_ID } from "@/src/lib/constants/settings.constants";
 import { db } from "@/src/lib/db";
 import type {
@@ -11,6 +14,10 @@ import type {
   PublicPostListItem,
   PublicPostListResult,
 } from "@/src/lib/types/public-post.types";
+import {
+  rankRelatedPosts,
+  type RelatedPostCandidate,
+} from "@/src/lib/utils/related-posts.utils";
 
 // The single visibility rule of the public blog: a post is readable only while
 // it is published and carries a publication date.
@@ -390,4 +397,108 @@ export async function getPublishedPostBySlug(
   }
 
   return toDetail(row);
+}
+
+// The related cards need the tag ids of each candidate to count shared tags.
+const relatedPostSelect = {
+  ...publicPostListSelect,
+  tags: { select: { id: true } },
+} satisfies Prisma.PostSelect;
+
+type RelatedPostRow = Prisma.PostGetPayload<{
+  select: typeof relatedPostSelect;
+}>;
+
+function toRelatedCandidate(row: RelatedPostRow): RelatedPostCandidate | null {
+  const post = toListItem(row);
+
+  if (post === null) {
+    return null;
+  }
+
+  return { post, tagIds: row.tags.map((tag) => tag.id) };
+}
+
+function toRelatedCandidates(
+  rows: readonly RelatedPostRow[],
+): RelatedPostCandidate[] {
+  return rows
+    .map(toRelatedCandidate)
+    .filter((candidate): candidate is RelatedPostCandidate => candidate !== null);
+}
+
+/**
+ * Related published posts of one article. Each step reads at most the newest
+ * bounded candidates, then the pure ranking fills the slots: same category,
+ * other categories sharing a tag, then the newest posts. Step 1 is skipped when
+ * the current post has no category, and step 2 when it has no tags.
+ */
+export async function listRelatedPublishedPosts(input: {
+  postId: number;
+  categorySlug: string | null;
+  tagIds: readonly number[];
+  limit: number;
+}): Promise<PublicPostListItem[]> {
+  const excludeCurrent: Prisma.PostWhereInput = { id: { not: input.postId } };
+  const newestFirst = [
+    { publishedAt: "desc" },
+    { id: "desc" },
+  ] satisfies Prisma.PostOrderByWithRelationInput[];
+
+  const sameCategoryRows =
+    input.categorySlug === null
+      ? []
+      : await db.post.findMany({
+          where: {
+            ...publishedPostWhere,
+            ...excludeCurrent,
+            category: { slug: input.categorySlug },
+          },
+          orderBy: newestFirst,
+          take: RELATED_POSTS_CANDIDATE_LIMIT,
+          select: relatedPostSelect,
+        });
+
+  const sharedTagRows =
+    input.tagIds.length === 0
+      ? []
+      : await db.post.findMany({
+          where: {
+            ...publishedPostWhere,
+            ...excludeCurrent,
+            tags: { some: { id: { in: [...input.tagIds] } } },
+            ...(input.categorySlug === null
+              ? {}
+              : {
+                  OR: [
+                    { category: null },
+                    {
+                      category: {
+                        is: { slug: { not: input.categorySlug } },
+                      },
+                    },
+                  ],
+                }),
+          },
+          orderBy: newestFirst,
+          take: RELATED_POSTS_CANDIDATE_LIMIT,
+          select: relatedPostSelect,
+        });
+
+  const newestRows = await db.post.findMany({
+    where: { ...publishedPostWhere, ...excludeCurrent },
+    orderBy: newestFirst,
+    take: RELATED_POSTS_CANDIDATE_LIMIT,
+    select: relatedPostSelect,
+  });
+
+  return rankRelatedPosts({
+    currentPostId: input.postId,
+    currentCategorySlug: input.categorySlug,
+    currentTagIds: input.tagIds,
+    limit: input.limit,
+    sameCategory: toRelatedCandidates(sameCategoryRows),
+    sharedTag: toRelatedCandidates(sharedTagRows),
+    newest: toRelatedCandidates(newestRows),
+  });
 }

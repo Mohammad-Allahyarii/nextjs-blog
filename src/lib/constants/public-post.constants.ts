@@ -14,3 +14,9 @@ export const SEARCH_SUGGESTED_CATEGORY_LIMIT = 6;
 
 // The category page shows a short row of suggested tags under the header.
 export const CATEGORY_POPULAR_TAGS_LIMIT = 6;
+
+// The related section under an article shows at most this many cards.
+export const RELATED_POSTS_LIMIT = 3;
+
+// Each ranking step of the related query reads at most this many newest rows.
+export const RELATED_POSTS_CANDIDATE_LIMIT = 50;

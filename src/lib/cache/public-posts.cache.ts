@@ -11,6 +11,7 @@ import {
   getFeaturedPublishedPost,
   getMostLikedPosts,
   getPublishedPostBySlug,
+  listRelatedPublishedPosts,
   listPublishedPostSlugs,
   listPublishedPosts,
   type PublicPostSitemapItem,
@@ -18,6 +19,7 @@ import {
 import { getPublicTags } from "@/src/lib/db/public-tags";
 import type { PublicCategory } from "@/src/lib/types/public-category.types";
 import type { PublicTag } from "@/src/lib/types/public-tag.types";
+import { RELATED_POSTS_LIMIT } from "@/src/lib/constants/public-post.constants";
 import type {
   PublicMostLikedPost,
   PublicPostDetail,
@@ -97,6 +99,25 @@ export async function getCachedPublishedPost(
 
   cacheLife("hours");
   return post;
+}
+
+// The related list shares the public-posts tag, so post, category and tag
+// writes expire it together with the article it sits under.
+export async function getCachedRelatedPosts(
+  postId: number,
+  categorySlug: string | null,
+  tagIds: readonly number[],
+): Promise<PublicPostListItem[]> {
+  "use cache";
+  cacheTag(PUBLIC_POSTS_CACHE_TAG);
+  cacheLife("hours");
+
+  return listRelatedPublishedPosts({
+    postId,
+    categorySlug,
+    tagIds,
+    limit: RELATED_POSTS_LIMIT,
+  });
 }
 
 // The sitemap shares the public-posts tag, so publishing invalidates it too.

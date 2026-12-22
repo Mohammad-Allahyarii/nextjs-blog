@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PostStatus } from "@/src/generated/prisma/enums";
-import { PUBLIC_POSTS_PAGE_SIZE } from "@/src/lib/constants/public-post.constants";
+import {
+  PUBLIC_POSTS_PAGE_SIZE,
+  RELATED_POSTS_CANDIDATE_LIMIT,
+} from "@/src/lib/constants/public-post.constants";
 import {
   getMostLikedPosts,
   getPublishedPostBySlug,
+  listRelatedPublishedPosts,
   listPublishedPosts,
   searchPublishedPosts,
 } from "@/src/lib/db/public-posts";
@@ -457,5 +461,133 @@ describe("getPublishedPostBySlug", () => {
     });
 
     await expect(getPublishedPostBySlug("my-post")).resolves.toBeNull();
+  });
+});
+
+describe("listRelatedPublishedPosts", () => {
+  const RELATED_ROW = {
+    ...LIST_ROW,
+    id: 8,
+    slug: "related-post",
+    tags: [{ id: 2 }, { id: 5 }],
+  };
+
+  it("skips the same-category step when the post has no category", async () => {
+    postFindManyMock
+      .mockResolvedValueOnce([RELATED_ROW])
+      .mockResolvedValueOnce([RELATED_ROW]);
+
+    const result = await listRelatedPublishedPosts({
+      postId: 7,
+      categorySlug: null,
+      tagIds: [2, 5],
+      limit: 3,
+    });
+
+    expect(postFindManyMock).toHaveBeenCalledTimes(2);
+    expect(postFindManyMock.mock.calls[0]?.[0]?.where).toEqual({
+      ...VISIBILITY,
+      id: { not: 7 },
+      tags: { some: { id: { in: [2, 5] } } },
+    });
+    expect(postFindManyMock.mock.calls[1]?.[0]?.where).toEqual({
+      ...VISIBILITY,
+      id: { not: 7 },
+    });
+    expect(result.map((post) => post.id)).toEqual([8]);
+  });
+
+  it("queries the same category, the other categories and the newest posts", async () => {
+    postFindManyMock.mockResolvedValue([]);
+
+    await listRelatedPublishedPosts({
+      postId: 7,
+      categorySlug: "react",
+      tagIds: [2],
+      limit: 3,
+    });
+
+    expect(postFindManyMock).toHaveBeenCalledTimes(3);
+    expect(postFindManyMock.mock.calls[0]?.[0]?.where).toEqual({
+      ...VISIBILITY,
+      id: { not: 7 },
+      category: { slug: "react" },
+    });
+    expect(postFindManyMock.mock.calls[1]?.[0]?.where).toEqual({
+      ...VISIBILITY,
+      id: { not: 7 },
+      tags: { some: { id: { in: [2] } } },
+      OR: [
+        { category: null },
+        { category: { is: { slug: { not: "react" } } } },
+      ],
+    });
+    expect(postFindManyMock.mock.calls[2]?.[0]?.where).toEqual({
+      ...VISIBILITY,
+      id: { not: 7 },
+    });
+  });
+
+  it("bounds every step to the newest candidates and selects no body", async () => {
+    postFindManyMock.mockResolvedValue([]);
+
+    await listRelatedPublishedPosts({
+      postId: 7,
+      categorySlug: "react",
+      tagIds: [2],
+      limit: 3,
+    });
+
+    for (const call of postFindManyMock.mock.calls) {
+      expect(call[0]?.take).toBe(RELATED_POSTS_CANDIDATE_LIMIT);
+      expect(call[0]?.orderBy).toEqual([
+        { publishedAt: "desc" },
+        { id: "desc" },
+      ]);
+      expect(call[0]?.select).not.toHaveProperty("content");
+      expect(JSON.stringify(call[0]?.select)).not.toContain("email");
+      expect(call[0]?.select).toHaveProperty("tags", {
+        select: { id: true },
+      });
+    }
+  });
+
+  it("skips the shared-tag step when the post has no tags", async () => {
+    postFindManyMock.mockResolvedValue([]);
+
+    await listRelatedPublishedPosts({
+      postId: 7,
+      categorySlug: "react",
+      tagIds: [],
+      limit: 3,
+    });
+
+    expect(postFindManyMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("ranks the rows of each step and fills up to the limit", async () => {
+    postFindManyMock
+      .mockResolvedValueOnce([
+        { ...RELATED_ROW, id: 8, tags: [{ id: 2 }] },
+        { ...RELATED_ROW, id: 9, tags: [{ id: 2 }, { id: 5 }] },
+      ])
+      .mockResolvedValueOnce([
+        {
+          ...RELATED_ROW,
+          id: 10,
+          category: { name: "CSS", slug: "css" },
+          tags: [{ id: 5 }],
+        },
+      ])
+      .mockResolvedValueOnce([{ ...RELATED_ROW, id: 11, tags: [] }]);
+
+    const result = await listRelatedPublishedPosts({
+      postId: 7,
+      categorySlug: "react",
+      tagIds: [2, 5],
+      limit: 3,
+    });
+
+    expect(result.map((post) => post.id)).toEqual([9, 8, 10]);
   });
 });

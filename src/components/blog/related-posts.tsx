@@ -2,10 +2,11 @@ import PostCard from "@/src/components/blog/post-card";
 import PostCardSkeleton from "@/src/components/blog/post-card-skeleton";
 import SectionTitle from "@/src/components/ui/section-title";
 import { BLOG_PATH } from "@/src/lib/constants/blog-routes.constants";
+import { RELATED_POSTS_LIMIT } from "@/src/lib/constants/public-post.constants";
 import type { PublicPostListItem } from "@/src/lib/types/public-post.types";
 
+export { RELATED_POSTS_LIMIT };
 export const RELATED_POSTS_HEADING_ID = "related-posts-heading";
-export const RELATED_POSTS_LIMIT = 3;
 
 const PLACEHOLDER_KEYS = [0, 1, 2];
 
