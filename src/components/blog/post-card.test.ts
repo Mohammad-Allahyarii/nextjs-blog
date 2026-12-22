@@ -236,3 +236,64 @@ describe("PostCard", () => {
     expect(html).toContain("has-[[data-card-link]:focus-visible]:outline-2");
   });
 });
+
+describe("PostCard search row", () => {
+  it("renders a horizontal row with the cover sized for the layout", () => {
+    const html = render({ variant: "search", headingLevel: "h2" });
+
+    expect(html).toContain("sm:grid-cols-12");
+    expect(html).toContain("sm:col-span-4");
+    expect(html).toContain("sm:col-span-8");
+    expect(html).toContain("width=\"640\"");
+    expect(html).toContain("height=\"360\"");
+    expect(html).toContain("<h2");
+    expect(html).toContain('href="/blog/my-post"');
+    expect(html).toContain('href="/categories/react"');
+  });
+
+  it("highlights the search words in the title and the excerpt", () => {
+    const html = render({
+      variant: "search",
+      headingLevel: "h2",
+      post: { ...POST, title: "هنر نوشتن روزانه", excerpt: "ریتم نوشتن روزانه" },
+      highlightWords: ["نوشتن", "روزانه"],
+    });
+
+    expect(html).toContain(
+      '<mark class="rounded-sm bg-primary-soft px-1 text-primary-soft-foreground">نوشتن</mark>',
+    );
+    expect(html).toContain(
+      '<mark class="rounded-sm bg-primary-soft px-1 text-primary-soft-foreground">روزانه</mark>',
+    );
+  });
+
+  it("keeps the plain title when no word matches", () => {
+    const html = render({
+      variant: "search",
+      headingLevel: "h2",
+      highlightWords: ["دیگر"],
+    });
+
+    expect(html).not.toContain("<mark");
+    expect(html).toContain("عنوان مقاله");
+  });
+
+  it("uses the notebook fallback without a cover", () => {
+    const html = render({
+      variant: "search",
+      post: { ...POST, coverImage: null },
+    });
+
+    expect(html).not.toContain("<img");
+    expect(html).toContain("bg-surface-notebook");
+    expect(html).toContain(">ع<");
+  });
+
+  it("shows the author, the date and the reading time", () => {
+    const html = render({ variant: "search" });
+
+    expect(html).toContain("سارا احمدی");
+    expect(html).toContain("<time");
+    expect(html).toContain("دقیقه مطالعه");
+  });
+});

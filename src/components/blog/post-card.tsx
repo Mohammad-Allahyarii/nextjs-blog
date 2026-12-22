@@ -10,16 +10,22 @@ import type { PublicPostListItem } from "@/src/lib/types/public-post.types";
 import { buildCoverImageUrl } from "@/src/lib/utils/cloudinary.utils";
 import { formatDate } from "@/src/lib/utils/format-date";
 import { formatReadingTime } from "@/src/lib/utils/format-reading-time";
+import { splitSearchHighlights } from "@/src/lib/utils/search-highlight.utils";
 import { cn } from "@/src/lib/utils/ui.utils";
 
 type PostCardProps = {
   post: PublicPostListItem;
   /** Needed to build the cover URL; without it the card shows the placeholder. */
   cloudName?: string;
-  /** The home page shows the newest post larger, with its topic chip. */
-  variant?: "default" | "featured";
+  /**
+   * `featured` is the large home card, `search` is the horizontal search
+   * result row.
+   */
+  variant?: "default" | "featured" | "search";
   /** Keeps the outline right: h2 under the blog h1, h3 under a home section. */
   headingLevel?: "h2" | "h3";
+  /** Search words to highlight in the title and the excerpt of the search row. */
+  highlightWords?: readonly string[];
 };
 
 const CARD_FOCUS =
@@ -39,6 +45,31 @@ function CategoryChip({ post }: { post: PublicPostListItem }) {
         {post.categoryName}
       </Badge>
     </Link>
+  );
+}
+
+function HighlightedText({
+  text,
+  words,
+}: {
+  text: string;
+  words: readonly string[];
+}) {
+  return (
+    <>
+      {splitSearchHighlights(text, words).map((segment, index) =>
+        segment.highlighted ? (
+          <mark
+            key={index}
+            className="rounded-sm bg-primary-soft px-1 text-primary-soft-foreground"
+          >
+            {segment.text}
+          </mark>
+        ) : (
+          segment.text
+        ),
+      )}
+    </>
   );
 }
 
@@ -75,11 +106,39 @@ function PostMeta({
   );
 }
 
+function SearchMeta({ post }: { post: PublicPostListItem }) {
+  const publishedIso = post.publishedAt.toISOString();
+
+  return (
+    <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border pt-3 text-body-sm text-subtle-foreground sm:justify-start sm:border-t-0 sm:pt-1">
+      {post.authorName !== null ? (
+        <>
+          <span
+            className="max-w-40 truncate text-label-md text-foreground"
+            style={{ unicodeBidi: "isolate" }}
+          >
+            {post.authorName}
+          </span>
+          <span aria-hidden="true" className="hidden sm:inline">
+            ·
+          </span>
+        </>
+      ) : null}
+      <span className="inline-flex items-center gap-2 text-label-md">
+        <time dateTime={publishedIso}>{formatDate(publishedIso)}</time>
+        <span aria-hidden="true">·</span>
+        <span>{formatReadingTime(post.readingTimeMinutes)}</span>
+      </span>
+    </div>
+  );
+}
+
 export default function PostCard({
   post,
   cloudName,
   variant = "default",
   headingLevel = "h3",
+  highlightWords = [],
 }: PostCardProps) {
   const coverSrc =
     post.coverImage !== null && cloudName !== undefined
@@ -97,6 +156,59 @@ export default function PostCard({
 
   // Trimmed excerpt used by the default variant; empty means "no excerpt to show".
   const excerpt = post.excerpt?.trim() ?? "";
+
+  if (variant === "search") {
+    return (
+      <article
+        className={cn(
+          "group relative flex h-full flex-col gap-4 overflow-hidden rounded-card border border-border bg-surface p-card shadow-card motion-lift hover:border-primary hover:shadow-card-hover sm:grid sm:grid-cols-12 sm:items-center sm:gap-grid",
+          CARD_FOCUS,
+        )}
+      >
+        <div className="relative aspect-16/10 w-full overflow-hidden rounded-control bg-surface-muted sm:col-span-4">
+          {coverSrc !== null ? (
+            // The URL is already an optimized Cloudinary delivery URL, so next/image is not needed.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={coverSrc}
+              alt={post.title}
+              width={640}
+              height={360}
+              loading="lazy"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              className="size-full object-cover motion-base group-hover:scale-103 motion-reduce:group-hover:scale-100"
+            />
+          ) : placeholderLetter !== "" ? (
+            <NotebookCover letter={placeholderLetter} />
+          ) : null}
+        </div>
+
+        <div className="flex min-w-0 flex-1 flex-col gap-2 sm:col-span-8">
+          <CategoryChip post={post} />
+
+          <Heading className="text-title-lg text-foreground motion-fast group-hover:text-primary md:text-headline-md">
+            {/* The pseudo-element makes the whole card clickable while keeping one link. */}
+            <Link
+              href={getBlogPostPath(post.slug)}
+              data-card-link
+              className="rounded-control after:absolute after:inset-0 focus-visible:outline-none"
+            >
+              <HighlightedText text={post.title} words={highlightWords} />
+            </Link>
+          </Heading>
+
+          {excerpt !== "" ? (
+            <p className="text-body-md text-muted-foreground text-pretty">
+              <HighlightedText text={excerpt} words={highlightWords} />
+            </p>
+          ) : null}
+
+          <SearchMeta post={post} />
+        </div>
+      </article>
+    );
+  }
 
   if (variant === "featured") {
     // On small screens the cover sits above the text like the grid card. From
