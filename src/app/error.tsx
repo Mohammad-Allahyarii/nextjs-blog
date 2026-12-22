@@ -1,6 +1,8 @@
 "use client";
 
-import { Button, ButtonLink } from "@/src/components/common/Button";
+import StatusPage, {
+  HOME_OUTLINE_ACTION,
+} from "@/src/components/common/status-page";
 
 export default function RootError({
   retry,
@@ -9,17 +11,13 @@ export default function RootError({
   retry: () => void;
 }) {
   return (
-    <div className="flex min-h-60 flex-col items-center justify-center gap-3 px-gutter py-section-dashboard text-center">
-      <h1 className="text-headline-sm text-foreground">مشکلی پیش آمد</h1>
-      <p className="max-w-prose text-body-sm text-muted-foreground">
-        خطایی غیرمنتظره رخ داد. لطفاً دوباره تلاش کنید.
-      </p>
-      <Button type="button" onClick={() => retry()}>
-        تلاش دوباره
-      </Button>
-      <ButtonLink href="/" variant="link">
-        بازگشت به صفحه‌ی اصلی
-      </ButtonLink>
-    </div>
+    <StatusPage
+      art="500"
+      code="خطای ۵۰۰"
+      title="توقف کوتاهی در تحریریه پیش آمده است"
+      description="بارگذاری این صفحه با خطای موقت سرور روبه‌رو شد. لطفاً چند لحظه صبر کنید و دوباره امتحان کنید."
+      retry={retry}
+      actions={[HOME_OUTLINE_ACTION]}
+    />
   );
 }
