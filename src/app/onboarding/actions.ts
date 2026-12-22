@@ -7,6 +7,7 @@ import { requireActiveUser, requireSession } from "@/src/lib/dal";
 import { db } from "@/src/lib/db";
 import { profileSchema } from "@/src/lib/validations/profile.schema";
 import type { ProfileFormState } from "@/src/lib/types/profile.types";
+import { getSafeCallbackPath } from "@/src/lib/utils/callback-path.utils";
 
 const DASHBOARD_PATH = "/dashboard";
 const GENERIC_ERROR = "ذخیره‌سازی انجام نشد. لطفاً دوباره تلاش کنید.";
@@ -52,6 +53,12 @@ export async function completeOnboardingAction(
     return { formError: GENERIC_ERROR };
   }
 
+  // A safe return path goes straight back after the name step and skips the
+  // welcome step; unsafe values are ignored.
+  const callbackPath = getSafeCallbackPath(formData.get("callbackURL"));
+
   // redirect() works by throwing, so it must stay outside try/catch.
-  redirect(DASHBOARD_PATH);
+  if (callbackPath !== null) redirect(callbackPath);
+
+  return { status: "success", firstName };
 }

@@ -20,22 +20,44 @@ type ProfileFormProps = {
   ) => Promise<ProfileFormState>;
   initialValues: { firstName: string; lastName: string };
   submitLabel: string;
+  /** Extra hidden values that travel with the form submit. */
+  hiddenFields?: Record<string, string>;
+  /** Runs once when the server action returns a success result. */
+  onSuccess?: (state: ProfileFormState) => void | Promise<void>;
 };
 
 export default function ProfileForm({
   action,
   initialValues,
   submitLabel,
+  hiddenFields,
+  onSuccess,
 }: ProfileFormProps) {
-  const [state, formAction, isPending] = useActionState(
-    action,
-    initialProfileFormState,
-  );
   // Controlled inputs keep what the user typed after a server-side error.
   const [values, setValues] = useState(initialValues);
   const [clientErrors, setClientErrors] = useState<
     Partial<Record<ProfileFieldName, string>>
   >({});
+
+  // Wrapping the server action keeps the submit pending until the success
+  // handler (for onboarding: the session refresh and the step change) is done,
+  // so the form cannot be submitted twice in that window.
+  const [state, formAction, isPending] = useActionState(
+    async (previousState: ProfileFormState, formData: FormData) => {
+      const result = await action(previousState, formData);
+
+      if (result.status === "success" && onSuccess !== undefined) {
+        try {
+          await onSuccess(result);
+        } catch (error) {
+          console.error("profile form success handler failed", error);
+        }
+      }
+
+      return result;
+    },
+    initialProfileFormState,
+  );
 
   function handleChange(field: ProfileFieldName, value: string) {
     setValues((previous) => ({ ...previous, [field]: value }));
@@ -76,6 +98,12 @@ export default function ProfileForm({
       noValidate
       className="flex flex-col gap-4 md:gap-5"
     >
+      {hiddenFields
+        ? Object.entries(hiddenFields).map(([name, value]) => (
+            <input key={name} type="hidden" name={name} value={value} />
+          ))
+        : null}
+
       <Input
         name="firstName"
         label="نام"
@@ -84,6 +112,7 @@ export default function ProfileForm({
         value={values.firstName}
         onChange={(event) => handleChange("firstName", event.currentTarget.value)}
         autoFocus={initialValues.firstName === ""}
+        disabled={isPending}
         error={clientErrors.firstName ?? state.fieldErrors?.firstName?.[0]}
       />
       <Input
@@ -96,6 +125,7 @@ export default function ProfileForm({
         autoFocus={
           initialValues.firstName !== "" && initialValues.lastName === ""
         }
+        disabled={isPending}
         error={clientErrors.lastName ?? state.fieldErrors?.lastName?.[0]}
       />
       {state.formError ? <FormError>{state.formError}</FormError> : null}

@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import AuthCard from "@/src/components/auth/auth-card";
-import ProfileForm from "@/src/components/profile/profile-form";
+import AuthBrandLink from "@/src/components/auth/auth-brand-link";
+import OnboardingFlow from "@/src/components/profile/onboarding-flow";
+import OnboardingFooter from "@/src/components/profile/onboarding-footer";
 import OnboardingSkeleton from "@/src/components/profile/onboarding-skeleton";
 import { requireSession } from "@/src/lib/dal";
+import { getSafeCallbackPath } from "@/src/lib/utils/callback-path.utils";
 import { completeOnboardingAction } from "./actions";
 
 export const metadata: Metadata = {
@@ -12,41 +14,48 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+type OnboardingPageProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
 // The session read cannot be part of the static shell, so it streams in behind
 // this boundary instead of blocking the whole page.
-export default function OnboardingPage() {
+export default function OnboardingPage({ searchParams }: OnboardingPageProps) {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-gutter py-10">
-      <Suspense fallback={<OnboardingSkeleton />}>
-        <OnboardingContent />
-      </Suspense>
-    </main>
+    <div className="flex min-h-dvh flex-col bg-background">
+      <header className="border-b border-border bg-surface">
+        <div className="mx-auto flex h-16 w-full max-w-canvas items-center gap-4 px-gutter">
+          <AuthBrandLink />
+        </div>
+      </header>
+
+      <main className="flex w-full flex-1 items-start justify-center px-gutter py-6 md:items-center md:py-section">
+        <Suspense fallback={<OnboardingSkeleton />}>
+          <OnboardingContent searchParams={searchParams} />
+        </Suspense>
+      </main>
+
+      <OnboardingFooter />
+    </div>
   );
 }
 
-async function OnboardingContent() {
+async function OnboardingContent({ searchParams }: OnboardingPageProps) {
   const session = await requireSession();
   // Onboarding is closed for good once it is done.
   if (session.user.onboardedAt) redirect("/dashboard");
 
-  return (
-    <AuthCard>
-      <header className="mb-6 flex flex-col gap-1 text-start md:mb-7">
-        <h1 className="text-headline-sm text-foreground">تکمیل پروفایل</h1>
-        <p className="text-body-sm text-muted-foreground">
-          برای ادامه، نام و نام خانوادگی خود را وارد کنید. این نام کنار نوشته‌ها
-          و نظرهای شما نمایش داده می‌شود.
-        </p>
-      </header>
+  const params = await searchParams;
 
-      <ProfileForm
-        action={completeOnboardingAction}
-        initialValues={{
-          firstName: session.user.firstName ?? "",
-          lastName: session.user.lastName ?? "",
-        }}
-        submitLabel="ذخیره و ادامه"
-      />
-    </AuthCard>
+  return (
+    <OnboardingFlow
+      action={completeOnboardingAction}
+      initialValues={{
+        firstName: session.user.firstName ?? "",
+        lastName: session.user.lastName ?? "",
+      }}
+      // An unsafe or missing return path is ignored.
+      callbackPath={getSafeCallbackPath(params.callbackURL)}
+    />
   );
 }
