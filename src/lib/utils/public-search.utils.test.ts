@@ -6,17 +6,7 @@ import {
 } from "@/src/lib/utils/public-search.utils";
 
 describe("resolvePublicPostListFilter", () => {
-  it("reads a search before everything else", () => {
-    expect(
-      resolvePublicPostListFilter({
-        q: "ری‌اکت",
-        tag: "c#",
-        category: "react",
-      }),
-    ).toEqual({ kind: "search", query: "ری‌اکت" });
-  });
-
-  it("reads a tag when the address has no search", () => {
+  it("reads a tag before a category", () => {
     expect(
       resolvePublicPostListFilter({ tag: "c#", category: "react" }),
     ).toEqual({ kind: "tag", key: "c#" });
@@ -34,9 +24,9 @@ describe("resolvePublicPostListFilter", () => {
   });
 
   it("does not treat an empty value as a filter", () => {
-    expect(resolvePublicPostListFilter({ q: undefined, tag: undefined })).toEqual(
-      { kind: "all" },
-    );
+    expect(
+      resolvePublicPostListFilter({ tag: undefined, category: undefined }),
+    ).toEqual({ kind: "all" });
   });
 });
 

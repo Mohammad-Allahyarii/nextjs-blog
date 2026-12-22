@@ -1,11 +1,13 @@
-import {
-  SEARCH_QUERY_MIN_LENGTH,
-} from "@/src/lib/constants/public-post.constants";
-import { BLOG_PATH } from "@/src/lib/constants/blog-routes.constants";
+import { SEARCH_PATH } from "@/src/lib/constants/blog-routes.constants";
+import { SEARCH_QUERY_MIN_LENGTH } from "@/src/lib/constants/public-post.constants";
 
-/** The /blog address of one search, with the query encoded for a URL. */
-export function getBlogSearchHref(query: string): string {
-  return `${BLOG_PATH}?q=${encodeURIComponent(query.trim())}`;
+/** The /search address of one search, with the query encoded for a URL. */
+export function getSearchHref(query: string, page = 1): string {
+  const encoded = encodeURIComponent(query.trim());
+
+  return page > 1
+    ? `${SEARCH_PATH}?q=${encoded}&page=${page}`
+    : `${SEARCH_PATH}?q=${encoded}`;
 }
 
 /** A query shorter than the minimum is not a search; the page ignores it too. */
@@ -21,17 +23,4 @@ export function isSearchShortcut(event: {
   metaKey: boolean;
 }): boolean {
   return event.code === "KeyK" && (event.ctrlKey || event.metaKey);
-}
-
-// The bottom nav asks the header search to open its dialog through this event,
-// so the two components share no state.
-const SITE_SEARCH_OPEN_EVENT = "site-search:open";
-
-export function openSiteSearch(): void {
-  window.dispatchEvent(new Event(SITE_SEARCH_OPEN_EVENT));
-}
-
-export function subscribeSiteSearchOpen(handler: () => void): () => void {
-  window.addEventListener(SITE_SEARCH_OPEN_EVENT, handler);
-  return () => window.removeEventListener(SITE_SEARCH_OPEN_EVENT, handler);
 }

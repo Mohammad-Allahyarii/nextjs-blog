@@ -66,7 +66,7 @@ describe("HomeHero", () => {
     expect(html).toContain('href="/blog"');
     expect(html).toContain("شروع مطالعه");
     expect(html.match(/<form/g)).toHaveLength(1);
-    expect(html).toContain('action="/blog"');
+    expect(html).toContain('action="/search"');
     expect(html).toContain('name="q"');
     expect(html).toContain("rtl:rotate-0");
   });

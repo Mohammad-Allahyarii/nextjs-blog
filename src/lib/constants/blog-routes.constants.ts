@@ -1,5 +1,6 @@
 export const BLOG_PATH = "/blog";
 export const CATEGORIES_PATH = "/categories";
+export const SEARCH_PATH = "/search";
 
 export function getBlogPostPath(slug: string): string {
   return `${BLOG_PATH}/${slug}`;

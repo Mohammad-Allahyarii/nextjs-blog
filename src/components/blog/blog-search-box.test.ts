@@ -38,4 +38,24 @@ describe("BlogSearchBox", () => {
     expect(render({ query: "ری‌اکت" })).toContain('aria-label="پاک کردن جستجو"');
     expect(render()).not.toContain('aria-label="پاک کردن جستجو"');
   });
+
+  it("renders the large underlined field for the search page", () => {
+    const html = render({ variant: "page", query: "ری‌اکت" });
+
+    expect(html).toContain('role="search"');
+    expect(html).toContain("جستجو در مقاله‌ها</label>");
+    expect(html).toContain('placeholder="دنبال چه می‌گردی؟"');
+    expect(html).toContain('value="ری‌اکت"');
+    expect(html).toContain("border-b-2 border-primary");
+    expect(html).toContain("text-title-lg");
+    expect(html).toContain("focus-ring");
+    expect(html).toContain('aria-label="پاک کردن جستجو"');
+  });
+
+  it("keeps the clear button off the empty page field", () => {
+    const html = render({ variant: "page" });
+
+    expect(html).toContain('value=""');
+    expect(html).not.toContain('aria-label="پاک کردن جستجو"');
+  });
 });

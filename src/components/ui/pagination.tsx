@@ -13,6 +13,8 @@ type PaginationProps = {
   pageSize?: number;
   /** Plural noun at the end of the range, for example «مقاله». */
   itemLabel?: string;
+  /** Accessible name of the navigation landmark. */
+  label?: string;
   className?: string;
 };
 
@@ -63,6 +65,7 @@ export default function Pagination({
   total,
   pageSize,
   itemLabel,
+  label = "صفحه‌بندی",
   className,
 }: PaginationProps) {
   const items = buildPageItems(page, pageCount);
@@ -75,7 +78,7 @@ export default function Pagination({
 
   return (
     <nav
-      aria-label="صفحه‌بندی"
+      aria-label={label}
       className={cn(
         "flex flex-col gap-3 sm:flex-row sm:items-center",
         range === null ? "justify-center" : "justify-between",

@@ -7,6 +7,8 @@ import NotebookIllustration from "@/src/components/ui/notebook-illustration";
 type BlogEmptyStateProps = {
   title: string;
   description: string;
+  /** Accessible name of the section; the no-result label by default. */
+  label?: string;
   /** When given, shows the primary "clear filters" button to this address. */
   clearFiltersHref?: string;
   /** Extra content under the button, for example suggested tags. */
@@ -17,11 +19,12 @@ type BlogEmptyStateProps = {
 export default function BlogEmptyState({
   title,
   description,
+  label = "نتیجه‌ای یافت نشد",
   clearFiltersHref,
   children,
 }: BlogEmptyStateProps) {
   return (
-    <section aria-label="نتیجه‌ای یافت نشد" className="py-2 md:py-8">
+    <section aria-label={label} className="py-2 md:py-8">
       <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-6 rounded-card border border-border bg-surface p-8 text-center shadow-card md:p-12">
         <NotebookIllustration />
         <div className="flex max-w-md flex-col gap-2">

@@ -9,11 +9,11 @@ function render(): string {
 }
 
 describe("HomeSearch", () => {
-  it("posts the query to the blog archive search", () => {
+  it("posts the query to the search page", () => {
     const html = render();
 
     expect(html).toContain('role="search"');
-    expect(html).toContain('action="/blog"');
+    expect(html).toContain('action="/search"');
     expect(html).toContain('method="get"');
     expect(html).toContain('name="q"');
   });

@@ -1,18 +1,18 @@
 import Input from "@/src/components/common/input";
 import { Button } from "@/src/components/common/Button";
 import SearchIcon from "@/src/components/icons/search-icon";
-import { BLOG_PATH } from "@/src/lib/constants/blog-routes.constants";
+import { SEARCH_PATH } from "@/src/lib/constants/blog-routes.constants";
 import { SEARCH_QUERY_MAX_LENGTH } from "@/src/lib/constants/public-post.constants";
 
 /**
- * Hero search: a plain GET form to the blog archive, so it works without
- * client JavaScript and lands on /blog?q=…
+ * Hero search: a plain GET form to the search page, so it works without
+ * client JavaScript and lands on /search?q=…
  */
 export default function HomeSearch() {
   return (
     <form
       role="search"
-      action={BLOG_PATH}
+      action={SEARCH_PATH}
       method="get"
       className="flex w-full max-w-md flex-col items-start gap-3 pt-2 sm:flex-row sm:items-end"
     >

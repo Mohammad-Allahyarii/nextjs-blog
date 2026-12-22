@@ -9,7 +9,6 @@ type BlogPaginationProps = {
   total?: number;
   categorySlug?: string | null;
   tagSlug?: string | null;
-  searchQuery?: string | null;
 };
 
 // A parameter only appears when it changes the list, so page 1 of the whole list
@@ -19,13 +18,10 @@ function getPageHref(
   page: number,
   categorySlug: string | null,
   tagSlug: string | null,
-  searchQuery: string | null,
 ): string {
   const params = new URLSearchParams();
 
-  if (searchQuery !== null) {
-    params.set("q", searchQuery);
-  } else if (tagSlug !== null) {
+  if (tagSlug !== null) {
     params.set("tag", tagSlug);
   } else if (categorySlug !== null) {
     params.set("category", categorySlug);
@@ -44,7 +40,6 @@ export default function BlogPagination({
   total,
   categorySlug = null,
   tagSlug = null,
-  searchQuery = null,
 }: BlogPaginationProps) {
   // The shared pagination already handles links, aria-current, disabled states
   // and the ellipsis, so it only needs the URLs of this route.
@@ -55,9 +50,7 @@ export default function BlogPagination({
       total={total}
       pageSize={PUBLIC_POSTS_PAGE_SIZE}
       itemLabel="مقاله"
-      getHref={(target) =>
-        getPageHref(target, categorySlug, tagSlug, searchQuery)
-      }
+      getHref={(target) => getPageHref(target, categorySlug, tagSlug)}
       className="border-t border-border pt-6"
     />
   );

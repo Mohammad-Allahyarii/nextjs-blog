@@ -79,28 +79,6 @@ describe("BlogPagination", () => {
     expect(render({ tagSlug: "c#" })).toContain("tag=c%23");
   });
 
-  it("keeps the search on every page link", () => {
-    const html = render({ page: 2, searchQuery: "ری‌اکت" });
-
-    expect(html).toContain(
-      "?q=%D8%B1%DB%8C%E2%80%8C%D8%A7%DA%A9%D8%AA&amp;page=2",
-    );
-    expect(html).toContain("?q=%D8%B1%DB%8C%E2%80%8C%D8%A7%DA%A9%D8%AA");
-  });
-
-  it("drops the tag and the category when a search is set", () => {
-    const html = render({
-      page: 2,
-      categorySlug: "react",
-      tagSlug: "css",
-      searchQuery: "react",
-    });
-
-    expect(html).toContain('href="/blog?q=react&amp;page=2"');
-    expect(html).not.toContain("category=");
-    expect(html).not.toContain("tag=");
-  });
-
   it("shows the range text when the total is known", () => {
     const html = render({ page: 2, pageCount: 3, total: 30 });
 

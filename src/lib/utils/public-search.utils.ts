@@ -2,21 +2,18 @@ import { SEARCH_MAX_WORDS } from "@/src/lib/constants/public-post.constants";
 
 /** The filter that one blog address asks for. */
 export type PublicPostListFilter =
-  | { kind: "search"; query: string }
   | { kind: "tag"; key: string }
   | { kind: "category"; key: string }
   | { kind: "all" };
 
 /**
- * Reads the filter of an address. A search wins over a tag, and a tag wins over
- * a category, so only one filter is ever applied to the list.
+ * Reads the filter of a blog address. A tag wins over a category, so only one
+ * filter is ever applied to the list. Search lives on /search.
  */
 export function resolvePublicPostListFilter(params: {
-  q?: string | undefined;
   tag?: string | undefined;
   category?: string | undefined;
 }): PublicPostListFilter {
-  if (params.q !== undefined) return { kind: "search", query: params.q };
   if (params.tag !== undefined) return { kind: "tag", key: params.tag };
   if (params.category !== undefined) {
     return { kind: "category", key: params.category };

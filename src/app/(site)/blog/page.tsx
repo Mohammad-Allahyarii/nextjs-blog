@@ -7,17 +7,13 @@ import BlogFilters from "@/src/components/blog/blog-filters";
 import BlogPageHeader from "@/src/components/blog/blog-page-header";
 import BlogPagination from "@/src/components/blog/blog-pagination";
 import BlogSearchBox from "@/src/components/blog/blog-search-box";
-import BlogTagChip from "@/src/components/blog/blog-tag-chip";
 import { BlogListSkeleton } from "@/src/components/blog/blog-skeletons";
 import BlogTagFilter from "@/src/components/blog/blog-tag-filter";
 import PostGrid from "@/src/components/blog/post-grid";
-import { loadBlogSearchPage } from "@/src/lib/blog-search";
 import {
   BLOG_PATH,
   getBlogTagPath,
 } from "@/src/lib/constants/blog-routes.constants";
-import { SEARCH_SUGGESTED_TAG_LIMIT } from "@/src/lib/constants/public-post.constants";
-import { RATE_LIMITED_MESSAGE } from "@/src/lib/constants/rate-limit.constants";
 import {
   getCachedPublicCategories,
   getCachedPublicTags,
@@ -28,15 +24,8 @@ import {
   buildFilterChips,
   findPublicCategory,
 } from "@/src/lib/utils/public-categories.utils";
-import {
-  getSearchWords,
-  resolvePublicPostListFilter,
-} from "@/src/lib/utils/public-search.utils";
-import {
-  resolvePublicTag,
-  selectSuggestedTags,
-} from "@/src/lib/utils/public-tags.utils";
-import { getClientIp } from "@/src/lib/utils/request-ip";
+import { resolvePublicPostListFilter } from "@/src/lib/utils/public-search.utils";
+import { resolvePublicTag } from "@/src/lib/utils/public-tags.utils";
 import {
   publicPostListParamsSchema,
   publicTagKeySchema,
@@ -82,12 +71,6 @@ async function BlogListContent({ searchParams }: BlogPageProps) {
   // Every value falls back to a safe default, so a hand-written URL cannot throw.
   const params = publicPostListParamsSchema.parse(await searchParams);
   const filter = resolvePublicPostListFilter(params);
-
-  // A search replaces every other filter, so no category chips are shown and
-  // the tag and the category of the same address are ignored.
-  if (filter.kind === "search") {
-    return <BlogSearchContent page={params.page} query={filter.query} />;
-  }
 
   const categories = await getCachedPublicCategories();
 
@@ -177,94 +160,6 @@ async function BlogListContent({ searchParams }: BlogPageProps) {
           total={result.total}
           categorySlug={categorySlug}
           tagSlug={tagKey}
-        />
-      ) : null}
-    </>
-  );
-}
-
-type BlogSearchContentProps = {
-  page: number;
-  query: string;
-};
-
-// The search read is never cached, so this block is a separate server read that
-// also carries the address limit.
-async function BlogSearchContent({ page, query }: BlogSearchContentProps) {
-  const search = await loadBlogSearchPage({
-    page,
-    words: getSearchWords(query),
-    ip: await getClientIp(),
-  });
-
-  // The box keeps the query on a new mount when the address words change.
-  const searchField = <BlogSearchBox key={query} query={query} />;
-
-  if (search.status === "rate_limited") {
-    return (
-      <>
-        <BlogPageHeader search={searchField} />
-        <BlogEmptyState
-          title="کمی صبر کنید"
-          description={RATE_LIMITED_MESSAGE}
-        />
-      </>
-    );
-  }
-
-  const header = (
-    <BlogPageHeader total={search.result.total} filtered search={searchField} />
-  );
-
-  if (search.result.total === 0) {
-    const suggestedTags = selectSuggestedTags(
-      await getCachedPublicTags(),
-      SEARCH_SUGGESTED_TAG_LIMIT,
-    );
-
-    return (
-      <>
-        {header}
-        <BlogEmptyState
-          title={EMPTY_RESULT_TITLE}
-          description={`برای عبارت «${query}» نتیجه‌ای وجود ندارد. می‌توانید فیلترها را پاک کنید یا عبارت ساده‌تری را جست‌وجو کنید.`}
-          clearFiltersHref={BLOG_PATH}
-        >
-          {suggestedTags.length > 0 ? (
-            <div className="flex flex-col items-center gap-3">
-              <p className="text-label-md text-muted-foreground">
-                برچسب‌های پیشنهادی
-              </p>
-              <ul
-                aria-label="برچسب‌های پیشنهادی"
-                className="flex flex-wrap justify-center gap-2"
-              >
-                {suggestedTags.map((tag) => (
-                  <li key={tag.slug}>
-                    <BlogTagChip name={tag.name} slug={tag.slug} />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-        </BlogEmptyState>
-      </>
-    );
-  }
-
-  return (
-    <>
-      {header}
-      <PostGrid
-        posts={search.result.items}
-        cloudName={getCloudinaryCloudName()}
-      />
-      {search.result.pageCount > 1 ? (
-        <BlogPagination
-          page={search.result.page}
-          pageCount={search.result.pageCount}
-          total={search.result.total}
-          searchQuery={query}
         />
       ) : null}
     </>

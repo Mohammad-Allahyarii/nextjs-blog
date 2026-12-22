@@ -28,6 +28,24 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    return [
+      {
+        // Old search addresses keep working; a page number in the address is
+        // passed through to the new search page automatically.
+        source: "/blog",
+        has: [
+          {
+            type: "query",
+            key: "q",
+            value: "(?<q>.*)",
+          },
+        ],
+        destination: "/search?q=:q",
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [
       {

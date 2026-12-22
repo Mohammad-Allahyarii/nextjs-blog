@@ -7,6 +7,8 @@ const PARAGRAPH_LINES = ["w-full", "w-full", "w-5/6", "w-full", "w-11/12", "w-2/
 
 const TAG_PLACEHOLDERS = [0, 1, 2];
 
+const SEARCH_RESULT_PLACEHOLDERS = [0, 1, 2];
+
 // The page header and the filters render outside this boundary, so the
 // fallback only has to stand in for the grid.
 export function BlogListSkeleton() {
@@ -46,6 +48,44 @@ export function CategoryPageSkeleton() {
       </div>
 
       <BlogListSkeleton />
+    </div>
+  );
+}
+
+// Mirrors the search page: large underlined field, result count and result rows.
+export function SearchPageSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      className="mx-auto flex w-full max-w-4xl flex-col gap-6 md:gap-8"
+    >
+      <p className="sr-only">در حال بارگذاری نتایج جستجو</p>
+
+      <div className="flex flex-col gap-4">
+        <Skeleton className="h-4 w-28" />
+        <div className="flex flex-col border-b-2 border-border pb-2 md:pb-3">
+          <Skeleton className="h-11 w-full rounded-control md:h-10" />
+        </div>
+        <Skeleton className="h-5 w-48" />
+      </div>
+
+      <div aria-hidden="true" className="flex flex-col gap-grid">
+        {SEARCH_RESULT_PLACEHOLDERS.map((key) => (
+          <div
+            key={key}
+            className="flex flex-col gap-4 rounded-card border border-border bg-surface p-card shadow-card sm:grid sm:grid-cols-12 sm:items-center sm:gap-grid"
+          >
+            <Skeleton className="aspect-16/10 w-full rounded-control sm:col-span-4" />
+            <div className="flex flex-col gap-2 sm:col-span-8">
+              <Skeleton className="h-6 w-24 rounded-chip" />
+              <Skeleton className="h-6 w-full" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-2/3" />
+              <Skeleton className="mt-2 h-4 w-40" />
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

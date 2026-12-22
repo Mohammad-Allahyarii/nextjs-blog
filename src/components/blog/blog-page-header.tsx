@@ -9,7 +9,7 @@ const DESCRIPTION =
 type BlogPageHeaderProps = {
   /** Real number of posts in the current view. Omitted while loading. */
   total?: number;
-  /** True for a category, tag or search view. */
+  /** True for a category or tag view. */
   filtered?: boolean;
   /** The ruled search field under the description. */
   search?: ReactNode;

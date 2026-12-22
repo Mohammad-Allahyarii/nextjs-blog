@@ -1,27 +1,30 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
-  getBlogSearchHref,
+  getSearchHref,
   isSearchableQuery,
   isSearchShortcut,
-  openSiteSearch,
-  subscribeSiteSearchOpen,
 } from "@/src/lib/utils/search.utils";
 
-describe("getBlogSearchHref", () => {
-  it("builds the blog search address", () => {
-    expect(getBlogSearchHref("react")).toBe("/blog?q=react");
+describe("getSearchHref", () => {
+  it("builds the search address", () => {
+    expect(getSearchHref("react")).toBe("/search?q=react");
   });
 
   it("encodes Persian words and symbols", () => {
-    expect(getBlogSearchHref("ری‌اکت")).toBe(
-      "/blog?q=%D8%B1%DB%8C%E2%80%8C%D8%A7%DA%A9%D8%AA",
+    expect(getSearchHref("ری‌اکت")).toBe(
+      "/search?q=%D8%B1%DB%8C%E2%80%8C%D8%A7%DA%A9%D8%AA",
     );
-    expect(getBlogSearchHref("c#")).toBe("/blog?q=c%23");
+    expect(getSearchHref("c#")).toBe("/search?q=c%23");
   });
 
   it("trims the words before they reach the address", () => {
-    expect(getBlogSearchHref("  react  ")).toBe("/blog?q=react");
+    expect(getSearchHref("  react  ")).toBe("/search?q=react");
+  });
+
+  it("keeps page 1 clean and adds the page number from page 2", () => {
+    expect(getSearchHref("react", 1)).toBe("/search?q=react");
+    expect(getSearchHref("react", 2)).toBe("/search?q=react&page=2");
   });
 });
 
@@ -55,22 +58,5 @@ describe("isSearchShortcut", () => {
     expect(
       isSearchShortcut({ code: "KeyJ", ctrlKey: true, metaKey: false }),
     ).toBe(false);
-  });
-});
-
-describe("site search event", () => {
-  it("notifies a subscriber of an open request and stops after it leaves", () => {
-    vi.stubGlobal("window", new EventTarget());
-    const handler = vi.fn();
-    const unsubscribe = subscribeSiteSearchOpen(handler);
-
-    openSiteSearch();
-    expect(handler).toHaveBeenCalledTimes(1);
-
-    unsubscribe();
-    openSiteSearch();
-    expect(handler).toHaveBeenCalledTimes(1);
-
-    vi.unstubAllGlobals();
   });
 });

@@ -107,12 +107,12 @@ describe("SiteBottomNav", () => {
     expect(html).not.toContain(GUEST_WRITE_HREF);
   });
 
-  it("opens the search dialog through the search button", () => {
+  it("links the search action to the search page", () => {
     const html = render();
-    const button = html.match(/<button[^>]*>/)?.[0] ?? "";
 
-    expect(button).toContain('aria-haspopup="dialog"');
+    expect(linkTag(html, "/search")).not.toBe("");
     expect(html).toContain("جستجو");
+    expect(html).not.toContain('aria-haspopup="dialog"');
   });
 });
 
@@ -139,6 +139,14 @@ describe("SiteBottomNav active state", () => {
     const html = render();
 
     expect(linkTag(html, "/categories")).toContain('aria-current="page"');
+  });
+
+  it("marks the search link on the search page", () => {
+    state.pathname = "/search";
+
+    const html = render();
+
+    expect(linkTag(html, "/search")).toContain('aria-current="page"');
   });
 
   it("marks the write action and hides the pill on the editor page", () => {

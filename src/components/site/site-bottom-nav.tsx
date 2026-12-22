@@ -11,9 +11,9 @@ import BottomNav, {
   type BottomNavItem,
 } from "@/src/components/ui/bottom-nav";
 import { authClient } from "@/src/lib/auth-client";
+import { SEARCH_PATH } from "@/src/lib/constants/blog-routes.constants";
 import { NEW_POST_PATH } from "@/src/lib/constants/post-routes.constants";
 import { buildAuthLoginPath } from "@/src/lib/utils/callback-path.utils";
-import { openSiteSearch } from "@/src/lib/utils/search.utils";
 import {
   getNavActiveState,
   type NavActiveState,
@@ -25,9 +25,8 @@ const NAV_CLASS = "md:hidden";
 const SEARCH_ITEM: BottomNavItem = {
   key: "search",
   label: "جستجو",
+  href: SEARCH_PATH,
   icon: SearchIcon,
-  onClick: openSiteSearch,
-  ariaHaspopup: "dialog",
 };
 
 function withActiveState(
@@ -80,7 +79,7 @@ export default function SiteBottomNav() {
       },
       getNavActiveState(pathname, "/categories"),
     ),
-    SEARCH_ITEM,
+    withActiveState(SEARCH_ITEM, getNavActiveState(pathname, SEARCH_PATH)),
   ];
 
   return (

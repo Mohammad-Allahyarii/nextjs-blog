@@ -11,9 +11,8 @@ import type {
   SearchTagSuggestion,
 } from "@/src/lib/types/search.types";
 import {
-  getBlogSearchHref,
+  getSearchHref,
   isSearchShortcut,
-  subscribeSiteSearchOpen,
 } from "@/src/lib/utils/search.utils";
 
 const TRIGGER_LABEL = "جستجو در مقاله‌ها";
@@ -81,12 +80,6 @@ export default function SiteSearch({ tags, categories }: SiteSearchProps) {
     return () => window.removeEventListener("keydown", handleShortcut);
   }, [routeKey]);
 
-  // The mobile bottom nav asks for the same dialog through a window event.
-  useEffect(
-    () => subscribeSiteSearchOpen(() => setOpenRoute(routeKey)),
-    [routeKey],
-  );
-
   // Closing hands the keyboard back to the button that opened the dialog.
   useEffect(() => {
     if (wasOpen.current && !isOpen) buttonRef.current?.focus();
@@ -95,7 +88,7 @@ export default function SiteSearch({ tags, categories }: SiteSearchProps) {
 
   function handleNavigate(query: string) {
     setOpenRoute(null);
-    router.push(getBlogSearchHref(query));
+    router.push(getSearchHref(query));
   }
 
   return (

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   BLOG_PATH,
   CATEGORIES_PATH,
+  SEARCH_PATH,
   getBlogPostPath,
   getBlogTagPath,
   getCategoryPath,
@@ -30,5 +31,9 @@ describe("blog routes", () => {
     expect(CATEGORIES_PATH).toBe("/categories");
     expect(getCategoryPath("react")).toBe("/categories/react");
     expect(getCategoryPath("a&b")).toBe("/categories/a%26b");
+  });
+
+  it("points the search page at /search", () => {
+    expect(SEARCH_PATH).toBe("/search");
   });
 });
