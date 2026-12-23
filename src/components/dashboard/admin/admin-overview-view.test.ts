@@ -175,6 +175,24 @@ describe("AdminOverviewView", () => {
     expect(html).not.toContain("<script");
   });
 
+  it("keeps stat cards in a two-column grid with semantic status tones", () => {
+    const html = render(
+      {
+        posts: POSTS,
+        comments: COMMENTS,
+        users: null,
+        recentAudit: null,
+      },
+      { posts: false, comments: false },
+    );
+
+    expect(html).toContain("grid-cols-2");
+    expect(html).toContain("text-success");
+    expect(html).toContain("text-warning");
+    expect(html).toContain("text-danger");
+    expect(html).not.toContain("text-primary");
+  });
+
   it("renders every post and comment status label", () => {
     const html = render({
       posts: POSTS,

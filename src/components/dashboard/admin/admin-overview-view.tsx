@@ -2,6 +2,11 @@ import Link from "next/link";
 
 import AdminSignupChart from "@/src/components/dashboard/admin/admin-signup-chart";
 import AuditLogActionBadge from "@/src/components/dashboard/audit-log/audit-log-action-badge";
+import OverviewStatCard, {
+  type StatTone,
+} from "@/src/components/dashboard/overview/overview-stat-card";
+import type { IconName } from "@/src/components/icons/icon";
+import Card from "@/src/components/ui/card";
 import EmptyState from "@/src/components/ui/empty-state";
 import { CommentStatus, PostStatus } from "@/src/generated/prisma/enums";
 import {
@@ -21,10 +26,30 @@ import { cn } from "@/src/lib/utils/ui.utils";
 const POST_QUEUE_HREF = "/dashboard/admin/posts?status=PENDING";
 const COMMENT_QUEUE_HREF = "/dashboard/admin/comments?status=PENDING";
 
-const countFormatter = new Intl.NumberFormat("fa-IR");
+const VIEW_ALL_CLASS =
+  "focus-ring motion-fast inline-flex min-h-9 items-center rounded-control text-label-md text-primary hover:text-primary-hover hover:underline";
 
-const CARD_CLASS =
-  "rounded-card border border-border bg-surface p-3 sm:p-card shadow-card";
+type StatusPresentation = {
+  icon: IconName;
+  tone: StatTone;
+};
+
+// Status icons use the semantic status tokens, never the primary accent, so
+// published and pending are clearly different at a glance.
+const POST_STATUS_PRESENTATION: Record<PostStatus, StatusPresentation> = {
+  DRAFT: { icon: "edit_note", tone: "neutral" },
+  PENDING: { icon: "rule", tone: "warning" },
+  PUBLISHED: { icon: "article", tone: "success" },
+  REJECTED: { icon: "filter_off", tone: "danger" },
+  ARCHIVED: { icon: "library_books", tone: "neutral" },
+};
+
+const COMMENT_STATUS_PRESENTATION: Record<CommentStatus, StatusPresentation> = {
+  PENDING: { icon: "rule", tone: "warning" },
+  APPROVED: { icon: "chat_bubble", tone: "success" },
+  REJECTED: { icon: "filter_off", tone: "danger" },
+  SPAM: { icon: "close", tone: "neutral" },
+};
 
 type QueueAccess = {
   posts: boolean;
@@ -37,83 +62,26 @@ type AdminOverviewViewProps = {
   className?: string;
 };
 
-type StatCardProps = {
-  label: string;
-  value: number;
-  href?: string;
-  linkLabel?: string;
-  className?: string;
-};
-
-function StatCard({
-  label,
-  value,
-  href,
-  linkLabel,
-  className,
-}: StatCardProps) {
-  const body = (
-    <>
-      <p className="text-label text-muted-foreground min-w-0">{label}</p>
-      <p className="mt-1 text-headline-lg text-foreground">
-        {countFormatter.format(value)}
-      </p>
-      {linkLabel ? (
-        <span className="mt-2 block text-label text-primary group-hover:underline">
-          {linkLabel}
-        </span>
-      ) : null}
-    </>
-  );
-
-  if (!href) {
-    return <div className={cn(CARD_CLASS, className)}>{body}</div>;
-  }
-
-  return (
-    <Link
-      href={href}
-      className={cn(
-        "focus-ring group hover:border-border-strong motion-fast",
-        CARD_CLASS,
-        className,
-      )}
-    >
-      {body}
-    </Link>
-  );
-}
-
 function RecentActivity({
   items,
 }: {
   items: NonNullable<AdminOverview["recentAudit"]>;
 }) {
   return (
-    <section className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-headline-sm text-foreground">
-          فعالیت‌های اخیر
-        </h2>
-        <Link
-          href={AUDIT_LOG_PATH}
-          className="focus-ring rounded-control text-label text-primary hover:underline"
-        >
+    <Card
+      title="فعالیت‌های اخیر"
+      actions={
+        <Link href={AUDIT_LOG_PATH} className={VIEW_ALL_CLASS}>
           مشاهده‌ی همه
         </Link>
-      </div>
-
+      }
+    >
       {items.length === 0 ? (
         <p className="text-body-sm text-muted-foreground">
           فعالیتی ثبت نشده است.
         </p>
       ) : (
-        <ul
-          className={cn(
-            "flex flex-col divide-y divide-border overflow-hidden",
-            CARD_CLASS,
-          )}
-        >
+        <ul className="flex flex-col divide-y divide-border">
           {items.map((item) => {
             const targetHref = getAuditTargetHref(
               item.targetType,
@@ -129,12 +97,12 @@ function RecentActivity({
             return (
               <li
                 key={item.id}
-                className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3"
+                className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 first:pt-0 last:pb-0"
               >
                 <time
                   dateTime={item.createdAt}
                   title={item.createdAt}
-                  className="text-label whitespace-nowrap text-subtle-foreground"
+                  className="text-label-md whitespace-nowrap text-subtle-foreground tabular-nums"
                 >
                   {formatDate(item.createdAt)}
                 </time>
@@ -142,7 +110,7 @@ function RecentActivity({
                   {item.actor ? item.actor.name : "نامشخص"}
                 </span>
                 <AuditLogActionBadge action={item.action} />
-                <span className="ms-auto text-body-sm text-muted-foreground">
+                <span className="ms-auto min-w-0 text-body-sm text-muted-foreground">
                   {targetTypeLabel}{" "}
                   {targetHref ? (
                     <Link
@@ -160,7 +128,7 @@ function RecentActivity({
           })}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -185,76 +153,93 @@ export default function AdminOverviewView({
   return (
     <div className={cn("flex flex-col gap-section-dashboard", className)}>
       {posts ? (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-headline-sm text-foreground">مقاله‌ها</h2>
-          <div className="grid gap-3 sm:gap-grid grid-cols-2 xl:grid-cols-3">
-            {Object.values(PostStatus).map((status) => (
-              <StatCard
-                key={status}
-                label={POST_STATUS_LABELS[status]}
-                value={posts.byStatus[status]}
-                href={
-                  status === PostStatus.PENDING && queueAccess.posts
-                    ? POST_QUEUE_HREF
-                    : undefined
-                }
-                linkLabel={
-                  status === PostStatus.PENDING && queueAccess.posts
-                    ? "رفتن به صف بررسی"
-                    : undefined
-                }
-              />
-            ))}
-            <StatCard
+        <Card title="مقاله‌ها">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-grid">
+            {Object.values(PostStatus).map((status) => {
+              const canOpenQueue =
+                status === PostStatus.PENDING && queueAccess.posts;
+              const presentation = POST_STATUS_PRESENTATION[status];
+
+              return (
+                <OverviewStatCard
+                  key={status}
+                  label={POST_STATUS_LABELS[status]}
+                  value={posts.byStatus[status]}
+                  icon={presentation.icon}
+                  tone={presentation.tone}
+                  href={canOpenQueue ? POST_QUEUE_HREF : undefined}
+                  linkLabel={canOpenQueue ? "رفتن به صف بررسی" : undefined}
+                />
+              );
+            })}
+            <OverviewStatCard
               label="منتشرشده در ۳۰ روز گذشته"
               value={posts.publishedLast30Days}
-              className="col-span-2 xl:col-span-1"
+              icon="insights"
             />
           </div>
-        </section>
+        </Card>
       ) : null}
 
       {comments ? (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-headline-sm text-foreground">نظرها</h2>
-          <div className="grid gap-3 sm:gap-grid grid-cols-2 xl:grid-cols-3">
-            {Object.values(CommentStatus).map((status) => (
-              <StatCard
-                key={status}
-                label={COMMENT_STATUS_LABELS[status]}
-                value={comments.byStatus[status]}
-                href={
-                  status === CommentStatus.PENDING && queueAccess.comments
-                    ? COMMENT_QUEUE_HREF
-                    : undefined
-                }
-                linkLabel={
-                  status === CommentStatus.PENDING && queueAccess.comments
-                    ? "رفتن به صف بررسی"
-                    : undefined
-                }
-              />
-            ))}
-            <StatCard
+        <Card title="نظرها">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-grid">
+            {Object.values(CommentStatus).map((status) => {
+              const canOpenQueue =
+                status === CommentStatus.PENDING && queueAccess.comments;
+              const presentation = COMMENT_STATUS_PRESENTATION[status];
+
+              return (
+                <OverviewStatCard
+                  key={status}
+                  label={COMMENT_STATUS_LABELS[status]}
+                  value={comments.byStatus[status]}
+                  icon={presentation.icon}
+                  tone={presentation.tone}
+                  href={canOpenQueue ? COMMENT_QUEUE_HREF : undefined}
+                  linkLabel={canOpenQueue ? "رفتن به صف بررسی" : undefined}
+                />
+              );
+            })}
+            <OverviewStatCard
               label="جدید در ۷ روز گذشته"
               value={comments.last7Days}
-              className="col-span-2 xl:col-span-1"
+              icon="insights"
+              className="col-span-2"
             />
           </div>
-        </section>
+        </Card>
       ) : null}
 
       {users ? (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-headline-sm text-foreground">کاربران</h2>
-          <div className="grid gap-3 sm:gap-grid grid-cols-2 xl:grid-cols-4">
-            <StatCard label="همه‌ی کاربران" value={users.total} />
-            <StatCard label="بن‌شده" value={users.banned} />
-            <StatCard label="جدید در ۷ روز گذشته" value={users.last7Days} />
-            <StatCard label="جدید در ۳۰ روز گذشته" value={users.last30Days} />
-          </div>
+        <div className="flex flex-col gap-3">
+          <Card title="کاربران">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-grid">
+              <OverviewStatCard
+                label="همه‌ی کاربران"
+                value={users.total}
+                icon="group"
+              />
+              <OverviewStatCard
+                label="بن‌شده"
+                value={users.banned}
+                icon="lock"
+                tone="danger"
+              />
+              <OverviewStatCard
+                label="جدید در ۷ روز گذشته"
+                value={users.last7Days}
+                icon="insights"
+              />
+              <OverviewStatCard
+                label="جدید در ۳۰ روز گذشته"
+                value={users.last30Days}
+                icon="insights"
+              />
+            </div>
+          </Card>
           <AdminSignupChart points={users.dailySignups} />
-        </section>
+        </div>
       ) : null}
 
       {recentAudit ? <RecentActivity items={recentAudit} /> : null}
