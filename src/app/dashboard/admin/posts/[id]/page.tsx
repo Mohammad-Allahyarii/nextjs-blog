@@ -52,15 +52,15 @@ async function StaffPostDetailContent({ params }: StaffPostDetailPageProps) {
         }
       />
 
-      {isOwnPost ? null : (
-        <PostReviewActions postId={post.id} status={post.status} />
-      )}
-
       <StaffPostDetail
         post={post}
         cloudName={cloudName}
         isOwnPost={isOwnPost}
       />
+
+      {isOwnPost ? null : (
+        <PostReviewActions postId={post.id} status={post.status} />
+      )}
     </>
   );
 }
