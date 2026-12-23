@@ -28,7 +28,7 @@ function item(overrides: Partial<AuditLogListItem> = {}): AuditLogListItem {
     targetId: "12",
     meta: null,
     createdAt: "2026-12-04T10:00:00.000Z",
-    actor: { id: "user_1", name: "سارا", email: "sara@example.com" },
+    actor: { id: "user_1", name: "سارا", email: "sara@example.com", role: "admin", image: null },
     ...overrides,
   };
 }
@@ -37,60 +37,68 @@ function render(items: AuditLogListItem[]): string {
   return renderToStaticMarkup(
     createElement(AuditLogTable, {
       items,
-      params: auditLogSearchSchema.parse({}),
     }),
   );
 }
 
 describe("AuditLogTable", () => {
-  it("links the target only through getAuditTargetHref", () => {
-    const posts = render([item({ targetType: "post", targetId: "12" })]);
-    const settings = render([item({ targetType: "settings", targetId: "1" })]);
-
-    expect(posts).toContain('href="/dashboard/admin/posts/12"');
-    expect(settings).toContain('href="/dashboard/admin/settings"');
+  it("renders actor with avatar initial and role in muted text", () => {
+    const html = render([item({ actor: { id: "user_1", name: "سارا", email: "sara@example.com", role: "مدیر", image: null } })]);
+    expect(html).toContain("س");
+    expect(html).toContain("مدیر");
   });
 
-  it("builds no target link from an id that is not a route id", () => {
-    const html = render([item({ targetId: "post/12?x=1" })]);
-
-    expect(html).not.toContain('href="/dashboard/admin/posts/');
-  });
-
-  it("links the actor to the actor filter and keeps it out of the target", () => {
-    const html = render([item()]);
-
-    expect(html).toContain('href="?actor=user_1"');
-    expect(html).toContain("sara@example.com");
-  });
-
-  it("shows نامشخص without a link when the actor was deleted", () => {
+  it("renders actor as nameless when actor is null", () => {
     const html = render([item({ actor: null })]);
-
-    expect(html).toContain("نامشخص");
-    expect(html).not.toContain("?actor=");
+    expect(html).toContain("ناشناس");
   });
 
-  it("offers a link that filters on the same target", () => {
-    const html = render([item({ targetType: "tag", targetId: "7" })]);
-
-    expect(html).toContain("فیلتر این هدف");
-    expect(html).toContain("targetType=tag");
-    expect(html).toContain("targetId=7");
-  });
-
-  it("renders a destructive action with the danger tokens", () => {
+  it("renders action chip with correct tone for destructive action", () => {
     const html = render([item({ action: "post:takedown" })]);
-
     expect(html).toContain("برداشتن مقاله");
     expect(html).toContain("bg-danger-soft");
   });
 
-  it("renders the other actions with the neutral tokens", () => {
-    const html = render([item({ action: "post:approve" })]);
+  it("renders action chip with correct tone for role change (warning dot)", () => {
+    const html = render([item({ action: "user:set-role" })]);
+    expect(html).toContain("تغییر نقش");
+    expect(html).toContain("bg-warning");
+  });
 
+  it("renders action chip with neutral tone for other actions", () => {
+    const html = render([item({ action: "post:approve" })]);
     expect(html).toContain("تأیید مقاله");
-    expect(html).toContain("bg-surface-muted");
-    expect(html).not.toContain("bg-danger-soft");
+    expect(html).toContain("bg-primary-soft");
+  });
+
+  it("renders target description for role change from meta", () => {
+    const html = render([
+      item({
+        action: "user:set-role",
+        meta: { from: "user", to: "editor" },
+      }),
+    ]);
+    expect(html).toContain("user ← editor");
+  });
+
+  it("renders target description for tag merge from meta", () => {
+    const html = render([
+      item({
+        action: "tag:merge",
+        meta: { sourceName: "یادداشت‌نویسی", targetId: 5 },
+      }),
+    ]);
+    expect(html).toContain("یادداشت‌نویسی ادغام شد با");
+  });
+
+  it("renders time in Persian digits", () => {
+    const html = render([item()]);
+    expect(html).toContain("۱۳:۳۰");
+  });
+
+  it("does not expose actor email in table cell", () => {
+    const html = render([item()]);
+    // The new table does not show email in a separate span
+    expect(html).not.toContain("sara@example.com");
   });
 });
