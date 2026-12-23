@@ -37,20 +37,36 @@ function buildHref(params: TaxonomyListParams) {
 }
 
 const CategoriesPage = ({ searchParams }: CategoriesPageProps) => {
+  // Read on the server: the browser has no cloud name to render a preview with.
+  const cloudName = getCloudinaryCloudName();
+
   return (
     <div className="flex flex-col gap-section-dashboard px-gutter py-section-dashboard">
       <PageHeader
         title="دسته‌بندی‌ها"
         description="دسته‌بندی‌های مقاله‌ها را مدیریت کنید."
+        actions={
+          <CreateTaxonomyButton
+            label="افزودن دسته‌بندی"
+            dialogTitle="دسته‌بندی جدید"
+            action={createCategoryAction}
+            kind="category"
+            cloudName={cloudName}
+            className="w-full md:w-auto"
+          />
+        }
       />
       <Suspense fallback={<TaxonomyContentSkeleton kind="category" />}>
-        <CategoriesContent searchParams={searchParams} />
+        <CategoriesContent searchParams={searchParams} cloudName={cloudName} />
       </Suspense>
     </div>
   );
 };
 
-async function CategoriesContent({ searchParams }: CategoriesPageProps) {
+async function CategoriesContent({
+  searchParams,
+  cloudName,
+}: CategoriesPageProps & { cloudName: string | undefined }) {
   // Layouts are not re-run on client navigation, so the page checks its own
   // permission as well.
   await requirePermission({ category: ["manage"] });
@@ -60,24 +76,16 @@ async function CategoriesContent({ searchParams }: CategoriesPageProps) {
   const params = taxonomyListParamsSchema.parse(await searchParams);
 
   const result = await listCategories(params);
-  // Read on the server: the browser has no cloud name to render a preview with.
-  const cloudName = getCloudinaryCloudName();
 
   return (
-    <>
+    <section
+      aria-label="فهرست دسته‌بندی‌ها"
+      className="rounded-card border border-border bg-surface shadow-card"
+    >
       <TaxonomyToolbar
         action="/dashboard/admin/categories"
         searchLabel="جستجوی دسته‌بندی"
         defaultQuery={params.q}
-        createSlot={
-          <CreateTaxonomyButton
-            label="افزودن دسته‌بندی"
-            dialogTitle="دسته‌بندی جدید"
-            action={createCategoryAction}
-            kind="category"
-            cloudName={cloudName}
-          />
-        }
       />
       <TaxonomyList
         kind="category"
@@ -87,15 +95,19 @@ async function CategoriesContent({ searchParams }: CategoriesPageProps) {
         deleteAction={deleteCategoryAction}
         cloudName={cloudName}
       />
-      <Pagination
-        page={result.page}
-        pageCount={result.pageCount}
-        total={result.total}
-        pageSize={TAXONOMY_PAGE_SIZE}
-        itemLabel="دسته‌بندی"
-        getHref={buildHref(params)}
-      />
-    </>
+      {result.total > 0 ? (
+        <Pagination
+          page={result.page}
+          pageCount={result.pageCount}
+          total={result.total}
+          pageSize={TAXONOMY_PAGE_SIZE}
+          itemLabel="دسته‌بندی"
+          label="صفحه‌بندی دسته‌بندی‌ها"
+          getHref={buildHref(params)}
+          className="border-t border-border px-card py-4"
+        />
+      ) : null}
+    </section>
   );
 }
 

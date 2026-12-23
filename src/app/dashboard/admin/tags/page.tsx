@@ -46,6 +46,15 @@ const TagsPage = ({ searchParams }: TagsPageProps) => {
       <PageHeader
         title="برچسب‌ها"
         description="برچسب‌های مقاله‌ها را مدیریت کنید، پیشنهادها را تعیین کنید و برچسب‌های تکراری را ادغام کنید."
+        actions={
+          <CreateTaxonomyButton
+            label="افزودن برچسب"
+            dialogTitle="برچسب جدید"
+            action={createTagAction}
+            kind="tag"
+            className="w-full md:w-auto"
+          />
+        }
       />
       <Suspense fallback={<TaxonomyContentSkeleton kind="tag" />}>
         <TagsContent searchParams={searchParams} />
@@ -73,7 +82,14 @@ async function TagsContent({ searchParams }: TagsPageProps) {
   ]);
 
   return (
-    <>
+    <section
+      aria-label="فهرست برچسب‌ها"
+      className="rounded-card border border-border bg-surface shadow-card"
+    >
+      <div className="border-b border-border px-card">
+        <TagSuggestedFilter current={params.suggested} query={params.q} />
+      </div>
+
       <TaxonomyToolbar
         action="/dashboard/admin/tags"
         searchLabel="جستجوی برچسب"
@@ -81,16 +97,7 @@ async function TagsContent({ searchParams }: TagsPageProps) {
         preservedParams={{
           suggested: params.suggested === "all" ? undefined : params.suggested,
         }}
-        createSlot={
-          <CreateTaxonomyButton
-            label="افزودن برچسب"
-            dialogTitle="برچسب جدید"
-            action={createTagAction}
-            kind="tag"
-          />
-        }
       />
-      <TagSuggestedFilter current={params.suggested} query={params.q} />
       <TaxonomyList
         kind="tag"
         items={result.items}
@@ -101,15 +108,19 @@ async function TagsContent({ searchParams }: TagsPageProps) {
         mergeOptions={mergeOptions}
         suggestedAction={setTagSuggestedAction}
       />
-      <Pagination
-        page={result.page}
-        pageCount={result.pageCount}
-        total={result.total}
-        pageSize={TAXONOMY_PAGE_SIZE}
-        itemLabel="برچسب"
-        getHref={buildHref(params)}
-      />
-    </>
+      {result.total > 0 ? (
+        <Pagination
+          page={result.page}
+          pageCount={result.pageCount}
+          total={result.total}
+          pageSize={TAXONOMY_PAGE_SIZE}
+          itemLabel="برچسب"
+          label="صفحه‌بندی برچسب‌ها"
+          getHref={buildHref(params)}
+          className="border-t border-border px-card py-4"
+        />
+      ) : null}
+    </section>
   );
 }
 

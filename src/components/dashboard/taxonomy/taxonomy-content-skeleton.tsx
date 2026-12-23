@@ -1,10 +1,18 @@
 import PaginationSkeleton from "@/src/components/ui/pagination-skeleton";
 import Skeleton from "@/src/components/ui/skeleton";
-import TableSkeleton from "@/src/components/ui/table-skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/src/components/ui/table";
+import { cn } from "@/src/lib/utils/ui.utils";
 
 const TABLE_ROWS = 6;
-const MOBILE_CARDS = [0, 1, 2, 3];
-const SUGGESTED_CHIPS = [0, 1, 2];
+const MOBILE_ROWS = [0, 1, 2];
+const SUGGESTED_TABS = [0, 1, 2];
 
 type TaxonomyKind = "category" | "tag";
 
@@ -13,66 +21,134 @@ type TaxonomyContentSkeletonProps = {
 };
 
 /**
- * Mirrors the taxonomy page content: toolbar, the tag-only suggested filter,
- * the list in its table and card layouts, and the pagination row.
+ * Mirrors the taxonomy page content inside one card: the tag-only suggested
+ * tabs, the search bar, the list in its table and stacked layouts, and the
+ * pagination row.
  */
 export default function TaxonomyContentSkeleton({
   kind,
 }: TaxonomyContentSkeletonProps) {
   const showsSuggested = kind === "tag";
-  const columns = showsSuggested ? 5 : 4;
 
   return (
-    <div aria-busy="true" className="flex flex-col gap-section-dashboard">
-      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-        <Skeleton className="h-11 w-full md:max-w-sm" />
-        <Skeleton className="h-11 w-36 max-w-full" />
-      </div>
-
+    <div
+      aria-busy="true"
+      className="overflow-hidden rounded-card border border-border bg-surface shadow-card"
+    >
       {showsSuggested ? (
-        <div className="flex items-center gap-2 overflow-x-auto pb-2">
-          {SUGGESTED_CHIPS.map((key) => (
-            <Skeleton key={key} className="h-9 w-20 shrink-0 rounded-chip" />
-          ))}
+        <div className="border-b border-border px-card">
+          <div className="no-scrollbar flex w-full max-w-full gap-6 overflow-x-auto md:w-fit">
+            {SUGGESTED_TABS.map((key) => (
+              <Skeleton key={key} className="h-11 w-16 shrink-0 rounded-none" />
+            ))}
+          </div>
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-3">
-        <TableSkeleton
-          rows={TABLE_ROWS}
-          columns={columns}
-          className="hidden overflow-hidden rounded-card border border-border bg-surface shadow-card md:block"
-        />
-        <ul className="flex flex-col gap-3 md:hidden">
-          {MOBILE_CARDS.map((key) => (
-            <li key={key}>
-              <article className="rounded-card border border-border bg-surface p-card shadow-card">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <Skeleton className="h-6 w-2/3" />
-                    <Skeleton className="h-5 w-1/3" />
-                  </div>
-                  <Skeleton className="size-9 shrink-0" />
-                </div>
-
-                {showsSuggested ? (
-                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-3">
-                    <Skeleton className="h-5 w-32" />
-                    <Skeleton className="h-9 w-14 shrink-0 rounded-chip" />
-                  </div>
-                ) : null}
-
-                <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-3">
-                  <Skeleton className="h-5 w-20" />
-                  <Skeleton className="h-6 w-8" />
-                </div>
-              </article>
-            </li>
-          ))}
-        </ul>
+      <div className="flex flex-col gap-3 border-b border-border bg-surface-notebook px-card py-3 md:flex-row md:items-end">
+        <div className="w-full min-w-0 md:flex-1">
+          <Skeleton className="h-11 w-full" />
+        </div>
+        <div className="grid grid-cols-1 gap-3 md:flex md:items-end">
+          <Skeleton className="h-11 w-full md:w-24" />
+        </div>
       </div>
 
-      <PaginationSkeleton />
+      <div className="hidden md:block">
+        <Table
+          caption="در حال بارگذاری فهرست"
+          className={cn(
+            "table-fixed",
+            showsSuggested ? "min-w-4xl" : "min-w-3xl",
+          )}
+        >
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>
+                <Skeleton className="h-3 w-16" />
+              </TableHead>
+              {showsSuggested ? (
+                <TableHead className="w-36">
+                  <Skeleton className="h-3 w-14" />
+                </TableHead>
+              ) : null}
+              <TableHead className="w-44">
+                <Skeleton className="h-3 w-24" />
+              </TableHead>
+              <TableHead className="w-28">
+                <Skeleton className="h-3 w-20" />
+              </TableHead>
+              <TableHead className="w-20">
+                <div className="flex justify-end">
+                  <Skeleton className="h-3 w-14" />
+                </div>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {Array.from({ length: TABLE_ROWS }).map((_, row) => (
+              <TableRow key={row} className="hover:bg-transparent">
+                <TableCell>
+                  <div className="flex min-w-0 flex-col gap-1.5">
+                    <Skeleton className="h-4 w-32 max-w-full" />
+                    <Skeleton className="h-3 w-48 max-w-full" />
+                  </div>
+                </TableCell>
+                {showsSuggested ? (
+                  <TableCell>
+                    <Skeleton className="h-6 w-24 rounded-chip" />
+                  </TableCell>
+                ) : null}
+                <TableCell>
+                  <Skeleton className="h-4 w-28 max-w-full" />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="h-4 w-10" />
+                </TableCell>
+                <TableCell>
+                  <div className="flex justify-end">
+                    <Skeleton className="size-9" />
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+
+      <ul className="flex flex-col divide-y divide-rule-line md:hidden">
+        {MOBILE_ROWS.map((key) => (
+          <li key={key}>
+            <div className="flex flex-col gap-3 p-4">
+              <div className="flex min-w-0 items-start justify-between gap-2">
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <Skeleton className="h-4 w-32 max-w-full" />
+                  <Skeleton className="h-3 w-48 max-w-full" />
+                </div>
+                <Skeleton className="size-9 shrink-0" />
+              </div>
+
+              <Skeleton className="h-10 w-full" />
+
+              {showsSuggested ? (
+                <div className="flex items-center justify-between gap-2">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-6 w-24 shrink-0 rounded-chip" />
+                </div>
+              ) : null}
+
+              <div className="flex items-center justify-between gap-2">
+                <Skeleton className="h-4 w-20" />
+                <Skeleton className="h-4 w-10" />
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <div className="border-t border-border px-card py-4">
+        <PaginationSkeleton />
+      </div>
     </div>
   );
 }

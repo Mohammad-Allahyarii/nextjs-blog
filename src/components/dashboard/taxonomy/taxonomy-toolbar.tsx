@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import FilterSubmitButton from "@/src/components/common/filter-submit-button";
+import FilterBar from "@/src/components/ui/filter-bar";
 import FilterForm, {
   type PreservedParams,
 } from "@/src/components/ui/filter-form";
@@ -9,17 +10,16 @@ type TaxonomyToolbarProps = {
   /** Path of the page that renders this toolbar. */
   action: string;
   searchLabel: string;
-  createSlot: ReactNode;
   defaultQuery?: string;
   /** Other list filters that must survive a new search. */
   preservedParams?: PreservedParams;
   className?: string;
 };
 
+/** Notebook search row at the top of a taxonomy list card. */
 export default function TaxonomyToolbar({
   action,
   searchLabel,
-  createSlot,
   defaultQuery,
   preservedParams,
   className,
@@ -29,7 +29,7 @@ export default function TaxonomyToolbar({
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 md:flex-row md:items-end md:justify-between",
+        "border-b border-border bg-surface-notebook px-card py-3",
         className,
       )}
     >
@@ -37,18 +37,22 @@ export default function TaxonomyToolbar({
         action={action}
         stateKey={JSON.stringify([query, preservedParams ?? {}])}
         preservedParams={preservedParams}
-        className="w-full md:max-w-sm"
       >
-        <SearchBox
-          name="q"
-          label={searchLabel}
-          hideLabel
-          placeholder="نام یا نشانه‌ی آدرس"
-          defaultValue={query}
+        <FilterBar
+          search={
+            <SearchBox
+              name="q"
+              label={searchLabel}
+              hideLabel
+              placeholder="نام یا نشانه‌ی آدرس"
+              defaultValue={query}
+            />
+          }
+          actions={
+            <FilterSubmitButton variant="secondary">جستجو</FilterSubmitButton>
+          }
         />
       </FilterForm>
-
-      <div className="flex items-center gap-2">{createSlot}</div>
     </div>
   );
 }

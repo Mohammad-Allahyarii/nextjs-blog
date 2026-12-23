@@ -11,6 +11,7 @@ type CreateTaxonomyButtonProps = {
   action: TaxonomyAction;
   kind: "category" | "tag";
   cloudName?: string;
+  className?: string;
 };
 
 export default function CreateTaxonomyButton({
@@ -19,12 +20,15 @@ export default function CreateTaxonomyButton({
   action,
   kind,
   cloudName,
+  className,
 }: CreateTaxonomyButtonProps) {
   const [open, setOpen] = useState(false);
 
   return (
     <>
-      <Button onClick={() => setOpen(true)}>{label}</Button>
+      <Button className={className} onClick={() => setOpen(true)}>
+        {label}
+      </Button>
 
       {/* Mounted only while open, so a previous error can never leak in. */}
       {open ? (

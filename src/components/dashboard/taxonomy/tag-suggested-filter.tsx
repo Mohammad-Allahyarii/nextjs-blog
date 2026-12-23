@@ -1,6 +1,6 @@
-import Link from "next/link";
-
-import { cn } from "@/src/lib/utils/ui.utils";
+import StatusTabs, {
+  type StatusTabItem,
+} from "@/src/components/ui/status-tabs";
 
 export type TagSuggestedFilterValue = "all" | "yes" | "no";
 
@@ -9,12 +9,6 @@ const OPTIONS: { value: TagSuggestedFilterValue; label: string }[] = [
   { value: "yes", label: "پیشنهادشده" },
   { value: "no", label: "پیشنهادنشده" },
 ];
-
-const CHIP_CLASS =
-  "inline-flex h-9 items-center rounded-chip px-4 text-body-sm motion-fast focus-ring";
-const ACTIVE_CHIP_CLASS = "bg-foreground font-medium text-background";
-const INACTIVE_CHIP_CLASS =
-  "bg-surface text-muted-foreground shadow-card hover:bg-surface-muted";
 
 /** The search term must survive a change of the suggested filter. */
 function buildHref(value: TagSuggestedFilterValue, query?: string): string {
@@ -37,28 +31,18 @@ export default function TagSuggestedFilter({
   current,
   query,
 }: TagSuggestedFilterProps) {
-  return (
-    <nav aria-label="فیلتر وضعیت پیشنهاد">
-      <ul className="flex items-center gap-2 overflow-x-auto pb-2">
-        {OPTIONS.map((option) => {
-          const isActive = option.value === current;
+  const items: StatusTabItem[] = OPTIONS.map((option) => ({
+    key: option.value,
+    label: option.label,
+    href: buildHref(option.value, query),
+    active: option.value === current,
+  }));
 
-          return (
-            <li key={option.value} className="shrink-0">
-              <Link
-                href={buildHref(option.value, query)}
-                aria-current={isActive ? "page" : undefined}
-                className={cn(
-                  CHIP_CLASS,
-                  isActive ? ACTIVE_CHIP_CLASS : INACTIVE_CHIP_CLASS,
-                )}
-              >
-                {option.label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+  return (
+    <StatusTabs
+      ariaLabel="فیلتر وضعیت پیشنهاد"
+      items={items}
+      className="border-b-0"
+    />
   );
 }
