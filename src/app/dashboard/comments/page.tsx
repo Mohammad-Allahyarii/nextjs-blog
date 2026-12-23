@@ -1,10 +1,11 @@
 import { Suspense } from "react";
 
-import Link from "next/link";
 import { z } from "zod";
 
+import { ButtonLink } from "@/src/components/common/Button";
 import AuthorCommentList from "@/src/components/dashboard/comments/author/author-comment-list";
 import AuthorCommentListSkeleton from "@/src/components/dashboard/comments/author/author-comment-list-skeleton";
+import ChatBubbleIcon from "@/src/components/icons/chat-bubble-icon";
 import EmptyState from "@/src/components/ui/empty-state";
 import PageHeader from "@/src/components/ui/page-header";
 import { requirePermission } from "@/src/lib/dal";
@@ -46,22 +47,33 @@ async function CommentsContent({ searchParams }: CommentsPageProps) {
     cursor,
   );
 
+  if (items.length === 0) {
+    return (
+      <EmptyState
+        icon={<ChatBubbleIcon className="size-6" />}
+        title="هنوز نظری روی نوشته‌های تو ثبت نشده است."
+      />
+    );
+  }
+
   return (
-    <>
-      {items.length === 0 ? (
-        <EmptyState title="هنوز نظری روی نوشته‌های تو ثبت نشده است." />
-      ) : (
-        <AuthorCommentList items={items} />
-      )}
+    <section
+      aria-label="نظرات نوشته‌های من"
+      className="rounded-card border border-border bg-surface shadow-card"
+    >
+      <AuthorCommentList items={items} />
 
       {nextCursor !== null ? (
-        <div className="flex justify-center">
-          <Link href={`/dashboard/comments?cursor=${nextCursor}`}>
+        <div className="flex justify-center border-t border-border px-card py-4">
+          <ButtonLink
+            href={`/dashboard/comments?cursor=${nextCursor}`}
+            variant="outline"
+          >
             نمایش نظرات بیشتر
-          </Link>
+          </ButtonLink>
         </div>
       ) : null}
-    </>
+    </section>
   );
 }
 

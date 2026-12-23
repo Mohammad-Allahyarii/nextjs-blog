@@ -1,8 +1,10 @@
 import Link from "next/link";
 
-import { formatDate } from "@/src/lib/utils/format-date";
-import { cn } from "@/src/lib/utils/ui.utils";
+import Avatar from "@/src/components/ui/avatar";
 import type { AuthorCommentItem } from "@/src/lib/db/author-comments";
+import { formatDate } from "@/src/lib/utils/format-date";
+
+const POST_PREFIX = "نوشته:";
 
 type AuthorCommentListProps = {
   items: AuthorCommentItem[];
@@ -26,35 +28,53 @@ export function getAuthorDisplayName(item: AuthorCommentItem): string {
 
 export default function AuthorCommentList({ items }: AuthorCommentListProps) {
   return (
-    <ul className={cn("flex flex-col gap-3")}>
-      {items.map((item) => (
-        <li key={item.id}>
-          <article className="rounded-card border border-border bg-surface p-card shadow-card">
-            <div className="flex flex-col gap-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-body-sm font-medium text-foreground">
-                  {getAuthorDisplayName(item)}
-                </span>
-                <span className="text-label text-muted-foreground">
-                  {formatDate(item.createdAt.toISOString())}
-                </span>
+    <ul className="flex flex-col divide-y divide-rule-line">
+      {items.map((item) => {
+        const displayName = getAuthorDisplayName(item);
+        const createdAt = item.createdAt.toISOString();
+
+        return (
+          <li key={item.id}>
+            <article className="flex flex-col gap-3 p-4">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <Avatar name={displayName} size="sm" />
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-label-md text-foreground">
+                    {displayName}
+                  </span>
+                  <time
+                    dateTime={createdAt}
+                    className="text-label-sm text-subtle-foreground tabular-nums"
+                  >
+                    {formatDate(createdAt)}
+                  </time>
+                </div>
               </div>
+
+              {/* Plain text only: a comment body must never render as HTML. */}
+              <p
+                dir="auto"
+                className="whitespace-pre-line break-words text-body-md text-foreground"
+              >
+                {item.body}
+              </p>
 
               <Link
                 href={`/blog/${item.post.slug}#comment-${item.id}`}
-                className="text-body-sm font-medium text-foreground hover:text-primary"
+                title={item.post.title}
+                className="focus-ring motion-fast flex min-w-0 items-center gap-1.5 rounded-control border border-rule-line bg-surface-notebook px-3 py-2 hover:border-border-strong"
               >
-                {item.post.title}
+                <span className="shrink-0 text-label-sm text-subtle-foreground">
+                  {POST_PREFIX}
+                </span>
+                <span className="min-w-0 truncate text-label-md text-primary">
+                  {item.post.title}
+                </span>
               </Link>
-
-              {/* Plain text only: a comment body must never render as HTML. */}
-              <p className="line-clamp-3 whitespace-pre-line break-words text-body-sm text-foreground">
-                {item.body}
-              </p>
-            </div>
-          </article>
-        </li>
-      ))}
+            </article>
+          </li>
+        );
+      })}
     </ul>
   );
 }
