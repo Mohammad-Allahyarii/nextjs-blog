@@ -13,6 +13,22 @@ export function formatDate(isoDate: string): string {
   return dateFormatter.format(date);
 }
 
+// Date and short time together, always in Tehran, for rows that show a moment.
+const dateTimeFormatter = new Intl.DateTimeFormat("fa-IR", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Tehran",
+});
+
+/** Tehran date and time in Persian digits, e.g. «۱۳ آذر ۱۴۰۵، ۱۳:۳۰». */
+export function formatDateTime(isoDate: string): string {
+  const date = new Date(isoDate);
+
+  if (Number.isNaN(date.getTime())) return "—";
+
+  return dateTimeFormatter.format(date);
+}
+
 // Day and month of the Solar Hijri calendar, always read in Tehran.
 const persianDayMonthFormatter = new Intl.DateTimeFormat("fa-IR", {
   calendar: "persian",

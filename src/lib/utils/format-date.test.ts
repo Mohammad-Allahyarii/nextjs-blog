@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { formatPersianDayMonth } from "@/src/lib/utils/format-date";
+import {
+  formatDateTime,
+  formatPersianDayMonth,
+} from "@/src/lib/utils/format-date";
 
 describe("formatPersianDayMonth", () => {
   it("shows the Tehran day and Solar Hijri month in Persian digits", () => {
@@ -28,5 +31,25 @@ describe("formatPersianDayMonth", () => {
 
   it("returns a dash for an invalid date", () => {
     expect(formatPersianDayMonth(new Date("invalid"))).toBe("—");
+  });
+});
+
+describe("formatDateTime", () => {
+  it("shows the Tehran date and time in Persian digits", () => {
+    // 10:00 UTC is 13:30 in Tehran.
+    expect(formatDateTime("2026-12-04T10:00:00.000Z")).toBe(
+      "۱۳ آذر ۱۴۰۵، ۱۳:۳۰",
+    );
+  });
+
+  it("uses the next Tehran day near the UTC midnight", () => {
+    // 20:30 UTC is already midnight of the next day in Tehran (+03:30).
+    expect(formatDateTime("2026-12-20T20:30:00.000Z")).toBe(
+      "۳۰ آذر ۱۴۰۵، ۰:۰۰",
+    );
+  });
+
+  it("returns a dash for an invalid date", () => {
+    expect(formatDateTime("invalid")).toBe("—");
   });
 });

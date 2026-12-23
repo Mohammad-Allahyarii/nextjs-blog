@@ -11,7 +11,7 @@ import type {
 import { tehranDayEndUtc, tehranDayStartUtc } from "@/src/lib/utils/tehran-day";
 import type { AuditLogSearchParams } from "@/src/lib/validations/audit-log.schema";
 
-const AUDIT_LOG_PAGE_SIZE = 50;
+export const AUDIT_LOG_PAGE_SIZE = 50;
 
 // Never select more columns than the log screens render.
 export const auditLogSelect = {
@@ -21,7 +21,9 @@ export const auditLogSelect = {
   targetId: true,
   meta: true,
   createdAt: true,
-  actor: { select: { id: true, name: true, email: true } },
+  actor: {
+    select: { id: true, name: true, email: true, role: true, image: true },
+  },
 } satisfies Prisma.AuditLogSelect;
 
 type AuditLogRow = Prisma.AuditLogGetPayload<{ select: typeof auditLogSelect }>;

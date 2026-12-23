@@ -5,6 +5,8 @@ export type AuditLogActor = {
   id: string;
   name: string;
   email: string;
+  role: string | null;
+  image: string | null;
 };
 
 export type AuditLogListItem = {

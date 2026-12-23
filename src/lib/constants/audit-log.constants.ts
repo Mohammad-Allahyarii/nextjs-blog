@@ -46,6 +46,39 @@ export const AUDIT_TARGET_TYPE_LABELS: Record<AuditTargetType, string> = {
   settings: "تنظیمات",
 };
 
+// One config map for ALL existing actions: label, icon, tone.
+// Typed as a Record over the action union so a missing action fails the type check.
+export const AUDIT_ACTION_CONFIG: Record<AuditAction, { label: string; icon: string; tone: "primary-soft" | "neutral" | "danger-soft" }> = {
+  // Own posts
+  "post:create": { label: "ایجاد مقاله", icon: "plus", tone: "primary-soft" },
+  "post:update": { label: "ویرایش مقاله", icon: "edit", tone: "neutral" },
+  "post:delete": { label: "حذف مقاله", icon: "trash", tone: "danger-soft" },
+  // Staff review
+  "post:approve": { label: "تأیید مقاله", icon: "check_circle", tone: "primary-soft" },
+  "post:reject": { label: "رد مقاله", icon: "close", tone: "danger-soft" },
+  "post:takedown": { label: "برداشتن مقاله", icon: "remove", tone: "danger-soft" },
+  // Comment moderation
+  "comment:approve": { label: "تأیید نظر", icon: "chat_bubble_outline", tone: "neutral" },
+  "comment:reject": { label: "رد نظر", icon: "close", tone: "danger-soft" },
+  "comment:spam": { label: "نشانه‌گذاری هرزنامه", icon: "flag", tone: "danger-soft" },
+  "comment:delete": { label: "حذف نظر", icon: "trash", tone: "danger-soft" },
+  // Taxonomy
+  "category:create": { label: "ایجاد دسته", icon: "folder_add", tone: "neutral" },
+  "category:update": { label: "ویرایش دسته", icon: "edit", tone: "neutral" },
+  "category:delete": { label: "حذف دسته", icon: "trash", tone: "danger-soft" },
+  "tag:create": { label: "ایجاد برچسب", icon: "label", tone: "neutral" },
+  "tag:update": { label: "ویرایش برچسب", icon: "edit", tone: "neutral" },
+  "tag:delete": { label: "حذف برچسب", icon: "trash", tone: "danger-soft" },
+  "tag:merge": { label: "ادغام برچسب", icon: "merge", tone: "neutral" },
+  // User management
+  "user:ban": { label: "بن کاربر", icon: "ban", tone: "danger-soft" },
+  "user:unban": { label: "رفع بن", icon: "unban", tone: "neutral" },
+  "user:set-role": { label: "تغییر نقش", icon: "role_switch", tone: "neutral" },
+  "user:revoke-sessions": { label: "پایان نشست", icon: "session", tone: "neutral" },
+  // Site settings
+  "settings:update": { label: "به‌روزرسانی تنظیمات", icon: "settings", tone: "neutral" },
+};
+
 // Bans, rejections, takedowns and deletions are the destructive actions; the
 // badge renders them with the danger tokens and everything else as neutral.
 export const AUDIT_DESTRUCTIVE_ACTIONS: ReadonlySet<AuditAction> = new Set([
