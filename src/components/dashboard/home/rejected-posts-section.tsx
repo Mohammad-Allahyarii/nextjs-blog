@@ -1,13 +1,16 @@
 import Link from "next/link";
 
+import Card from "@/src/components/ui/card";
+import Badge from "@/src/components/ui/badge";
 import {
   getEditPostPath,
   POSTS_PATH,
 } from "@/src/lib/constants/post-routes.constants";
+import { POST_STATUS_LABELS } from "@/src/lib/constants/post-status.constants";
 import type { DashboardRejectedPosts } from "@/src/lib/types/dashboard-home.types";
 
-const CARD_CLASS =
-  "flex flex-col divide-y divide-border overflow-hidden rounded-card border border-border bg-surface shadow-card";
+const VIEW_ALL_CLASS =
+  "focus-ring motion-fast inline-flex min-h-9 items-center rounded-control text-label-md text-primary hover:text-primary-hover hover:underline";
 
 type RejectedPostsSectionProps = {
   posts: DashboardRejectedPosts;
@@ -25,46 +28,53 @@ export default function RejectedPostsSection({
   if (posts.items.length === 0) return null;
 
   return (
-    <section className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-headline-sm text-foreground">نیازمند توجه</h2>
-        {posts.hasMore ? (
-          <Link
-            href={POSTS_PATH}
-            className="focus-ring rounded-control text-label text-primary hover:underline"
-          >
+    <Card
+      title="نیازمند توجه"
+      actions={
+        posts.hasMore ? (
+          <Link href={POSTS_PATH} className={VIEW_ALL_CLASS}>
             همه‌ی مقالات
           </Link>
-        ) : null}
-      </div>
-
-      <ul className={CARD_CLASS}>
+        ) : undefined
+      }
+    >
+      <ul className="flex flex-col divide-y divide-border">
         {posts.items.map((post) => (
-          <li key={post.id} className="flex flex-col gap-2 p-card">
+          <li
+            key={post.id}
+            className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0"
+          >
             <div className="flex flex-wrap items-start justify-between gap-2">
-              <Link
-                href={getEditPostPath(post.id)}
-                className="focus-ring min-w-0 rounded-control text-body-sm font-medium text-foreground break-words hover:text-primary"
-              >
-                {post.title}
-              </Link>
-              <Link
-                href={getEditPostPath(post.id)}
-                aria-label={`ویرایش ${post.title}`}
-                className="focus-ring shrink-0 rounded-control text-label text-primary hover:underline"
-              >
-                ویرایش
-              </Link>
-            </div>
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <Link
+                  href={getEditPostPath(post.id)}
+                  className="focus-ring min-w-0 rounded-control text-title-md text-foreground break-words hover:text-primary"
+                >
+                  {post.title}
+                </Link>
+                {post.rejectionReason ? (
+                  <p className="text-label-md text-muted-foreground break-words">
+                    دلیل رد: {post.rejectionReason}
+                  </p>
+                ) : null}
+              </div>
 
-            {post.rejectionReason ? (
-              <p className="text-label text-muted-foreground break-words">
-                دلیل رد: {post.rejectionReason}
-              </p>
-            ) : null}
+              <div className="flex shrink-0 items-center gap-2">
+                <Badge variant="danger">
+                  {POST_STATUS_LABELS.REJECTED}
+                </Badge>
+                <Link
+                  href={getEditPostPath(post.id)}
+                  aria-label={`ویرایش ${post.title}`}
+                  className="focus-ring rounded-control text-label-md text-primary hover:underline"
+                >
+                  ویرایش
+                </Link>
+              </div>
+            </div>
           </li>
         ))}
       </ul>
-    </section>
+    </Card>
   );
 }
