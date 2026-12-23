@@ -26,21 +26,21 @@ type PostListProps = {
 /** Title, slug and the rejection reason: the same identity block in both layouts. */
 function PostIdentity({ item }: { item: PostListItem }) {
   return (
-    <div className="flex min-w-0 flex-col">
+    <div className="flex min-w-0 flex-col gap-0.5">
       <Link
         href={getEditPostPath(item.id)}
-        className="truncate text-body-sm font-medium text-foreground hover:text-primary"
+        className="focus-ring motion-fast truncate rounded-control text-label-md text-foreground hover:text-primary"
       >
         {item.title}
       </Link>
       <span
         dir="ltr"
-        className="truncate text-start text-label text-muted-foreground"
+        className="truncate text-start text-label-sm text-subtle-foreground"
       >
         {item.slug}
       </span>
       {item.status === PostStatus.REJECTED && item.rejectionReason ? (
-        <span className="text-label text-muted-foreground">
+        <span className="break-words text-label-sm text-danger">
           دلیل رد: {item.rejectionReason}
         </span>
       ) : null}
@@ -58,12 +58,12 @@ export default function PostList({
   );
 
   return (
-    <div className={cn("flex flex-col gap-3", className)}>
-      <div className="hidden overflow-hidden rounded-card border border-border bg-surface shadow-card md:block">
+    <div className={cn("flex flex-col", className)}>
+      <div className="hidden md:block">
         <Table caption="فهرست مقاله‌های من">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className="w-[40%]">مقاله</TableHead>
+              <TableHead className="w-2/5">مقاله</TableHead>
               <TableHead>وضعیت</TableHead>
               <TableHead>آخرین به‌روزرسانی</TableHead>
               <TableHead className="text-end">عملیات</TableHead>
@@ -73,10 +73,11 @@ export default function PostList({
             {items.map((item) => (
               <TableRow key={item.id}>
                 <TableCell>
-                  <div className="flex items-center gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
                     <PostCoverThumb
                       coverImage={item.coverImage}
                       cloudName={cloudName}
+                      className="h-10 w-14"
                     />
                     <PostIdentity item={item} />
                   </div>
@@ -84,8 +85,13 @@ export default function PostList({
                 <TableCell>
                   <PostStatusBadge status={item.status} />
                 </TableCell>
-                <TableCell className="whitespace-nowrap text-body-sm text-muted-foreground">
-                  {formatDate(item.updatedAt.toISOString())}
+                <TableCell>
+                  <time
+                    dateTime={item.updatedAt.toISOString()}
+                    className="whitespace-nowrap text-body-sm text-muted-foreground tabular-nums"
+                  >
+                    {formatDate(item.updatedAt.toISOString())}
+                  </time>
                 </TableCell>
                 <TableCell className="text-end">
                   <div className="flex justify-end">{renderActions(item)}</div>
@@ -96,26 +102,30 @@ export default function PostList({
         </Table>
       </div>
 
-      <ul className="flex flex-col gap-3 md:hidden">
+      <ul className="flex flex-col gap-3 p-3.5 md:hidden">
         {items.map((item) => (
           <li key={item.id}>
-            <article className="rounded-card border border-border bg-surface p-card shadow-card">
-              <div className="flex items-start gap-3">
+            <article className="flex flex-col gap-3 rounded-control border border-border bg-surface-notebook p-3.5">
+              <div className="flex min-w-0 items-start gap-3">
                 <PostCoverThumb
                   coverImage={item.coverImage}
                   cloudName={cloudName}
+                  className="h-12 w-16"
                 />
                 <PostIdentity item={item} />
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-rule-line pt-2.5">
                 <PostStatusBadge status={item.status} />
-                <span className="text-label text-subtle-foreground">
+                <time
+                  dateTime={item.updatedAt.toISOString()}
+                  className="text-label-sm text-subtle-foreground tabular-nums"
+                >
                   {formatDate(item.updatedAt.toISOString())}
-                </span>
+                </time>
               </div>
 
-              <div className="mt-2 flex justify-end">{renderActions(item)}</div>
+              <div className="flex justify-end">{renderActions(item)}</div>
             </article>
           </li>
         ))}

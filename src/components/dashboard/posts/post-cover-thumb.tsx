@@ -1,13 +1,19 @@
 import { buildCoverImageUrl } from "@/src/lib/utils/cloudinary.utils";
+import { cn } from "@/src/lib/utils/ui.utils";
+
+const THUMB_CLASS =
+  "aspect-video w-24 shrink-0 rounded-control border border-border";
 
 type PostCoverThumbProps = {
   coverImage: string | null;
   cloudName: string | undefined;
+  className?: string;
 };
 
 export default function PostCoverThumb({
   coverImage,
   cloudName,
+  className,
 }: PostCoverThumbProps) {
   const src =
     coverImage === null || cloudName === undefined
@@ -18,7 +24,7 @@ export default function PostCoverThumb({
     return (
       <div
         aria-hidden="true"
-        className="aspect-video w-24 shrink-0 rounded-control border border-border bg-surface-notebook"
+        className={cn(THUMB_CLASS, "bg-surface-notebook", className)}
       />
     );
   }
@@ -29,10 +35,12 @@ export default function PostCoverThumb({
     <img
       src={src}
       alt=""
+      width={96}
+      height={54}
       loading="lazy"
       decoding="async"
       referrerPolicy="no-referrer"
-      className="aspect-video w-24 shrink-0 rounded-control border border-border object-cover"
+      className={cn(THUMB_CLASS, "object-cover", className)}
     />
   );
 }

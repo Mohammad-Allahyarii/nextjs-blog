@@ -52,19 +52,21 @@ export default function PostsToolbar({
   }));
 
   return (
-    <div
-      className={cn(
-        "flex flex-col gap-3 md:flex-row md:items-end md:justify-between",
-        className,
-      )}
-    >
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <StatusTabs ariaLabel="فیلتر وضعیت مقاله‌ها" items={tabs} />
+    <div className={cn("flex flex-col", className)}>
+      <div className="border-b border-border px-card">
+        <StatusTabs
+          ariaLabel="فیلتر وضعیت مقاله‌ها"
+          items={tabs}
+          className="border-b-0"
+        />
+      </div>
 
+      <div className="flex flex-col gap-3 border-b border-border bg-surface-notebook px-card py-3 md:flex-row md:items-end md:justify-between">
         <FilterForm
           action={POSTS_PATH}
           stateKey={JSON.stringify([query, status])}
           preservedParams={{ status: defaultStatus }}
+          className="min-w-0 flex-1"
         >
           <FilterBar
             search={
@@ -83,11 +85,11 @@ export default function PostsToolbar({
             }
           />
         </FilterForm>
-      </div>
 
-      {/* Hide "new post" button below lg where bottom nav is visible */}
-      <div className="hidden items-center gap-2 lg:flex">
-        <ButtonLink href={NEW_POST_PATH}>نوشته‌ی جدید</ButtonLink>
+        {/* Hide "new post" button below lg where bottom nav is visible */}
+        <div className="hidden shrink-0 items-center gap-2 lg:flex">
+          <ButtonLink href={NEW_POST_PATH}>نوشته‌ی جدید</ButtonLink>
+        </div>
       </div>
     </div>
   );

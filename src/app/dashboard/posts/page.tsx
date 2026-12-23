@@ -67,28 +67,37 @@ async function PostsContent({ searchParams }: PostsPageProps) {
   });
 
   const hasFilter = params.q !== undefined || params.status !== undefined;
+  const showToolbar = hasFilter || result.total > 0;
+
+  // Nothing written yet: only the greeting-free empty state, with the write
+  // link shown where the bottom nav is hidden.
+  if (!showToolbar) {
+    return (
+      <EmptyState
+        title="هنوز مقاله‌ای ننوشته‌اید"
+        description="اولین مقاله‌ی خود را بنویسید و با دیگران به اشتراک بگذارید."
+        action={
+          <div className="hidden lg:flex">
+            <ButtonLink href={NEW_POST_PATH}>نوشتن اولین مقاله</ButtonLink>
+          </div>
+        }
+      />
+    );
+  }
 
   return (
-    <>
-      {hasFilter || result.total > 0 ? (
-        <PostsToolbar defaultQuery={params.q} defaultStatus={params.status} />
-      ) : null}
+    <section
+      aria-label="فهرست مقاله‌های من"
+      className="overflow-hidden rounded-card border border-border bg-surface shadow-card"
+    >
+      <PostsToolbar defaultQuery={params.q} defaultStatus={params.status} />
 
       {result.total === 0 ? (
-        hasFilter ? (
-          <EmptyState
-            title="مقاله‌ای پیدا نشد"
-            description="فیلترها را تغییر دهید یا عبارت جستجو را ساده‌تر کنید."
-          />
-        ) : (
-          <EmptyState
-            title="هنوز مقاله‌ای ننوشته‌اید"
-            description="اولین مقاله‌ی خود را بنویسید و با دیگران به اشتراک بگذارید."
-            action={
-              <ButtonLink href={NEW_POST_PATH}>نوشتن اولین مقاله</ButtonLink>
-            }
-          />
-        )
+        <EmptyState
+          title="مقاله‌ای پیدا نشد"
+          description="فیلترها را تغییر دهید یا عبارت جستجو را ساده‌تر کنید."
+          className="rounded-none border-0 shadow-none"
+        />
       ) : (
         <PostList items={result.items} cloudName={cloudName} />
       )}
@@ -101,9 +110,10 @@ async function PostsContent({ searchParams }: PostsPageProps) {
           pageSize={POSTS_PAGE_SIZE}
           itemLabel="مقاله"
           getHref={buildHref(params)}
+          className="border-t border-border px-card py-4"
         />
       ) : null}
-    </>
+    </section>
   );
 }
 
