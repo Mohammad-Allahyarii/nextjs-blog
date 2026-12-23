@@ -12,6 +12,13 @@ const sizeStyles: Record<AvatarSize, string> = {
   lg: "size-14 min-w-14 min-h-14 text-title-lg",
 };
 
+// Keeps the intrinsic size in the markup; the CSS classes still set the final size.
+const sizePixels: Record<AvatarSize, number> = {
+  sm: 32,
+  md: 40,
+  lg: 56,
+};
+
 function getInitials(name: string): string {
   return name
     .trim()
@@ -78,6 +85,8 @@ export default function Avatar({
           ref={imageRef}
           src={src}
           alt={name}
+          width={sizePixels[size]}
+          height={sizePixels[size]}
           loading="lazy"
           decoding="async"
           // Google rejects a picture request that carries our origin as the

@@ -27,6 +27,8 @@ export default function PostHeroImage({
     <img
       src={src}
       alt={alt}
+      width={1600}
+      height={900}
       loading="eager"
       decoding="async"
       referrerPolicy="no-referrer"
