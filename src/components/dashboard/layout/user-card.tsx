@@ -33,7 +33,10 @@ export default function UserCard({ user }: { user: ShellUser }) {
       >
         <Avatar name={user.name} src={user.image} size="sm" />
         <div className="flex min-w-0 flex-col">
-          <span className="truncate text-label-md text-foreground">
+          <span
+            dir="auto"
+            className="truncate text-label-md text-foreground"
+          >
             {user.name}
           </span>
           <span className="truncate text-label-sm text-subtle-foreground">

@@ -37,7 +37,7 @@ export default function Switch({
           "has-[:disabled]:cursor-not-allowed",
         )}
       >
-        <span className="flex flex-col gap-1 text-start">
+        <span className="flex min-w-0 flex-col gap-1 text-start">
           <span className="text-body-sm font-medium text-foreground">
             {label}
           </span>
