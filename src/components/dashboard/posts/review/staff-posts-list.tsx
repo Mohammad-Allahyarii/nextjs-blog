@@ -33,17 +33,17 @@ type StaffPostsListProps = {
 /** Title and slug: the same identity block in both layouts. */
 function StaffPostIdentity({ item }: { item: StaffPostListItem }) {
   return (
-    <div className="flex min-w-0 flex-col">
+    <div className="flex min-w-0 flex-col gap-0.5">
       <Link
         href={getStaffPostPath(item.id)}
         title={item.title}
-        className="line-clamp-2 text-body-sm font-medium text-foreground hover:text-primary"
+        className="focus-ring motion-fast line-clamp-2 rounded-control text-label-md text-foreground hover:text-primary"
       >
         {item.title}
       </Link>
       <span
         dir="ltr"
-        className="truncate text-start text-label text-muted-foreground"
+        className="truncate text-start text-label-sm text-subtle-foreground"
       >
         {item.slug}
       </span>
@@ -101,8 +101,8 @@ export default function StaffPostsList({
   featuredPostId = null,
 }: StaffPostsListProps) {
   return (
-    <div className={cn("flex flex-col gap-3", className)}>
-      <div className="hidden overflow-hidden rounded-card border border-border bg-surface shadow-card md:block">
+    <div className={cn("flex flex-col", className)}>
+      <div className="hidden md:block">
         <Table caption="فهرست مقاله‌ها" className="table-fixed min-w-4xl">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
@@ -119,24 +119,29 @@ export default function StaffPostsList({
           </TableHeader>
           <TableBody>
             {items.map((item) => (
-              <TableRow key={item.id} className="hover:bg-surface-muted/50">
-                <TableCell className="py-4">
+              <TableRow key={item.id}>
+                <TableCell>
                   <StaffPostIdentity item={item} />
                 </TableCell>
-                <TableCell className="py-4">
+                <TableCell>
                   <AuthorCell name={item.authorName} />
                 </TableCell>
-                <TableCell className="py-4">
+                <TableCell>
                   <StatusBadges
                     item={item}
                     canManageFeatured={canManageFeatured}
                     featuredPostId={featuredPostId}
                   />
                 </TableCell>
-                <TableCell className="whitespace-nowrap py-4 text-body-sm text-muted-foreground">
-                  {formatDate(item.updatedAt.toISOString())}
+                <TableCell>
+                  <time
+                    dateTime={item.updatedAt.toISOString()}
+                    className="whitespace-nowrap text-body-sm text-muted-foreground tabular-nums"
+                  >
+                    {formatDate(item.updatedAt.toISOString())}
+                  </time>
                 </TableCell>
-                <TableCell className="py-4">
+                <TableCell>
                   <div className="flex flex-nowrap items-center justify-end gap-2 whitespace-nowrap">
                     <ReviewLink id={item.id} />
                     {canManageFeatured &&
@@ -154,28 +159,29 @@ export default function StaffPostsList({
         </Table>
       </div>
 
-      <ul className="flex flex-col gap-3 md:hidden">
+      <ul className="flex flex-col divide-y divide-rule-line md:hidden">
         {items.map((item) => (
           <li key={item.id}>
-            <article className="rounded-card border border-border bg-surface p-card shadow-card">
+            <article className="flex flex-col gap-3 p-4">
               <StaffPostIdentity item={item} />
 
-              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
+              <div className="flex flex-wrap items-center gap-2">
                 <StatusBadges
                   item={item}
                   canManageFeatured={canManageFeatured}
                   featuredPostId={featuredPostId}
                 />
-                <span className="text-label text-muted-foreground">
+                <time
+                  dateTime={item.updatedAt.toISOString()}
+                  className="text-label-sm text-subtle-foreground tabular-nums"
+                >
                   {formatDate(item.updatedAt.toISOString())}
-                </span>
+                </time>
               </div>
 
-              <div className="mt-3">
-                <AuthorCell name={item.authorName} />
-              </div>
+              <AuthorCell name={item.authorName} />
 
-              <div className="mt-3 flex items-center gap-2">
+              <div className="flex items-center gap-2">
                 <ReviewLink id={item.id} className="flex-1" />
                 {canManageFeatured && item.status === PostStatus.PUBLISHED ? (
                   <FeaturedPostAction

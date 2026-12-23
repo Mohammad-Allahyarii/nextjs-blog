@@ -67,28 +67,33 @@ async function StaffPostsContent({ searchParams }: StaffPostsPageProps) {
   ]);
 
   const hasFilter = params.q !== undefined || params.status !== undefined;
+  const showToolbar = hasFilter || result.total > 0;
+
+  if (!showToolbar) {
+    return (
+      <EmptyState
+        title="هنوز مقاله‌ای ثبت نشده است"
+        description="وقتی نویسنده‌ها مقاله بنویسند اینجا نمایش داده می‌شود."
+      />
+    );
+  }
 
   return (
-    <>
-      {hasFilter || result.total > 0 ? (
-        <StaffPostsToolbar
-          defaultQuery={params.q}
-          defaultStatus={params.status}
-        />
-      ) : null}
+    <section
+      aria-label="فهرست مقاله‌ها"
+      className="overflow-hidden rounded-card border border-border bg-surface shadow-card"
+    >
+      <StaffPostsToolbar
+        defaultQuery={params.q}
+        defaultStatus={params.status}
+      />
 
       {result.total === 0 ? (
-        hasFilter ? (
-          <EmptyState
-            title="مقاله‌ای پیدا نشد"
-            description="فیلترها را تغییر دهید یا عبارت جستجو را ساده‌تر کنید."
-          />
-        ) : (
-          <EmptyState
-            title="هنوز مقاله‌ای ثبت نشده است"
-            description="وقتی نویسنده‌ها مقاله بنویسند اینجا نمایش داده می‌شود."
-          />
-        )
+        <EmptyState
+          title="مقاله‌ای پیدا نشد"
+          description="فیلترها را تغییر دهید یا عبارت جستجو را ساده‌تر کنید."
+          className="rounded-none border-0 shadow-none"
+        />
       ) : (
         <StaffPostsList
           items={result.items}
@@ -105,9 +110,10 @@ async function StaffPostsContent({ searchParams }: StaffPostsPageProps) {
           pageSize={POSTS_PAGE_SIZE}
           itemLabel="مقاله"
           getHref={buildHref(params)}
+          className="border-t border-border px-card py-4"
         />
       ) : null}
-    </>
+    </section>
   );
 }
 
