@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import Avatar from "@/src/components/ui/avatar";
-import Badge from "@/src/components/ui/badge";
 import ThemeToggle from "@/src/components/ui/theme-toggle";
 
 type TopbarProps = {
@@ -16,8 +15,7 @@ export default function Topbar({
   notifications,
 }: TopbarProps) {
   return (
-    <header className="sticky top-0 z-20 hidden h-16 items-center justify-between gap-4 border-b border-border bg-surface px-gutter lg:flex">
-      <Badge variant="neutral">پیش‌نویس خودکار فعال است</Badge>
+    <header className="sticky top-0 z-20 hidden h-16 items-center justify-end gap-4 border-b border-border bg-surface px-gutter lg:flex">
       <div className="flex items-center gap-2">
         {notifications}
         <ThemeToggle />
