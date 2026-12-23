@@ -41,24 +41,33 @@ export default function SettingsForm({
   return (
     <form
       action={formAction}
-      className="flex flex-col gap-6 rounded-card border border-border bg-surface p-card"
+      aria-label="تنظیمات سایت"
+      className="flex min-w-0 flex-col gap-4 rounded-card border border-border bg-surface p-card shadow-card"
     >
-      <Switch
-        name="requirePostApproval"
-        defaultChecked={initialRequirePostApproval}
-        label="تأیید مقاله‌ها پیش از انتشار"
-        description="اگر روشن باشد، مقاله‌ی کاربران عادی پیش از نمایش عمومی باید تأیید شود. مقاله‌ی ادمین و ویراستار بدون تأیید منتشر می‌شود."
-      />
+      <div className="min-w-0 rounded-control border border-border bg-surface-notebook p-card">
+        <Switch
+          name="requirePostApproval"
+          defaultChecked={initialRequirePostApproval}
+          label="تأیید مقاله‌ها پیش از انتشار"
+          description="اگر روشن باشد، مقاله‌ی کاربران عادی پیش از نمایش عمومی باید تأیید شود. مقاله‌ی ادمین و ویراستار بدون تأیید منتشر می‌شود."
+        />
+      </div>
 
-      <Switch
-        name="requireCommentApproval"
-        defaultChecked={initialRequireCommentApproval}
-        label="تأیید دیدگاه‌ها پیش از نمایش"
-        description="اگر روشن باشد، دیدگاه کاربران عادی پیش از نمایش عمومی باید تأیید شود. دیدگاه اعضای تیم بلافاصله نمایش داده می‌شود."
-      />
+      <div className="min-w-0 rounded-control border border-border bg-surface-notebook p-card">
+        <Switch
+          name="requireCommentApproval"
+          defaultChecked={initialRequireCommentApproval}
+          label="تأیید دیدگاه‌ها پیش از نمایش"
+          description="اگر روشن باشد، دیدگاه کاربران عادی پیش از نمایش عمومی باید تأیید شود. دیدگاه اعضای تیم بلافاصله نمایش داده می‌شود."
+        />
+      </div>
 
       <div>
-        <Button type="submit" loading={pending}>
+        <Button
+          type="submit"
+          loading={pending}
+          className="w-full md:w-auto"
+        >
           ذخیره‌ی تنظیمات
         </Button>
       </div>
