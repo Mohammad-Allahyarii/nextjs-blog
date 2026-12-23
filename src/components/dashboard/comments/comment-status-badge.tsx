@@ -11,12 +11,16 @@ const STATUS_VARIANTS: Record<CommentStatus, BadgeVariant> = {
 
 type CommentStatusBadgeProps = {
   status: CommentStatus;
+  className?: string;
 };
 
 export default function CommentStatusBadge({
   status,
+  className,
 }: CommentStatusBadgeProps) {
   return (
-    <Badge variant={STATUS_VARIANTS[status]}>{COMMENT_STATUS_LABELS[status]}</Badge>
+    <Badge variant={STATUS_VARIANTS[status]} dot className={className}>
+      {COMMENT_STATUS_LABELS[status]}
+    </Badge>
   );
 }

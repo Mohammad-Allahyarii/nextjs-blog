@@ -58,6 +58,7 @@ const ACTION_ORDER: readonly CommentModerationAction[] = [
 ];
 
 const SELECTED_LABEL = "دیدگاه انتخاب شده است.";
+const POST_PREFIX = "نوشته:";
 
 type ModerationCommentsListProps = {
   items: ModerationCommentListItem[];
@@ -96,7 +97,8 @@ function PostLink({ post }: { post: ModerationCommentListItem["post"] }) {
   return (
     <Link
       href={`/blog/${post.slug}`}
-      className="min-w-0 truncate text-label text-primary hover:underline"
+      title={post.title}
+      className="focus-ring motion-fast block min-w-0 truncate rounded-control text-label-md text-primary hover:underline"
     >
       {post.title}
     </Link>
@@ -114,6 +116,7 @@ function CommentBody({
     <div className="flex min-w-0 flex-col gap-1.5">
       {/* Plain text only: a comment body must never render Markdown or HTML. */}
       <p
+        dir="auto"
         title={item.body}
         className={cn(
           "whitespace-pre-line break-words text-body-sm text-foreground",
@@ -122,15 +125,12 @@ function CommentBody({
       >
         {item.body}
       </p>
-      <div className="flex min-w-0 items-center gap-2 text-label text-muted-foreground">
-        {item.parentSnippet !== null ? (
-          <span className="min-w-0 truncate">
-            <span className="sr-only">در پاسخ به: </span>
-            در پاسخ به «{item.parentSnippet}»
-          </span>
-        ) : null}
-        <PostLink post={item.post} />
-      </div>
+      {item.parentSnippet !== null ? (
+        <span className="min-w-0 truncate text-label-sm text-subtle-foreground">
+          <span className="sr-only">در پاسخ به: </span>
+          در پاسخ به «{item.parentSnippet}»
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -144,12 +144,12 @@ function AuthorCell({
     <div className="flex min-w-0 flex-1 items-center gap-2.5">
       <Avatar name={author.name} size="sm" />
       <div className="flex min-w-0 flex-col">
-        <span className="truncate text-body-sm font-medium text-foreground">
+        <span className="truncate text-label-md text-foreground">
           {author.name}
         </span>
         <span
           dir="ltr"
-          className="truncate text-start text-label text-muted-foreground"
+          className="truncate text-start text-label-sm text-subtle-foreground"
         >
           {author.email}
         </span>
@@ -162,11 +162,8 @@ function StatusCell({ item }: { item: ModerationCommentListItem }) {
   return (
     <div className="flex min-w-0 flex-col items-start gap-1">
       <CommentStatusBadge status={item.status} />
-      <span className="whitespace-nowrap text-body-sm text-muted-foreground">
-        {formatDate(item.createdAt.toISOString())}
-      </span>
       {item.moderatorName !== null ? (
-        <span className="max-w-full truncate text-label text-muted-foreground">
+        <span className="max-w-full truncate text-label-sm text-subtle-foreground">
           {item.moderatorName}
         </span>
       ) : null}
@@ -222,7 +219,10 @@ function RowActions({
       ))}
 
       {menu.length > 0 ? (
-        <DropdownMenu label="عملیات بیشتر">
+        <DropdownMenu
+          label="عملیات بیشتر"
+          className={stretch ? "shrink-0" : undefined}
+        >
           {menu.map((action) => (
             <DropdownMenuItem
               key={action}
@@ -341,9 +341,9 @@ export default function ModerationCommentsList({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col">
       {!deleted && selected.size > 0 ? (
-        <div className="sticky top-14 z-10 flex flex-col gap-2 rounded-card border border-border bg-surface p-3 shadow-card md:flex-row md:items-center md:justify-between lg:top-16">
+        <div className="sticky top-14 z-10 m-3 flex flex-col gap-2 rounded-control border border-border bg-surface p-3 shadow-card md:flex-row md:items-center md:justify-between lg:top-16">
           <p className="text-body-sm text-foreground">
             {toPersianDigits(String(selected.size))} {SELECTED_LABEL}
           </p>
@@ -384,8 +384,11 @@ export default function ModerationCommentsList({
         </div>
       ) : null}
 
-      <div className="hidden overflow-hidden rounded-card border border-border bg-surface shadow-card md:block">
-        <Table caption="فهرست دیدگاه‌ها برای مدیریت" className="table-fixed">
+      <div className="hidden md:block">
+        <Table
+          caption="فهرست دیدگاه‌ها برای مدیریت"
+          className="table-fixed min-w-5xl"
+        >
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               {deleted ? null : (
@@ -398,10 +401,16 @@ export default function ModerationCommentsList({
                   />
                 </TableHead>
               )}
-              <TableHead className="w-40">نویسنده</TableHead>
+              <TableHead className="w-40 whitespace-nowrap">نویسنده</TableHead>
               <TableHead>دیدگاه</TableHead>
-              <TableHead className="w-40">وضعیت</TableHead>
-              <TableHead className="w-48 text-end">عملیات</TableHead>
+              <TableHead className="w-36 whitespace-nowrap">
+                نوشته مرتبط
+              </TableHead>
+              <TableHead className="w-32 whitespace-nowrap">وضعیت</TableHead>
+              <TableHead className="w-28 whitespace-nowrap">تاریخ</TableHead>
+              <TableHead className="w-44 whitespace-nowrap text-end">
+                عملیات
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -412,12 +421,11 @@ export default function ModerationCommentsList({
                 <TableRow
                   key={item.id}
                   className={cn(
-                    "hover:bg-surface-muted/50",
                     isSelected && "bg-primary-soft/40 hover:bg-primary-soft/40",
                   )}
                 >
                   {deleted ? null : (
-                    <TableCell className="px-3 py-4">
+                    <TableCell className="px-3">
                       <SelectionCheckbox
                         checked={isSelected}
                         label={`انتخاب دیدگاه ${item.author.name}`}
@@ -426,16 +434,27 @@ export default function ModerationCommentsList({
                       />
                     </TableCell>
                   )}
-                  <TableCell className="py-4">
+                  <TableCell>
                     <AuthorCell author={item.author} />
                   </TableCell>
-                  <TableCell className="py-4">
+                  <TableCell>
                     <CommentBody item={item} clamp="line-clamp-2" />
                   </TableCell>
-                  <TableCell className="py-4">
+                  <TableCell>
+                    <PostLink post={item.post} />
+                  </TableCell>
+                  <TableCell>
                     <StatusCell item={item} />
                   </TableCell>
-                  <TableCell className="py-4">
+                  <TableCell>
+                    <time
+                      dateTime={item.createdAt.toISOString()}
+                      className="whitespace-nowrap text-body-sm text-muted-foreground tabular-nums"
+                    >
+                      {formatDate(item.createdAt.toISOString())}
+                    </time>
+                  </TableCell>
+                  <TableCell className="text-end">
                     {rowActions(item)}
                   </TableCell>
                 </TableRow>
@@ -445,41 +464,52 @@ export default function ModerationCommentsList({
         </Table>
       </div>
 
-      <ul className="flex flex-col gap-3 md:hidden">
+      <ul className="flex flex-col divide-y divide-rule-line md:hidden">
         {items.map((item) => (
           <li key={item.id}>
-            <article className="rounded-card border border-border bg-surface p-card shadow-card">
-              <div className="flex min-w-0 items-center gap-2.5">
-                {deleted ? null : (
-                  <SelectionCheckbox
-                    checked={selected.has(item.id)}
-                    label={`انتخاب دیدگاه ${item.author.name}`}
-                    disabled={pending}
-                    onChange={() => toggle(item.id)}
-                  />
-                )}
-                <AuthorCell author={item.author} />
+            <article className="flex flex-col gap-3 p-4">
+              <div className="flex min-w-0 items-start justify-between gap-2">
+                <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                  {deleted ? null : (
+                    <SelectionCheckbox
+                      checked={selected.has(item.id)}
+                      label={`انتخاب دیدگاه ${item.author.name}`}
+                      disabled={pending}
+                      onChange={() => toggle(item.id)}
+                    />
+                  )}
+                  <AuthorCell author={item.author} />
+                </div>
+                <CommentStatusBadge
+                  status={item.status}
+                  className="shrink-0"
+                />
               </div>
 
-              <div className="mt-3">
-                <CommentBody item={item} clamp="line-clamp-3" />
-              </div>
+              <CommentBody item={item} clamp="line-clamp-3" />
 
-              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
-                <CommentStatusBadge status={item.status} />
-                <span className="text-label text-muted-foreground">
-                  {formatDate(item.createdAt.toISOString())}
+              <div className="flex min-w-0 items-center gap-1.5 rounded-control border border-rule-line bg-surface-notebook px-3 py-2">
+                <span className="shrink-0 text-label-sm text-subtle-foreground">
+                  {POST_PREFIX}
                 </span>
+                <PostLink post={item.post} />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <time
+                  dateTime={item.createdAt.toISOString()}
+                  className="text-label-sm text-subtle-foreground tabular-nums"
+                >
+                  {formatDate(item.createdAt.toISOString())}
+                </time>
                 {item.moderatorName !== null ? (
-                  <span className="truncate text-label text-muted-foreground">
+                  <span className="max-w-full truncate text-label-sm text-subtle-foreground">
                     {item.moderatorName}
                   </span>
                 ) : null}
               </div>
 
-              {deleted ? null : (
-                <div className="mt-3">{rowActions(item, true)}</div>
-              )}
+              {deleted ? null : rowActions(item, true)}
             </article>
           </li>
         ))}

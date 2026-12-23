@@ -47,32 +47,40 @@ export default function ModerationCommentsToolbar({
   ];
 
   return (
-    <div className="flex flex-col gap-3">
-      <StatusTabs ariaLabel="فیلتر وضعیت دیدگاه‌ها" items={tabs} />
-
-      <FilterForm
-        action={COMMENT_MODERATION_PATH}
-        stateKey={JSON.stringify([q, status, deleted])}
-        preservedParams={{
-          deleted: deleted ? "1" : undefined,
-          status: deleted ? undefined : status,
-        }}
-      >
-        <FilterBar
-          search={
-            <SearchBox
-              name="q"
-              label="جستجو"
-              hideLabel
-              placeholder="جستجو در متن، نام یا ایمیل نویسنده"
-              defaultValue={q ?? ""}
-            />
-          }
-          actions={
-            <FilterSubmitButton variant="secondary">جستجو</FilterSubmitButton>
-          }
+    <div className="flex flex-col">
+      <div className="border-b border-border px-card">
+        <StatusTabs
+          ariaLabel="فیلتر وضعیت دیدگاه‌ها"
+          items={tabs}
+          className="border-b-0"
         />
-      </FilterForm>
+      </div>
+
+      <div className="border-b border-border bg-surface-notebook px-card py-3">
+        <FilterForm
+          action={COMMENT_MODERATION_PATH}
+          stateKey={JSON.stringify([q, status, deleted])}
+          preservedParams={{
+            deleted: deleted ? "1" : undefined,
+            status: deleted ? undefined : status,
+          }}
+        >
+          <FilterBar
+            search={
+              <SearchBox
+                name="q"
+                label="جستجو"
+                hideLabel
+                placeholder="جستجو در متن، نام یا ایمیل نویسنده"
+                defaultValue={q ?? ""}
+              />
+            }
+            actions={
+              <FilterSubmitButton variant="secondary">جستجو</FilterSubmitButton>
+            }
+          />
+        </FilterForm>
+      </div>
     </div>
   );
 }

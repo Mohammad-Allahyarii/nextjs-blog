@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import ModerationCommentsList from "@/src/components/dashboard/comments/moderation/moderation-comments-list";
 import ModerationCommentsSkeleton from "@/src/components/dashboard/comments/moderation/moderation-comments-skeleton";
 import ModerationCommentsToolbar from "@/src/components/dashboard/comments/moderation/moderation-comments-toolbar";
+import ChatBubbleIcon from "@/src/components/icons/chat-bubble-icon";
 import EmptyState from "@/src/components/ui/empty-state";
 import PageHeader from "@/src/components/ui/page-header";
 import Pagination from "@/src/components/ui/pagination";
@@ -15,6 +16,8 @@ import { commentModerationParamsSchema } from "@/src/lib/validations/comment-mod
 type CommentModerationPageProps = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
+
+const EMPTY_CARD_CLASS = "rounded-none border-0 shadow-none";
 
 const CommentModerationPage = ({
   searchParams,
@@ -54,26 +57,36 @@ async function CommentModerationContent({
   });
 
   const hasFilter = params.q !== undefined;
+  const emptyIcon = <ChatBubbleIcon className="size-6" />;
 
   return (
-    <>
+    <section
+      aria-label="فهرست دیدگاه‌ها"
+      className="rounded-card border border-border bg-surface shadow-card"
+    >
       <ModerationCommentsToolbar status={status} deleted={deleted} q={params.q} />
 
       {result.total === 0 ? (
         deleted ? (
           <EmptyState
+            icon={emptyIcon}
             title="دیدگاه حذف‌شده‌ای نیست"
             description="هر دیدگاهی که حذف شود اینجا نمایش داده می‌شود."
+            className={EMPTY_CARD_CLASS}
           />
         ) : hasFilter ? (
           <EmptyState
+            icon={emptyIcon}
             title="دیدگاهی پیدا نشد"
             description="فیلترها را تغییر دهید یا عبارت جستجو را ساده‌تر کنید."
+            className={EMPTY_CARD_CLASS}
           />
         ) : (
           <EmptyState
+            icon={emptyIcon}
             title="صف بررسی خالی است"
             description="وقتی دیدگاهی برای بررسی ثبت شود اینجا نمایش داده می‌شود."
+            className={EMPTY_CARD_CLASS}
           />
         )
       ) : (
@@ -87,6 +100,7 @@ async function CommentModerationContent({
           total={result.total}
           pageSize={COMMENT_MODERATION_PAGE_SIZE}
           itemLabel="دیدگاه"
+          label="صفحه‌بندی دیدگاه‌ها"
           getHref={(page) =>
             getCommentModerationHref({
               status,
@@ -95,9 +109,10 @@ async function CommentModerationContent({
               page,
             })
           }
+          className="border-t border-border px-card py-4"
         />
       ) : null}
-    </>
+    </section>
   );
 }
 
