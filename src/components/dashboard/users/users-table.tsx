@@ -21,64 +21,69 @@ type UsersTableProps = {
 
 export default function UsersTable({ users, className }: UsersTableProps) {
   return (
-    <div
-      className={cn(
-        "overflow-hidden rounded-card border border-border bg-surface shadow-card",
-        className,
-      )}
+    <Table
+      caption="فهرست کاربران"
+      className={cn("table-fixed min-w-3xl", className)}
     >
-      <Table caption="فهرست کاربران">
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            <TableHead className="w-[38%]">کاربر</TableHead>
-            <TableHead>نقش</TableHead>
-            <TableHead>وضعیت</TableHead>
-            <TableHead>تاریخ عضویت</TableHead>
-            <TableHead className="text-end">
-              <span className="sr-only">عملیات</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {users.map((user) => (
-            <TableRow key={user.id}>
-              <TableCell>
-                <div className="flex items-center gap-3">
-                  <Avatar name={user.name} src={user.image} />
-                  <div className="flex min-w-0 flex-col">
-                    <span className="truncate text-body-sm font-medium text-foreground">
-                      {user.name}
-                    </span>
-                    <span
-                      dir="ltr"
-                      className="truncate text-label text-muted-foreground"
-                    >
-                      {user.email}
-                    </span>
-                  </div>
+      <TableHeader>
+        <TableRow className="hover:bg-transparent">
+          <TableHead>کاربر</TableHead>
+          <TableHead className="w-44 whitespace-nowrap">نقش</TableHead>
+          <TableHead className="w-28 whitespace-nowrap">وضعیت</TableHead>
+          <TableHead className="w-32 whitespace-nowrap">تاریخ عضویت</TableHead>
+          <TableHead className="w-20 whitespace-nowrap text-end">
+            عملیات
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {users.map((user) => (
+          <TableRow key={user.id}>
+            <TableCell>
+              <div className="flex min-w-0 items-center gap-3">
+                <Avatar name={user.name} src={user.image} />
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <span
+                    title={user.name}
+                    className="truncate text-label-md text-foreground"
+                  >
+                    {user.name}
+                  </span>
+                  <span
+                    dir="ltr"
+                    title={user.email}
+                    className="truncate text-start text-label-sm text-subtle-foreground"
+                  >
+                    {user.email}
+                  </span>
                 </div>
-              </TableCell>
-              <TableCell>
-                <UserRoleBadge role={user.role} />
-              </TableCell>
-              <TableCell>
-                <UserStatusBadge
-                  banned={user.banned}
-                  banExpires={user.banExpires}
-                />
-              </TableCell>
-              <TableCell className="whitespace-nowrap text-body-sm text-muted-foreground">
+              </div>
+            </TableCell>
+            <TableCell>
+              <UserRoleBadge role={user.role} />
+            </TableCell>
+            <TableCell>
+              <UserStatusBadge
+                banned={user.banned}
+                banExpires={user.banExpires}
+              />
+            </TableCell>
+            <TableCell>
+              <time
+                dateTime={user.createdAt}
+                className="whitespace-nowrap text-body-sm text-muted-foreground tabular-nums"
+              >
                 {formatDate(user.createdAt)}
-              </TableCell>
-              <TableCell className="text-end">
-                <div className="flex justify-end">
-                  <UserRowActions user={user} />
-                </div>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+              </time>
+            </TableCell>
+            <TableCell className="text-end">
+              <div className="flex justify-end">
+                <UserRowActions user={user} />
+              </div>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }

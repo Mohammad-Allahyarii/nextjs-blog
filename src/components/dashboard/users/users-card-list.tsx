@@ -11,39 +11,47 @@ type UsersCardListProps = {
   className?: string;
 };
 
+/** Stacked rows inside the list card for small screens. */
 export default function UsersCardList({ users, className }: UsersCardListProps) {
   return (
-    <ul className={cn("flex flex-col gap-3", className)}>
+    <ul className={cn("flex flex-col divide-y divide-rule-line", className)}>
       {users.map((user) => (
         <li key={user.id}>
-          <article className="rounded-card border border-border bg-surface p-card shadow-card">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-3">
+          <article className="flex flex-col gap-3 p-4">
+            <div className="flex min-w-0 items-start justify-between gap-2">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
                 <Avatar name={user.name} src={user.image} />
-                <div className="flex min-w-0 flex-col">
-                  <p className="truncate text-body-md font-medium text-foreground">
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <p
+                    title={user.name}
+                    className="truncate text-label-md text-foreground"
+                  >
                     {user.name}
                   </p>
                   <p
                     dir="ltr"
-                    className="truncate text-label text-muted-foreground"
+                    title={user.email}
+                    className="truncate text-start text-label-sm text-subtle-foreground"
                   >
                     {user.email}
                   </p>
                 </div>
               </div>
-              <UserRowActions user={user} />
+              <UserRowActions user={user} className="shrink-0" />
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
+            <div className="flex flex-wrap items-center gap-2">
               <UserRoleBadge role={user.role} />
               <UserStatusBadge
                 banned={user.banned}
                 banExpires={user.banExpires}
               />
-              <span className="ms-auto text-label text-subtle-foreground">
+              <time
+                dateTime={user.createdAt}
+                className="ms-auto text-label-sm text-subtle-foreground tabular-nums"
+              >
                 {formatDate(user.createdAt)}
-              </span>
+              </time>
             </div>
           </article>
         </li>

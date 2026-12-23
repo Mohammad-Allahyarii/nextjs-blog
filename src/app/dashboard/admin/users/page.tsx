@@ -1,8 +1,11 @@
+import { Suspense } from "react";
+import UsersContentSkeleton from "@/src/components/dashboard/users/users-content-skeleton";
 import UsersList from "@/src/components/dashboard/users/users-list";
 import UsersToolbar from "@/src/components/dashboard/users/users-toolbar";
+import UserIcon from "@/src/components/icons/user-icon";
+import EmptyState from "@/src/components/ui/empty-state";
 import PageHeader from "@/src/components/ui/page-header";
 import Pagination from "@/src/components/ui/pagination";
-import Skeleton from "@/src/components/ui/skeleton";
 import { USERS_PAGE_SIZE } from "@/src/lib/constants/user-management.constants";
 import { hasPermission, requirePermission } from "@/src/lib/dal";
 import { countAdmins, listUsers } from "@/src/lib/db/users";
@@ -11,11 +14,12 @@ import {
   userListParamsSchema,
   type UserListParams,
 } from "@/src/lib/validations/user-management.schema";
-import { Suspense } from "react";
 
 type UsersPageProps = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
+
+const EMPTY_CARD_CLASS = "rounded-none border-0 shadow-none";
 
 // Pagination must carry the filters; `page` only appears when it matters.
 function buildHref(params: UserListParams) {
@@ -32,16 +36,6 @@ function buildHref(params: UserListParams) {
   };
 }
 
-const UsersListSkeleton = () => {
-  return (
-    <div aria-busy="true" className="flex flex-col gap-3">
-      {Array.from({ length: 4 }).map((_, i) => (
-        <Skeleton key={i} className="h-16 w-full" />
-      ))}
-    </div>
-  );
-};
-
 const Users = async ({ searchParams }: UsersPageProps) => {
   // Every field falls back to a safe default, so this cannot throw on a
   // hand-written URL.
@@ -53,16 +47,8 @@ const Users = async ({ searchParams }: UsersPageProps) => {
         title="کاربران"
         description="مدیریت نقش‌ها، وضعیت دسترسی و نشست‌های کاربران سامانه"
       />
-      <UsersToolbar
-        action="/dashboard/admin/users"
-        defaultValues={{
-          q: params.q,
-          role: params.role,
-          status: params.status,
-        }}
-      />
       <Suspense
-        fallback={<UsersListSkeleton />}
+        fallback={<UsersContentSkeleton />}
         key={JSON.stringify(params)}
       >
         <UsersContent params={params} />
@@ -96,17 +82,45 @@ async function UsersContent({ params }: { params: UserListParams }) {
   }));
 
   return (
-    <>
-      <UsersList users={users} />
-      <Pagination
-        page={result.page}
-        pageCount={result.pageCount}
-        total={result.total}
-        pageSize={USERS_PAGE_SIZE}
-        itemLabel="کاربر"
-        getHref={buildHref(params)}
-      />
-    </>
+    <section
+      aria-label="فهرست کاربران"
+      className="rounded-card border border-border bg-surface shadow-card"
+    >
+      <div className="border-b border-border bg-surface-notebook px-card py-3">
+        <UsersToolbar
+          action="/dashboard/admin/users"
+          defaultValues={{
+            q: params.q,
+            role: params.role,
+            status: params.status,
+          }}
+        />
+      </div>
+
+      {users.length === 0 ? (
+        <EmptyState
+          icon={<UserIcon className="size-6" />}
+          title="کاربری پیدا نشد"
+          description="عبارت جستجو یا فیلترها را تغییر دهید و دوباره تلاش کنید."
+          className={EMPTY_CARD_CLASS}
+        />
+      ) : (
+        <UsersList users={users} />
+      )}
+
+      {result.total > 0 ? (
+        <Pagination
+          page={result.page}
+          pageCount={result.pageCount}
+          total={result.total}
+          pageSize={USERS_PAGE_SIZE}
+          itemLabel="کاربر"
+          label="صفحه‌بندی کاربران"
+          getHref={buildHref(params)}
+          className="border-t border-border px-card py-4"
+        />
+      ) : null}
+    </section>
   );
 }
 
