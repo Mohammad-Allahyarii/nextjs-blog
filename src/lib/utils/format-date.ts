@@ -27,3 +27,26 @@ export function formatPersianDayMonth(date: Date): string {
 
   return persianDayMonthFormatter.format(date);
 }
+
+// Full Tehran date: weekday, Solar Hijri day, month and year.
+const persianFullDateFormatter = new Intl.DateTimeFormat("fa-IR", {
+  calendar: "persian",
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "Asia/Tehran",
+});
+
+/** Full Solar Hijri date in Persian digits, e.g. «چهارشنبه، ۲ دی ۱۴۰۵». */
+export function formatPersianFullDate(date: Date): string {
+  if (Number.isNaN(date.getTime())) return "—";
+
+  const parts = Object.fromEntries(
+    persianFullDateFormatter
+      .formatToParts(date)
+      .map((part) => [part.type, part.value]),
+  );
+
+  return `${parts.weekday}، ${parts.day} ${parts.month} ${parts.year}`;
+}
