@@ -7,9 +7,12 @@ import { getSiteSettings } from "@/src/lib/db/settings";
 
 const SettingsPage = () => {
   return (
-    <Suspense fallback={<SettingsSkeleton />}>
-      <SettingsContent />
-    </Suspense>
+    <div className="flex flex-col gap-section-dashboard px-gutter py-section-dashboard">
+      <PageHeader title="تنظیمات" description="تنظیمات کلی بلاگ" />
+      <Suspense fallback={<SettingsSkeleton />}>
+        <SettingsContent />
+      </Suspense>
+    </div>
   );
 };
 
@@ -22,13 +25,10 @@ async function SettingsContent() {
     await getSiteSettings();
 
   return (
-    <div className="flex flex-col gap-section-dashboard px-gutter py-section-dashboard">
-      <PageHeader title="تنظیمات" description="تنظیمات کلی بلاگ" />
-      <SettingsForm
-        initialRequirePostApproval={requirePostApproval}
-        initialRequireCommentApproval={requireCommentApproval}
-      />
-    </div>
+    <SettingsForm
+      initialRequirePostApproval={requirePostApproval}
+      initialRequireCommentApproval={requireCommentApproval}
+    />
   );
 }
 
