@@ -74,7 +74,7 @@ export default function Avatar({
   return (
     <span
       className={cn(
-        "inline-grid shrink-0 place-items-center overflow-hidden rounded-chip border border-border bg-primary-soft font-medium text-primary-soft-foreground",
+        "inline-grid aspect-square shrink-0 place-items-center overflow-hidden rounded-chip border border-border bg-primary-soft font-medium text-primary-soft-foreground",
         sizeStyles[size],
         className,
       )}
