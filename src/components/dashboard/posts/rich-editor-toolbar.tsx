@@ -21,7 +21,6 @@ import {
   EDITOR_LINK_ERROR_MESSAGE,
   editorLinkSchema,
 } from "@/src/lib/utils/editor-link.utils";
-import { cn } from "@/src/lib/utils/ui.utils";
 
 const TOOLBAR_LABEL = "ابزار قالب‌بندی";
 const LINK_DIALOG_TITLE = "افزودن پیوند";
@@ -80,7 +79,7 @@ function ToolbarButton({
       disabled={disabled}
       loading={loading}
       onClick={onClick}
-      className="size-8 shrink-0 gap-0.5 [&_svg]:size-4.5 aria-pressed:bg-surface-muted aria-pressed:text-foreground md:size-9 md:[&_svg]:size-5"
+      className="size-11 shrink-0 gap-0.5 aria-pressed:bg-surface-muted aria-pressed:text-foreground md:size-9"
     >
       {children}
     </Button>
@@ -207,15 +206,12 @@ export default function RichEditorToolbar({
 
   return (
     <>
-      {/* The design keeps the bar sticky above the canvas and lets it scroll
-          horizontally on small screens instead of widening the page. */}
+      {/* The link dialog is a native dialog outside the scroll row, so the
+          horizontal overflow cannot clip it. */}
       <div
         role="toolbar"
         aria-label={TOOLBAR_LABEL}
-        className={cn(
-          "sticky top-16 z-20 flex w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-control p-1",
-          "bg-surface-muted md:bg-surface/95 md:shadow-card md:backdrop-blur-md",
-        )}
+        className="no-scrollbar editor-toolbar-sticky sticky z-10 flex w-full min-w-0 flex-nowrap items-center gap-1 overflow-x-auto border-b border-border bg-surface px-3 py-2 md:px-card"
       >
         <div className="flex items-center gap-1">
           <ToolbarButton
@@ -226,8 +222,8 @@ export default function RichEditorToolbar({
               editor?.chain().focus().toggleHeading({ level: 2 }).run()
             }
           >
-            <HeadingIcon className="size-5" />
-            <span aria-hidden="true" className="text-label">
+            <HeadingIcon className="size-4" />
+            <span aria-hidden="true" className="text-label-sm">
               ۲
             </span>
           </ToolbarButton>
@@ -240,8 +236,8 @@ export default function RichEditorToolbar({
               editor?.chain().focus().toggleHeading({ level: 3 }).run()
             }
           >
-            <HeadingIcon className="size-5" />
-            <span aria-hidden="true" className="text-label">
+            <HeadingIcon className="size-4" />
+            <span aria-hidden="true" className="text-label-sm">
               ۳
             </span>
           </ToolbarButton>
@@ -252,7 +248,7 @@ export default function RichEditorToolbar({
             disabled={disabled}
             onClick={() => editor?.chain().focus().toggleBold().run()}
           >
-            <BoldIcon className="size-5" />
+            <BoldIcon className="size-4" />
           </ToolbarButton>
 
           <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-border" />
@@ -263,7 +259,7 @@ export default function RichEditorToolbar({
             disabled={disabled}
             onClick={openLinkDialog}
           >
-            <LinkIcon className="size-5" />
+            <LinkIcon className="size-4" />
           </ToolbarButton>
 
           <ToolbarButton
@@ -272,7 +268,7 @@ export default function RichEditorToolbar({
             disabled={disabled}
             onClick={() => editor?.chain().focus().toggleBulletList().run()}
           >
-            <BulletListIcon className="size-5" />
+            <BulletListIcon className="size-4" />
           </ToolbarButton>
 
           <ToolbarButton
@@ -281,7 +277,7 @@ export default function RichEditorToolbar({
             disabled={disabled}
             onClick={() => editor?.chain().focus().toggleOrderedList().run()}
           >
-            <OrderedListIcon className="size-5" />
+            <OrderedListIcon className="size-4" />
           </ToolbarButton>
 
           <ToolbarButton
@@ -290,7 +286,7 @@ export default function RichEditorToolbar({
             disabled={disabled}
             onClick={() => editor?.chain().focus().toggleBlockquote().run()}
           >
-            <QuoteIcon className="size-5" />
+            <QuoteIcon className="size-4" />
           </ToolbarButton>
 
           <ToolbarButton
@@ -299,7 +295,7 @@ export default function RichEditorToolbar({
             disabled={disabled}
             onClick={() => editor?.chain().focus().toggleCode().run()}
           >
-            <CodeIcon className="size-5" />
+            <CodeIcon className="size-4" />
           </ToolbarButton>
 
           <ToolbarButton
@@ -308,7 +304,7 @@ export default function RichEditorToolbar({
             loading={pending}
             onClick={() => fileInputRef.current?.click()}
           >
-            <ImageIcon className="size-5" />
+            <ImageIcon className="size-4" />
           </ToolbarButton>
         </div>
 

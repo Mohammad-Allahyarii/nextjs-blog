@@ -22,8 +22,14 @@ export type PostContentProps = {
 
 // Layout only: the wrapper inherits the page direction and never sets `dir`.
 // Exported so the editor's writing surface can reuse the published typography.
-export const POST_CONTENT_WRAPPER_CLASSES =
-  "flex flex-col gap-8 break-words text-body-lg text-foreground [&_input[type=checkbox]]:me-2";
+const POST_CONTENT_BASE_CLASSES =
+  "flex flex-col gap-8 break-words text-foreground [&_input[type=checkbox]]:me-2";
+
+export const POST_CONTENT_WRAPPER_CLASSES = `${POST_CONTENT_BASE_CLASSES} text-body-lg`;
+
+// The writing surface uses the article face and the article body scale, so the
+// author sees the same typography as the published article.
+export const POST_EDITOR_CONTENT_CLASSES = `${POST_CONTENT_BASE_CLASSES} font-article text-body-article scroll-mt-editor [&_*]:scroll-mt-editor`;
 
 export const POST_CONTENT_LINK_CLASSES =
   "text-primary underline underline-offset-4";

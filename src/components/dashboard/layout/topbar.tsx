@@ -15,7 +15,7 @@ export default function Topbar({
   notifications,
 }: TopbarProps) {
   return (
-    <header className="sticky top-0 z-20 hidden h-16 items-center justify-end gap-4 border-b border-border bg-surface px-gutter lg:flex">
+    <header className="sticky top-0 z-20 hidden h-topbar items-center justify-end gap-4 border-b border-border bg-surface px-gutter lg:flex">
       <div className="flex items-center gap-2">
         {notifications}
         <ThemeToggle />

@@ -11,7 +11,7 @@ import {
 
 import { Button } from "@/src/components/common/Button";
 import FormError from "@/src/components/common/form-error";
-import CloseIcon from "@/src/components/icons/close-icon";
+import Chip from "@/src/components/ui/chip";
 import {
   isValidTagName,
   normalizeTagName,
@@ -145,6 +145,9 @@ export default function TagPicker({
   error,
 }: TagPickerProps) {
   const listboxId = useId();
+  const helperId = `${listboxId}-helper`;
+  const problemId = `${listboxId}-problem`;
+  const errorId = `${listboxId}-error`;
   const inputRef = useRef<HTMLInputElement>(null);
   const [selected, setSelected] = useState<SelectedTag[]>(() =>
     addTypedTags([], defaultSelected, maxSelected),
@@ -301,137 +304,150 @@ export default function TagPicker({
     }
   }
 
+  const describedBy = [
+    helperId,
+    problem === null ? null : problemId,
+    error === undefined ? null : errorId,
+  ]
+    .filter((value): value is string => value !== null)
+    .join(" ");
+
   return (
-    <fieldset className="flex min-w-0 flex-col gap-2">
-      <legend
-        className="flex w-full items-baseline justify-between gap-3 text-body-sm font-medium text-foreground"
-      >
+    <fieldset
+      className="flex min-w-0 flex-col gap-2"
+      aria-describedby={describedBy}
+    >
+      <legend className="flex w-full items-baseline justify-between gap-3 text-label-md text-foreground">
         <span>{LEGEND}</span>
-        <span dir="ltr" className="text-label font-normal text-muted-foreground">
+        <span dir="ltr" className="text-label-sm text-subtle-foreground">
           {`${selected.length} / ${maxSelected}`}
         </span>
       </legend>
 
-      <div className="flex flex-col gap-2">
-        {selected.length > 0 ? (
-          <ul className="flex flex-wrap gap-1.5">
-            {selected.map((tag) => (
-              <li
-                key={tag.key}
-                className="inline-flex items-center gap-1 rounded-chip bg-surface-muted py-1 pe-1.5 ps-3 text-body-sm text-muted-foreground"
-              >
-                <input type="hidden" name="tagNames" value={tag.name} />
-                <span>{tag.name}</span>
-                <button
-                  type="button"
-                  aria-label={`${REMOVE_LABEL_PREFIX} ${tag.name}`}
-                  onClick={() => removeTag(tag.key)}
-                  className="flex items-center rounded-chip p-0.5 text-muted-foreground motion-fast hover:text-danger focus-ring"
-                >
-                  <CloseIcon className="size-3.5" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-
+      <div className="flex min-w-0 flex-col gap-2">
         {/* The name still in the field is part of the payload of a submit. */}
         {pendingName === null ? null : (
           <input type="hidden" name="tagNames" value={pendingName} />
         )}
 
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <input
-              ref={inputRef}
-              type="text"
-              role="combobox"
-              aria-label={LEGEND}
-              aria-autocomplete="list"
-              aria-expanded={isListVisible}
-              aria-controls={listboxId}
-              aria-activedescendant={
-                activeRow === undefined
-                  ? undefined
-                  : `${listboxId}-${activeIndex}`
-              }
-              aria-invalid={problem === null ? undefined : true}
-              placeholder={ADD_PLACEHOLDER}
-              value={query}
-              disabled={isAtLimit}
-              onChange={(event) => handleChange(event.target.value)}
-              onFocus={() => setIsOpen(true)}
-              onBlur={() => setIsOpen(false)}
-              onKeyDown={handleKeyDown}
-              onCompositionStart={() => {
-                isComposing.current = true;
-              }}
-              onCompositionEnd={(event) => {
-                isComposing.current = false;
-                setQuery(event.currentTarget.value);
-              }}
-              className={cn(
-                "min-w-0 flex-1 rounded-control border bg-surface px-3.5 h-9 text-body-sm text-foreground motion-fast placeholder:text-subtle-foreground focus-ring-soft disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-subtle-foreground disabled:opacity-60",
-                problem === null ? "border-border" : "border-danger",
-              )}
-            />
-
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={addTyped}
-              disabled={normalizeTagName(query) === "" || isAtLimit}
-              className="shrink-0"
-            >
-              {ADD_LABEL}
-            </Button>
-          </div>
-
-          {isListVisible ? (
-            <ul
-              id={listboxId}
-              role="listbox"
-              className="absolute inset-x-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-control border border-border bg-surface p-1 shadow-card"
-            >
-              {rows.length === 0 ? (
-                <li
-                  role="presentation"
-                  className="px-3 py-2 text-body-sm text-muted-foreground"
-                >
-                  {NO_MATCH_MESSAGE}
-                </li>
-              ) : (
-                rows.map((row, index) => (
-                  <li
-                    key={`${row.isNew ? "new" : "option"}-${row.name}`}
-                    id={`${listboxId}-${index}`}
-                    role="option"
-                    aria-selected={index === activeIndex}
-                    onMouseDown={(event) => {
-                      // Selecting must not blur the field first.
-                      event.preventDefault();
-                      commit([row.name]);
-                    }}
-                    className={cn(
-                      "cursor-pointer rounded-control px-3 py-2 text-body-sm text-foreground motion-fast hover:bg-surface-muted",
-                      index === activeIndex && "bg-surface-muted",
-                    )}
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5 rounded-control border border-border bg-surface p-2 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
+          {selected.length > 0 ? (
+            <ul className="flex min-w-0 flex-wrap gap-1.5">
+              {selected.map((tag) => (
+                <li key={tag.key} className="min-w-0 max-w-full">
+                  <input type="hidden" name="tagNames" value={tag.name} />
+                  <Chip
+                    variant="input"
+                    onRemove={() => removeTag(tag.key)}
+                    removeLabel={`${REMOVE_LABEL_PREFIX} ${tag.name}`}
                   >
-                    {row.isNew ? `افزودن «${row.name}»` : row.name}
-                  </li>
-                ))
-              )}
+                    <span className="min-w-0 whitespace-normal break-words">
+                      {tag.name}
+                    </span>
+                  </Chip>
+                </li>
+              ))}
             </ul>
           ) : null}
+
+          <div className="relative min-w-0 flex-1">
+            <div className="flex min-w-0 items-center gap-2">
+              <input
+                ref={inputRef}
+                type="text"
+                role="combobox"
+                aria-label={LEGEND}
+                aria-autocomplete="list"
+                aria-expanded={isListVisible}
+                aria-controls={listboxId}
+                aria-activedescendant={
+                  activeRow === undefined
+                    ? undefined
+                    : `${listboxId}-${activeIndex}`
+                }
+                aria-invalid={problem !== null || error !== undefined || undefined}
+                aria-describedby={describedBy}
+                placeholder={ADD_PLACEHOLDER}
+                value={query}
+                disabled={isAtLimit}
+                onChange={(event) => handleChange(event.target.value)}
+                onFocus={() => setIsOpen(true)}
+                onBlur={() => setIsOpen(false)}
+                onKeyDown={handleKeyDown}
+                onCompositionStart={() => {
+                  isComposing.current = true;
+                }}
+                onCompositionEnd={(event) => {
+                  isComposing.current = false;
+                  setQuery(event.currentTarget.value);
+                }}
+                className={cn(
+                  "h-9 min-w-0 flex-1 rounded-control border-0 bg-transparent px-1 text-body-md text-foreground motion-fast placeholder:text-subtle-foreground focus-visible:outline-none disabled:cursor-not-allowed disabled:text-subtle-foreground disabled:opacity-60",
+                  problem === null ? "" : "text-danger",
+                )}
+              />
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={addTyped}
+                disabled={normalizeTagName(query) === "" || isAtLimit}
+                className="shrink-0"
+              >
+                {ADD_LABEL}
+              </Button>
+            </div>
+
+            {isListVisible ? (
+              <ul
+                id={listboxId}
+                role="listbox"
+                className="absolute inset-x-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-control border border-border bg-surface p-1 shadow-card"
+              >
+                {rows.length === 0 ? (
+                  <li
+                    role="presentation"
+                    className="px-3 py-2 text-body-sm text-muted-foreground"
+                  >
+                    {NO_MATCH_MESSAGE}
+                  </li>
+                ) : (
+                  rows.map((row, index) => (
+                    <li
+                      key={`${row.isNew ? "new" : "option"}-${row.name}`}
+                      id={`${listboxId}-${index}`}
+                      role="option"
+                      aria-selected={index === activeIndex}
+                      onMouseDown={(event) => {
+                        // Selecting must not blur the field first.
+                        event.preventDefault();
+                        commit([row.name]);
+                      }}
+                      className={cn(
+                        "cursor-pointer rounded-control px-3 py-2 text-body-sm text-foreground motion-fast hover:bg-surface-muted",
+                        index === activeIndex && "bg-surface-muted",
+                      )}
+                    >
+                      {row.isNew ? `افزودن «${row.name}»` : row.name}
+                    </li>
+                  ))
+                )}
+              </ul>
+            ) : null}
+          </div>
         </div>
 
-        <p className="text-body-sm text-muted-foreground">{HELPER_TEXT}</p>
+        <p id={helperId} className="text-body-sm text-subtle-foreground">
+          {HELPER_TEXT}
+        </p>
 
-        {problem === null ? null : <FormError>{problem}</FormError>}
+        {problem === null ? null : (
+          <FormError id={problemId}>{problem}</FormError>
+        )}
       </div>
 
-      {error ? <FormError>{error}</FormError> : null}
+      {error ? <FormError id={errorId}>{error}</FormError> : null}
     </fieldset>
   );
 }

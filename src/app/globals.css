@@ -80,6 +80,8 @@
   --card-padding: 1.25rem; /* 20 — derived, not from Stitch */
   --featured-card-padding: 2rem; /* 32 — derived, not from Stitch */
   --hero-padding-y: 3rem; /* 48 — derived, not from Stitch */
+  --topbar-height: 4rem; /* 64 — dashboard topbar and post action bar */
+  --editor-toolbar-height: 4rem; /* 64 — scroll buffer for the sticky editor toolbar */
 
   /* Motion (use via the motion-fast / motion-base / motion-lift utilities below) */
   --motion-fast: 150ms ease-out; /* hover, focus, click */
@@ -235,6 +237,7 @@
   --spacing-card: var(--card-padding);
   --spacing-featured: var(--featured-card-padding);
   --spacing-hero: var(--hero-padding-y);
+  --spacing-topbar: var(--topbar-height);
 
   /* Navbar: bg-navbar, text-navbar-foreground, bg-chip, bg-avatar ... */
   --color-navbar: var(--navbar-background);
@@ -572,6 +575,22 @@
     translate var(--motion-lift),
     scale var(--motion-lift),
     rotate var(--motion-lift);
+}
+
+/* Sticky editor toolbar offset: below the shell topbar and the post action
+   bar. The action bar height is measured because it wraps on narrow screens. */
+@utility editor-toolbar-sticky {
+  top: calc(
+    var(--topbar-height) + var(--post-action-bar-height, var(--topbar-height))
+  );
+}
+
+/* Keeps focused editor content and the caret clear of the sticky bars. */
+@utility scroll-mt-editor {
+  scroll-margin-top: calc(
+    var(--topbar-height) + var(--post-action-bar-height, var(--topbar-height)) +
+      var(--editor-toolbar-height)
+  );
 }
 
 /* Horizontal strip that still scrolls but hides its scrollbar. */

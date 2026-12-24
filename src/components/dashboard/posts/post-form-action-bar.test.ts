@@ -33,6 +33,13 @@ function render(
 }
 
 describe("PostFormActionBar", () => {
+  it("sticks below the shared topbar height", () => {
+    const html = render("create");
+
+    expect(html).toContain("top-topbar");
+    expect(html).toContain("min-h-topbar");
+  });
+
   it("links back to the posts list with the create label", () => {
     const html = render("create");
 

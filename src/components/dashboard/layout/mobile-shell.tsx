@@ -33,7 +33,7 @@ export default function MobileShell({
   );
 
   return (
-    <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-2 border-b border-border bg-surface px-5 pt-[env(safe-area-inset-top)] lg:hidden">
+    <header className="sticky top-0 z-30 flex min-h-topbar items-center justify-between gap-2 border-b border-border bg-surface px-5 pt-[env(safe-area-inset-top)] lg:hidden">
       <div className="flex min-w-0 items-center gap-2">
         <button
           type="button"

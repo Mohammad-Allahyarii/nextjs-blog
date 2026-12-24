@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import { POST_EDITOR_CONTENT_CLASSES } from "@/src/components/common/post-content";
 import MarkdownEditor from "@/src/components/dashboard/posts/markdown-editor";
 import { POST_CONTENT_MAX_LENGTH } from "@/src/lib/constants/post-content.constants";
 
@@ -67,6 +68,23 @@ describe("MarkdownEditor", () => {
     for (const label of TOOLBAR_LABELS) {
       expect(html).toContain(`aria-label="${label}"`);
     }
+  });
+
+  it("makes the toolbar sticky with an opaque surface and a low layer", () => {
+    const html = render("");
+
+    expect(html).toContain("editor-toolbar-sticky");
+    expect(html).toContain("sticky");
+    expect(html).toContain("z-10");
+    expect(html).toContain("no-scrollbar");
+    expect(html).toContain("overflow-x-auto");
+    expect(html).toContain("border-b border-border bg-surface");
+    expect(html).toContain("size-11");
+  });
+
+  it("keeps editor content clear of the sticky bars with a scroll margin", () => {
+    expect(POST_EDITOR_CONTENT_CLASSES).toContain("scroll-mt-editor");
+    expect(POST_EDITOR_CONTENT_CLASSES).toContain("[&_*]:scroll-mt-editor");
   });
 
   it("renders the toolbar items as pressed toggles and disables them while loading", () => {

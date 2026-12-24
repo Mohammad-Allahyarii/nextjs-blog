@@ -27,10 +27,12 @@ describe("PostTitleField", () => {
     const id = /id="([^"]+)"/.exec(input)?.[1];
 
     expect(id).toBeDefined();
-    expect(input).toContain('placeholder="عنوان مقاله"');
+    expect(input).toContain(
+      'placeholder="عنوان نوشته را اینجا بنویسید..."',
+    );
     expect(input).toContain('value="عنوان ذخیره‌شده"');
     expect(html).toContain(`for="${id ?? ""}"`);
-    expect(html).toContain(">عنوان<");
+    expect(html).toContain(">عنوان نوشته<");
   });
 
   it("wires the error text to the input", () => {

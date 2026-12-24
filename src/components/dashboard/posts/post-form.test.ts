@@ -6,6 +6,7 @@ import PostForm from "@/src/components/dashboard/posts/post-form";
 import { PostStatus } from "@/src/generated/prisma/enums";
 import { POST_EXCERPT_MAX_LENGTH } from "@/src/lib/constants/post-content.constants";
 import { POST_STATUS_LABELS } from "@/src/lib/constants/post-status.constants";
+import { toPersianDigits } from "@/src/lib/utils/digits.utils";
 import type {
   PostEditorData,
   PostFormOptions,
@@ -170,8 +171,16 @@ describe("PostForm create mode", () => {
     expect(renderCreate(true)).toContain("/blog/");
   });
 
-  it("counts the excerpt against the maximum", () => {
-    expect(renderCreate(true)).toContain(`0 / ${POST_EXCERPT_MAX_LENGTH}`);
+  it("counts the excerpt against the maximum in Persian digits", () => {
+    expect(renderCreate(true)).toContain(
+      toPersianDigits(`0 / ${POST_EXCERPT_MAX_LENGTH}`),
+    );
+  });
+
+  it("caps the excerpt field at the maximum", () => {
+    expect(renderCreate(true)).toContain(
+      `maxLength="${POST_EXCERPT_MAX_LENGTH}"`,
+    );
   });
 
   it("renders passed notices above the writing canvas", () => {
@@ -238,8 +247,24 @@ describe("PostForm edit mode", () => {
     const html = renderEdit(post({ status: PostStatus.DRAFT }));
 
     expect(html).toContain(
-      `${BASE_POST.excerpt.length} / ${POST_EXCERPT_MAX_LENGTH}`,
+      toPersianDigits(
+        `${BASE_POST.excerpt.length} / ${POST_EXCERPT_MAX_LENGTH}`,
+      ),
     );
+  });
+
+  it("shows a danger message for a stored excerpt over the limit", () => {
+    const longExcerpt = "a".repeat(POST_EXCERPT_MAX_LENGTH + 3);
+    const html = renderEdit(
+      post({ status: PostStatus.DRAFT, excerpt: longExcerpt }),
+    );
+
+    expect(html).toContain(
+      toPersianDigits(`${longExcerpt.length} / ${POST_EXCERPT_MAX_LENGTH}`),
+    );
+    expect(html).toContain("text-danger");
+    expect(html).toContain("۳ نویسه بیشتر از سقف");
+    expect(html).toContain("کوتاه کنید یا خالی بگذارید");
   });
 
   it("shows the draft button for draft and rejected posts", () => {

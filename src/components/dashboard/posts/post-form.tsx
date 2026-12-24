@@ -16,7 +16,6 @@ import {
   createPostAction,
   updatePostAction,
 } from "@/src/app/dashboard/posts/actions";
-import Card from "@/src/components/ui/card";
 import Input from "@/src/components/common/input";
 import CoverImageField from "@/src/components/dashboard/posts/cover-image-field";
 import MarkdownEditor from "@/src/components/dashboard/posts/markdown-editor";
@@ -25,7 +24,7 @@ import PostStatusBadge from "@/src/components/dashboard/posts/post-status-badge"
 import PostTitleField from "@/src/components/dashboard/posts/post-title-field";
 import TagPicker from "@/src/components/dashboard/posts/tag-picker";
 import { useUnsavedChangesGuard } from "@/src/components/dashboard/posts/use-unsaved-changes-guard";
-import LinkIcon from "@/src/components/icons/link-icon";
+import AlertIcon from "@/src/components/icons/alert-icon";
 import Select, { type SelectOption } from "@/src/components/ui/select";
 import Textarea from "@/src/components/ui/textarea";
 import { useToast } from "@/src/components/ui/toast";
@@ -45,8 +44,10 @@ import type {
   PostActionState,
   PostEditorData,
   PostFieldErrors,
+  PostFieldName,
   PostFormOptions,
 } from "@/src/lib/types/post.types";
+import { toPersianDigits } from "@/src/lib/utils/digits.utils";
 import { isFileDrag } from "@/src/lib/utils/file-drag.utils";
 import { cn } from "@/src/lib/utils/ui.utils";
 
@@ -61,11 +62,36 @@ const SLUG_LOCKED_HINT = "آدرس مقاله‌ی منتشرشده قابل ت�
 
 const STATUS_LABEL = "وضعیت سند";
 const CREATE_STATUS_LABEL = "پیش‌نویس جدید";
-const SLUG_LABEL = "پیوند یکتا (Slug)";
+const SLUG_LABEL = "نشانی یکتا (Slug)";
 const SLUG_PREFIX = `${BLOG_PATH}/`;
-const EXCERPT_LABEL = "چکیده";
-const PUBLICATION_CARD_TITLE = "مشخصات انتشار";
-const SEO_CARD_TITLE = "بهینه‌سازی جستجو (SEO)";
+const EXCERPT_LABEL = "چکیده نوشته";
+const ERROR_SUMMARY_TITLE = "مورد در فرم نیاز به اصلاح دارد:";
+const ERROR_SUMMARY_COUNT = "خطا";
+
+const WRITING_SECTION_LABEL = "محیط نوشتن";
+const SETTINGS_LABEL = "تنظیمات نوشته";
+const SIDE_CARD_CLASSES =
+  "flex min-w-0 flex-col gap-3 rounded-card border border-border bg-surface p-4";
+
+const FIELD_ANCHORS: Record<PostFieldName, string> = {
+  title: "field-title",
+  slug: "field-slug",
+  excerpt: "field-excerpt",
+  content: "field-content",
+  coverImage: "field-cover",
+  categoryId: "field-category",
+  tagNames: "field-tags",
+};
+
+const FIELD_ORDER: readonly PostFieldName[] = [
+  "title",
+  "slug",
+  "excerpt",
+  "content",
+  "coverImage",
+  "categoryId",
+  "tagNames",
+];
 
 type PostFormCommonProps = {
   options: PostFormOptions;
@@ -148,6 +174,11 @@ export default function PostForm(props: PostFormProps) {
   const fieldErrors: PostFieldErrors =
     state.status === "error" ? (state.fieldErrors ?? {}) : {};
 
+  const summaryErrors = FIELD_ORDER.flatMap((field) => {
+    const message = fieldErrors[field];
+    return message === undefined ? [] : [{ field, message }];
+  });
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     // The action is dispatched by hand: a form action would reset the fields
     // React controls after the request, even when it fails.
@@ -197,7 +228,17 @@ export default function PostForm(props: PostFormProps) {
       ? SLUG_EDIT_HINT
       : SLUG_CREATE_HINT;
 
-  const isExcerptOverLimit = excerpt.length > POST_EXCERPT_MAX_LENGTH;
+  const excerptOverLimitBy = excerpt.length - POST_EXCERPT_MAX_LENGTH;
+  const isExcerptOverLimit = excerptOverLimitBy > 0;
+  const excerptOverLimitMessage = isExcerptOverLimit
+    ? `چکیده‌ی ذخیره‌شده ${toPersianDigits(String(excerptOverLimitBy))} نویسه بیشتر از سقف ${toPersianDigits(String(POST_EXCERPT_MAX_LENGTH))} نویسه است. برای ذخیره، آن را کوتاه کنید یا خالی بگذارید تا از متن مقاله ساخته شود.`
+    : undefined;
+  // The over-limit message comes first so the count is always visible with a
+  // clear Persian explanation; otherwise the server error is shown.
+  const excerptError = excerptOverLimitMessage ?? fieldErrors.excerpt;
+  const excerptCounter = toPersianDigits(
+    `${excerpt.length} / ${POST_EXCERPT_MAX_LENGTH}`,
+  );
 
   const categoryOptions: SelectOption[] = [
     { value: "", label: CATEGORY_PLACEHOLDER },
@@ -207,12 +248,17 @@ export default function PostForm(props: PostFormProps) {
     })),
   ];
 
+  const heading = mode === "create" ? "نوشته‌ی جدید" : "ویرایش مقاله";
+
   return (
     <form
       ref={formRef}
+      noValidate
       onSubmit={handleSubmit}
-      className="flex w-full flex-col gap-grid"
+      className="flex w-full min-w-0 flex-col gap-grid"
     >
+      <h1 className="sr-only">{heading}</h1>
+
       <PostFormActionBar
         mode={mode}
         showsDraftButton={showsDraftButton}
@@ -223,76 +269,93 @@ export default function PostForm(props: PostFormProps) {
 
       {notices ? <div className="flex flex-col gap-3">{notices}</div> : null}
 
-      <div className="flex flex-col gap-grid lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-        <Card className="flex flex-col gap-grid p-card md:p-featured">
-          <PostTitleField
-            defaultValue={post?.title ?? ""}
-            error={fieldErrors.title}
-          />
-
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor={slugId}
-              className="flex items-center gap-1 text-body-sm font-medium text-foreground"
-            >
-              <LinkIcon className="size-4 text-muted-foreground" />
-              {SLUG_LABEL}
-            </label>
-
-            <div className="flex items-start gap-2">
-              <span
-                dir="ltr"
-                className="inline-flex h-11 shrink-0 items-center rounded-control bg-surface-muted px-3 text-body-sm text-subtle-foreground select-none"
-              >
-                {SLUG_PREFIX}
-              </span>
-
-              <Input
-                id={slugId}
-                name="slug"
-                dir="ltr"
-                hideLabel
-                defaultValue={post?.slug ?? ""}
-                disabled={slugLocked}
-                hint={slugHint}
-                error={fieldErrors.slug}
-                className="min-w-0 flex-1"
-              />
+      {summaryErrors.length > 0 ? (
+        <div
+          role="alert"
+          className="flex flex-col gap-2 rounded-card border border-danger bg-danger-soft px-card py-3 md:flex-row md:items-start md:justify-between md:gap-grid"
+        >
+          <div className="flex min-w-0 items-start gap-2">
+            <AlertIcon className="mt-0.5 size-5 shrink-0 text-danger" />
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="text-label-md text-danger">
+                {toPersianDigits(String(summaryErrors.length))}{" "}
+                {ERROR_SUMMARY_TITLE}
+              </p>
+              <ul className="flex flex-wrap gap-x-grid gap-y-1 text-body-sm text-danger">
+                {summaryErrors.map(({ field, message }) => (
+                  <li key={field}>
+                    <a
+                      href={`#${FIELD_ANCHORS[field]}`}
+                      className="focus-ring rounded-control underline hover:text-primary-hover"
+                    >
+                      {message}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
+          <span className="shrink-0 self-start rounded-chip border border-danger bg-surface px-2.5 py-0.5 text-label-sm text-danger">
+            {toPersianDigits(String(summaryErrors.length))} {ERROR_SUMMARY_COUNT}
+          </span>
+        </div>
+      ) : null}
 
-          <CoverImageField
-            defaultValue={post?.coverImage ?? null}
-            cloudName={cloudName}
-            error={fieldErrors.coverImage}
-          />
+      <div className="grid min-w-0 grid-cols-1 gap-grid lg:grid-cols-12 lg:items-start">
+        <section
+          aria-label={WRITING_SECTION_LABEL}
+          className="flex min-w-0 flex-col rounded-card border border-border bg-surface lg:col-span-8"
+        >
+          <div
+            id="field-title"
+            className="rounded-t-card border-b border-rule-line bg-surface-notebook px-4 pb-3 pt-4 md:px-featured"
+          >
+            <PostTitleField
+              defaultValue={post?.title ?? ""}
+              error={fieldErrors.title}
+            />
+          </div>
 
-          <MarkdownEditor
-            name="content"
-            defaultValue={post?.content ?? ""}
-            cloudName={cloudName}
-            error={fieldErrors.content}
-          />
-        </Card>
+          <div id="field-content" className="flex min-w-0 flex-col">
+            <MarkdownEditor
+              name="content"
+              defaultValue={post?.content ?? ""}
+              cloudName={cloudName}
+              error={fieldErrors.content}
+            />
+          </div>
+        </section>
 
-        <div className="flex flex-col gap-grid lg:sticky lg:top-18">
-          <Card title={PUBLICATION_CARD_TITLE}>
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-1.5">
-                <span className="text-body-sm font-medium text-foreground">
-                  {STATUS_LABEL}
-                </span>
-                <div className="flex h-11 items-center rounded-control bg-surface-muted px-3.5">
-                  {post ? (
-                    <PostStatusBadge status={post.status} />
-                  ) : (
-                    <span className="text-body-sm text-muted-foreground">
-                      {CREATE_STATUS_LABEL}
-                    </span>
-                  )}
-                </div>
+        <aside
+          id="post-settings"
+          aria-label={SETTINGS_LABEL}
+          className="flex min-w-0 flex-col gap-grid lg:col-span-4 lg:sticky lg:top-34"
+        >
+          <section id="field-cover" className={SIDE_CARD_CLASSES}>
+            <CoverImageField
+              defaultValue={post?.coverImage ?? null}
+              cloudName={cloudName}
+              error={fieldErrors.coverImage}
+            />
+          </section>
+
+          <section className={SIDE_CARD_CLASSES}>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-label-md text-foreground">
+                {STATUS_LABEL}
+              </span>
+              <div className="flex min-h-11 items-center rounded-control bg-surface-muted px-3.5">
+                {post ? (
+                  <PostStatusBadge status={post.status} />
+                ) : (
+                  <span className="text-body-sm text-muted-foreground">
+                    {CREATE_STATUS_LABEL}
+                  </span>
+                )}
               </div>
+            </div>
 
+            <div id="field-category" className="min-w-0 border-t border-rule-line pt-3">
               <Select
                 name="categoryId"
                 label="دسته‌بندی"
@@ -304,54 +367,93 @@ export default function PostForm(props: PostFormProps) {
                 }
                 error={fieldErrors.categoryId}
               />
+            </div>
 
+            <div id="field-tags" className="min-w-0 border-t border-rule-line pt-3">
               <TagPicker
                 options={options.tags}
                 defaultSelected={post?.tags ?? []}
                 maxSelected={POST_MAX_TAGS}
                 error={fieldErrors.tagNames}
               />
-
-              {post ? (
-                <input type="hidden" name="id" value={String(post.id)} />
-              ) : null}
             </div>
-          </Card>
 
-          <Card title={SEO_CARD_TITLE}>
-            <div className="flex flex-col gap-1.5">
+            {post ? (
+              <input type="hidden" name="id" value={String(post.id)} />
+            ) : null}
+          </section>
+
+          <section className={SIDE_CARD_CLASSES}>
+            <div
+              id="field-slug"
+              className="flex min-w-0 flex-col gap-1.5"
+            >
+              <label
+                htmlFor={slugId}
+                className="text-label-md text-foreground"
+              >
+                {SLUG_LABEL}
+              </label>
+
+              <div className="flex min-w-0 items-start gap-2">
+                <span
+                  dir="ltr"
+                  className="inline-flex h-11 shrink-0 items-center rounded-control bg-surface-muted px-3 text-body-sm text-subtle-foreground select-none"
+                >
+                  {SLUG_PREFIX}
+                </span>
+
+                <Input
+                  id={slugId}
+                  name="slug"
+                  dir="ltr"
+                  hideLabel
+                  defaultValue={post?.slug ?? ""}
+                  disabled={slugLocked}
+                  hint={slugHint}
+                  error={fieldErrors.slug}
+                  className="min-w-0 flex-1"
+                />
+              </div>
+            </div>
+
+            <div
+              id="field-excerpt"
+              className="flex min-w-0 flex-col gap-1.5 border-t border-rule-line pt-3"
+            >
               <div className="flex items-center justify-between gap-3">
                 <label
                   htmlFor={excerptId}
-                  className="text-body-sm font-medium text-foreground"
+                  className="text-label-md text-foreground"
                 >
                   {EXCERPT_LABEL}
                 </label>
                 <span
                   dir="ltr"
                   className={cn(
-                    "text-label",
+                    "text-label-sm tabular-nums",
                     isExcerptOverLimit
                       ? "text-danger"
                       : "text-subtle-foreground",
                   )}
                 >
-                  {`${excerpt.length} / ${POST_EXCERPT_MAX_LENGTH}`}
+                  {excerptCounter}
                 </span>
               </div>
 
               <Textarea
                 id={excerptId}
                 name="excerpt"
-                rows={4}
+                rows={3}
+                maxLength={POST_EXCERPT_MAX_LENGTH}
                 value={excerpt}
                 onChange={(event) => setExcerpt(event.target.value)}
                 hint={EXCERPT_HINT}
-                error={fieldErrors.excerpt}
+                error={excerptError}
               />
             </div>
-          </Card>
-        </div>
+          </section>
+        </aside>
       </div>
     </form>
   );
