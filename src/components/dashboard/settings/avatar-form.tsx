@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type DragEvent,
-} from "react";
+import { useEffect, useRef, useState } from "react";
 import { useActionState } from "react";
 import { m, useReducedMotion } from "motion/react";
 
@@ -16,8 +10,8 @@ import {
   removeAvatarAction,
 } from "@/src/app/dashboard/settings/profile/actions";
 import { Button } from "@/src/components/common/Button";
-import ImageIcon from "@/src/components/icons/image-icon";
 import Avatar from "@/src/components/ui/avatar";
+import ImageDropZone from "@/src/components/ui/image-drop-zone";
 import { useToast } from "@/src/components/ui/toast";
 import {
   AVATAR_ALLOWED_FORMATS,
@@ -38,7 +32,6 @@ import {
   type AvatarUploadProgress,
 } from "@/src/lib/utils/avatar-upload";
 import { toPersianDigits } from "@/src/lib/utils/digits.utils";
-import { cn } from "@/src/lib/utils/ui.utils";
 
 const MAX_MEGABYTES = AVATAR_MAX_BYTES / (1024 * 1024);
 const ACCEPTED_MIME_TYPES = AVATAR_ALLOWED_MIME_TYPES.join(",");
@@ -105,7 +98,6 @@ export default function AvatarForm({
   const [phase, setPhase] = useState<Phase>("idle");
   const [progress, setProgress] = useState<AvatarUploadProgress | null>(null);
   const [status, setStatus] = useState<AvatarStatus>(null);
-  const [isDragging, setIsDragging] = useState(false);
 
   const busy = phase !== "idle";
 
@@ -190,27 +182,8 @@ export default function AvatarForm({
     onPreviewChange?.(url);
   }
 
-  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    acceptFile(event.currentTarget.files?.[0]);
-  }
-
-  function handleDragOver(event: DragEvent<HTMLDivElement>) {
-    if (busy) return;
-    event.preventDefault();
-    setIsDragging(true);
-  }
-
-  function handleDragLeave(event: DragEvent<HTMLDivElement>) {
-    const next = event.relatedTarget;
-    if (next instanceof Node && event.currentTarget.contains(next)) return;
-    setIsDragging(false);
-  }
-
-  function handleDrop(event: DragEvent<HTMLDivElement>) {
-    event.preventDefault();
-    setIsDragging(false);
-    if (busy) return;
-    acceptFile(event.dataTransfer?.files?.[0]);
+  function handleFiles(files: File[]) {
+    acceptFile(files[0]);
   }
 
   /** Drops the selected file and returns to the empty state. */
@@ -461,45 +434,15 @@ export default function AvatarForm({
         </>
       ) : (
         <div className="flex min-w-0 flex-col gap-3">
-          <div
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-            className={cn(
-              "relative rounded-control border border-dashed motion-fast",
-              isDragging
-                ? "border-primary bg-primary-soft"
-                : "border-border bg-surface-notebook",
-              busy ? "opacity-50" : "hover:border-border-strong",
-            )}
-          >
-            <input
-              ref={inputRef}
-              id="avatar-file"
-              name="avatar"
-              type="file"
-              accept={ACCEPTED_MIME_TYPES}
-              onChange={handleFileChange}
-              disabled={busy}
-              className="peer sr-only"
-            />
-            <label
-              htmlFor="avatar-file"
-              className={cn(
-                "flex flex-col items-center justify-center gap-2 rounded-control px-4 py-6 text-center",
-                busy ? "cursor-not-allowed" : "cursor-pointer",
-                "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary",
-              )}
-            >
-              <span className="grid size-11 place-items-center rounded-chip bg-surface text-muted-foreground">
-                <ImageIcon className="size-5" />
-              </span>
-              <span className="text-label-md text-foreground">
-                تصویر را اینجا رها کن یا انتخاب کن
-              </span>
-            </label>
-          </div>
-          <p className="text-body-sm text-subtle-foreground">{HINT}</p>
+          <ImageDropZone
+            inputRef={inputRef}
+            inputId="avatar-file"
+            inputName="avatar"
+            accept={ACCEPTED_MIME_TYPES}
+            disabled={busy}
+            onFiles={handleFiles}
+            hint={HINT}
+          />
 
           {hasSavedImage ? (
             <form action={removeAction}>

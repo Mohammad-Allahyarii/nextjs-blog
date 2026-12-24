@@ -3,6 +3,7 @@
 import {
   startTransition,
   useActionState,
+  useEffect,
   useId,
   useRef,
   useState,
@@ -46,6 +47,7 @@ import type {
   PostFieldErrors,
   PostFormOptions,
 } from "@/src/lib/types/post.types";
+import { isFileDrag } from "@/src/lib/utils/file-drag.utils";
 import { cn } from "@/src/lib/utils/ui.utils";
 
 const INITIAL_STATE: PostActionState = { status: "idle" };
@@ -93,6 +95,26 @@ export default function PostForm(props: PostFormProps) {
   const slugId = useId();
   const excerptId = useId();
   const [excerpt, setExcerpt] = useState(post?.excerpt ?? "");
+
+  // A file dropped outside the cover zone must not navigate away from the
+  // editor. Text drags are left alone so the Tiptap editor keeps working.
+  useEffect(() => {
+    function handleWindowDragOver(event: DragEvent) {
+      if (isFileDrag(event.dataTransfer)) event.preventDefault();
+    }
+
+    function handleWindowDrop(event: DragEvent) {
+      if (isFileDrag(event.dataTransfer)) event.preventDefault();
+    }
+
+    window.addEventListener("dragover", handleWindowDragOver);
+    window.addEventListener("drop", handleWindowDrop);
+
+    return () => {
+      window.removeEventListener("dragover", handleWindowDragOver);
+      window.removeEventListener("drop", handleWindowDrop);
+    };
+  }, []);
 
   const [state, formAction, pending] = useActionState(
     async (
