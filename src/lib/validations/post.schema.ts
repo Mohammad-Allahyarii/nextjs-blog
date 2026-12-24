@@ -2,14 +2,15 @@ import { z } from "zod";
 
 import { PostStatus } from "@/src/generated/prisma/enums";
 import { POST_MESSAGES } from "@/src/lib/constants/post-messages.constants";
+import { POST_EXCERPT_MAX_LENGTH } from "@/src/lib/constants/post-content.constants";
 import {
   POST_COVER_URL_MAX_LENGTH,
-  POST_EXCERPT_INPUT_MAX_LENGTH,
   POST_MAX_TAGS,
   POST_SLUG_MAX_LENGTH,
   POST_TITLE_MAX_LENGTH,
   POST_TITLE_MIN_LENGTH,
 } from "@/src/lib/constants/post.constants";
+import { toPersianDigits } from "@/src/lib/utils/digits.utils";
 import { normalizeSlug, SLUG_PATTERN } from "@/src/lib/utils/slug";
 import {
   dedupeTagNames,
@@ -75,7 +76,10 @@ export const postExcerptSchema = z.preprocess(
     .pipe(
       z
         .string()
-        .max(POST_EXCERPT_INPUT_MAX_LENGTH, "خلاصه‌ی مقاله نباید بیشتر از ۳۰۰ نویسه باشد.")
+        .max(
+          POST_EXCERPT_MAX_LENGTH,
+          `خلاصه‌ی مقاله نباید بیشتر از ${toPersianDigits(String(POST_EXCERPT_MAX_LENGTH))} نویسه باشد.`,
+        )
         .refine((value) => !CONTROL_CHARS.test(value), "خلاصه‌ی مقاله شامل نویسه‌های نامعتبر است."),
     )
     .optional(),

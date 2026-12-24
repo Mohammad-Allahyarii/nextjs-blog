@@ -40,13 +40,37 @@ describe("buildExcerpt", () => {
     expect(buildExcerpt("می‌خواهم")).toContain("\u200c");
   });
 
-  it("truncates a long paragraph and appends an ellipsis", () => {
+  it("truncates a long paragraph and keeps the ellipsis inside the limit", () => {
     const excerpt = buildExcerpt("a".repeat(400));
 
     expect(Array.from(excerpt).length).toBeLessThanOrEqual(
-      POST_EXCERPT_MAX_LENGTH + 1,
+      POST_EXCERPT_MAX_LENGTH,
     );
+    expect(excerpt.length).toBeLessThanOrEqual(POST_EXCERPT_MAX_LENGTH);
     expect(excerpt.endsWith("…")).toBe(true);
+  });
+
+  it("cuts long text at a word boundary", () => {
+    const source = Array.from({ length: 100 }, () => "کلمه").join(" ");
+    const excerpt = buildExcerpt(source);
+    const body = excerpt.slice(0, -1);
+
+    expect(excerpt.endsWith("…")).toBe(true);
+    expect(body.split(" ").every((word) => word === "کلمه")).toBe(true);
+    expect(excerpt.length).toBeLessThanOrEqual(POST_EXCERPT_MAX_LENGTH);
+  });
+
+  it("keeps half-spaces inside words and never ends on a dangling half-space", () => {
+    const source = Array.from({ length: 100 }, () => "می‌خواهم").join(" ");
+    const excerpt = buildExcerpt(source);
+    const body = excerpt.slice(0, -1);
+
+    expect(body.endsWith("\u200c")).toBe(false);
+    expect(excerpt).not.toContain("\u200c…");
+    expect(body.split(" ").every((word) => word === "می‌خواهم")).toBe(true);
+    expect(Array.from(excerpt).length).toBeLessThanOrEqual(
+      POST_EXCERPT_MAX_LENGTH,
+    );
   });
 
   it("does not truncate input that sits exactly at the limit", () => {
@@ -62,7 +86,8 @@ describe("buildExcerpt", () => {
     const characters = Array.from(excerpt);
 
     expect(characters.at(-1)).toBe("…");
-    expect(characters.length).toBe(POST_EXCERPT_MAX_LENGTH + 1);
+    expect(characters.length).toBeLessThanOrEqual(POST_EXCERPT_MAX_LENGTH);
+    expect(excerpt.length).toBeLessThanOrEqual(POST_EXCERPT_MAX_LENGTH);
     expect(characters.slice(0, -1).every((character) => character === "😀")).toBe(
       true,
     );

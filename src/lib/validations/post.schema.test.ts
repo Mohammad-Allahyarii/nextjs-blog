@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { PostStatus } from "@/src/generated/prisma/enums";
+import { POST_EXCERPT_MAX_LENGTH } from "@/src/lib/constants/post-content.constants";
 import {
   POST_COVER_URL_MAX_LENGTH,
-  POST_EXCERPT_INPUT_MAX_LENGTH,
   POST_MAX_TAGS,
   POST_SLUG_MAX_LENGTH,
   POST_TITLE_MAX_LENGTH,
@@ -30,7 +30,7 @@ const TITLE_INVALID = "عنوان مقاله شامل نویسه‌های نام
 const SLUG_MAX = "آدرس مقاله نباید بیشتر از ۸۰ نویسه باشد.";
 const SLUG_PATTERN_MESSAGE =
   "آدرس مقاله فقط می‌تواند شامل حروف لاتین کوچک، عدد و خط تیره باشد.";
-const EXCERPT_MAX = "خلاصه‌ی مقاله نباید بیشتر از ۳۰۰ نویسه باشد.";
+const EXCERPT_MAX = "خلاصه‌ی مقاله نباید بیشتر از ۱۶۰ نویسه باشد.";
 const CATEGORY_INVALID = "دسته‌بندی انتخاب‌شده معتبر نیست.";
 const TAGS_INVALID = "برچسب‌های انتخاب‌شده معتبر نیستند.";
 const TAGS_MAX = "حداکثر ۸ برچسب می‌توانید انتخاب کنید.";
@@ -56,7 +56,7 @@ describe("post constants", () => {
     expect(POST_TITLE_MIN_LENGTH).toBe(3);
     expect(POST_TITLE_MAX_LENGTH).toBe(120);
     expect(POST_SLUG_MAX_LENGTH).toBe(80);
-    expect(POST_EXCERPT_INPUT_MAX_LENGTH).toBe(300);
+    expect(POST_EXCERPT_MAX_LENGTH).toBe(160);
     expect(POST_MAX_TAGS).toBe(8);
   });
 });
@@ -132,10 +132,16 @@ describe("postExcerptSchema", () => {
     expect(postExcerptSchema.parse("خلاصه‌ی کوتاه")).toBe("خلاصه‌ی کوتاه");
   });
 
+  it("accepts an excerpt exactly at the maximum", () => {
+    const value = "a".repeat(POST_EXCERPT_MAX_LENGTH);
+
+    expect(postExcerptSchema.parse(value)).toBe(value);
+  });
+
   it("rejects an excerpt longer than the maximum", () => {
     expect(
       failureMessage(
-        postExcerptSchema.safeParse("a".repeat(POST_EXCERPT_INPUT_MAX_LENGTH + 1)),
+        postExcerptSchema.safeParse("a".repeat(POST_EXCERPT_MAX_LENGTH + 1)),
       ),
     ).toBe(EXCERPT_MAX);
   });
@@ -292,7 +298,7 @@ describe("postInputSchema", () => {
     const result = postInputSchema.safeParse({
       title: "ab",
       slug: "!!!",
-      excerpt: "a".repeat(POST_EXCERPT_INPUT_MAX_LENGTH + 1),
+      excerpt: "a".repeat(POST_EXCERPT_MAX_LENGTH + 1),
       content: "",
       categoryId: "abc",
       tagNames: ["!!!"],

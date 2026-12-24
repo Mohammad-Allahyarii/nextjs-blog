@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { POST_EXCERPT_MAX_LENGTH } from "@/src/lib/constants/post-content.constants";
 import { POST_MESSAGES } from "@/src/lib/constants/post-messages.constants";
 import { POST_COVER_URL_MAX_LENGTH } from "@/src/lib/constants/post.constants";
 import {
@@ -91,7 +92,7 @@ describe("mapPostFieldErrors", () => {
     const result = postInputSchema.safeParse({
       ...VALID_INPUT,
       title: "",
-      excerpt: "a".repeat(301),
+      excerpt: "a".repeat(POST_EXCERPT_MAX_LENGTH + 1),
       categoryId: "abc",
       tagNames: [
         "یک",
@@ -114,7 +115,7 @@ describe("mapPostFieldErrors", () => {
       "عنوان مقاله باید دست‌کم ۳ نویسه باشد.",
     );
     expect(fieldErrors.excerpt).toBe(
-      "خلاصه‌ی مقاله نباید بیشتر از ۳۰۰ نویسه باشد.",
+      "خلاصه‌ی مقاله نباید بیشتر از ۱۶۰ نویسه باشد.",
     );
     expect(fieldErrors.categoryId).toBe(POST_MESSAGES.categoryInvalid);
     expect(fieldErrors.tagNames).toBe("حداکثر ۸ برچسب می‌توانید انتخاب کنید.");
@@ -142,7 +143,7 @@ describe("mapPostFieldErrors", () => {
   it("keeps only the first message of a field with several issues", () => {
     const result = postInputSchema.safeParse({
       ...VALID_INPUT,
-      excerpt: `${"a".repeat(300)}\u0000`,
+      excerpt: `${"a".repeat(POST_EXCERPT_MAX_LENGTH)}\u0000`,
     });
 
     if (result.success) throw new Error("expected the input to be invalid");
