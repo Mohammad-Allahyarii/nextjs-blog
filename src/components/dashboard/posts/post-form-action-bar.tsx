@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import Link from "next/link";
 
 import { Button, ButtonLink } from "@/src/components/common/Button";
@@ -31,43 +30,10 @@ export default function PostFormActionBar({
   pendingIntent,
 }: PostFormActionBarProps) {
   const currentLabel = mode === "create" ? CREATE_LABEL : EDIT_LABEL;
-  const headerRef = useRef<HTMLElement>(null);
-
-  // The bar can wrap on narrow screens, so the sticky editor toolbar below it
-  // reads its real height instead of a fixed offset.
-  useEffect(() => {
-    const header = headerRef.current;
-    if (header === null) return;
-
-    const form = header.closest("form");
-    if (!(form instanceof HTMLFormElement)) return;
-
-    const observedHeader: HTMLElement = header;
-    const targetForm: HTMLFormElement = form;
-
-    function updateHeight() {
-      targetForm.style.setProperty(
-        "--post-action-bar-height",
-        `${Math.ceil(observedHeader.getBoundingClientRect().height)}px`,
-      );
-    }
-
-    updateHeight();
-    const observer = new ResizeObserver(updateHeight);
-    observer.observe(observedHeader);
-
-    return () => {
-      observer.disconnect();
-      targetForm.style.removeProperty("--post-action-bar-height");
-    };
-  }, []);
 
   return (
-    <header
-      ref={headerRef}
-      className="sticky top-topbar z-20 -mx-gutter flex min-h-topbar flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-notebook px-gutter py-2"
-    >
-      <nav aria-label={BREADCRUMB_LABEL} className="min-w-0">
+    <header className="flex min-h-topbar flex-wrap items-center justify-between gap-2 rounded-card border border-border bg-surface-notebook px-4 py-2 md:px-card">
+      <nav aria-label={BREADCRUMB_LABEL} className="min-w-0 max-w-full">
         <div className="flex min-w-0 items-center gap-1.5 text-label-md">
           <Link
             href={POSTS_PATH}
@@ -76,19 +42,19 @@ export default function PostFormActionBar({
             <ChevronIcon direction="start" className="size-4 shrink-0" />
             <span className="truncate">{BREADCRUMB_ROOT_LABEL}</span>
           </Link>
-          <span aria-hidden="true" className="text-subtle-foreground">
+          <span aria-hidden="true" className="shrink-0 text-subtle-foreground">
             /
           </span>
           <span
             aria-current="page"
-            className="truncate font-semibold text-foreground"
+            className="min-w-0 flex-1 truncate font-semibold text-foreground"
           >
             {currentLabel}
           </span>
         </div>
       </nav>
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
         {showsDraftButton ? (
           <Button
             type="submit"

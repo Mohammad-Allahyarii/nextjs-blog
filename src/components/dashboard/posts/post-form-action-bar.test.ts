@@ -33,11 +33,31 @@ function render(
 }
 
 describe("PostFormActionBar", () => {
-  it("sticks below the shared topbar height", () => {
+  it("scrolls with the page instead of sticking under the topbar", () => {
     const html = render("create");
 
-    expect(html).toContain("top-topbar");
-    expect(html).toContain("min-h-topbar");
+    expect(html).not.toContain("sticky");
+    expect(html).not.toContain("top-topbar");
+    expect(html).not.toContain("pt-action-bar-gap");
+    expect(html).not.toContain("z-20");
+    expect(html).not.toContain("bg-background");
+  });
+
+  it("uses the card chrome without bleeding outside the page container", () => {
+    const html = render("create");
+
+    expect(html).toContain("rounded-card");
+    expect(html).toContain("border border-border");
+    expect(html).not.toContain("-mx-gutter");
+    expect(html).not.toContain("px-gutter");
+  });
+
+  it("keeps the breadcrumb truncatable and lets the actions wrap cleanly", () => {
+    const html = render("create");
+
+    expect(html).toContain("min-w-0 max-w-full");
+    expect(html).toContain("min-w-0 flex-1 truncate");
+    expect(html).toContain("ms-auto flex min-w-0 flex-wrap items-center justify-end");
   });
 
   it("links back to the posts list with the create label", () => {

@@ -329,7 +329,7 @@ export default function PostForm(props: PostFormProps) {
         <aside
           id="post-settings"
           aria-label={SETTINGS_LABEL}
-          className="flex min-w-0 flex-col gap-grid lg:col-span-4 lg:sticky lg:top-34"
+          className="flex min-w-0 flex-col gap-grid lg:col-span-4 lg:sticky lg:top-18"
         >
           <section id="field-cover" className={SIDE_CARD_CLASSES}>
             <CoverImageField

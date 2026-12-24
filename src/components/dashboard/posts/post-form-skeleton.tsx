@@ -6,15 +6,15 @@ const SIDE_CARD_CLASSES =
   "flex min-w-0 flex-col gap-3 rounded-card border border-border bg-surface p-4";
 
 /**
- * Mirrors PostForm: the sticky action bar, the writing card with its title
- * header, toolbar and canvas, and the three sidebar cards.
+ * Mirrors PostForm: the action bar card, the writing card with its title
+ * header, sticky toolbar and canvas, and the three sidebar cards.
  */
 export default function PostFormSkeleton() {
   return (
     <div aria-busy="true" className="flex w-full min-w-0 flex-col gap-grid">
-      <div className="sticky top-topbar z-20 -mx-gutter flex min-h-topbar flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-notebook px-gutter py-2">
+      <div className="flex min-h-topbar flex-wrap items-center justify-between gap-2 rounded-card border border-border bg-surface-notebook px-4 py-2 md:px-card">
         <Skeleton className="h-6 w-40 max-w-full" />
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
           {ACTION_BUTTONS.map((key) => (
             <Skeleton key={key} className="h-11 w-28" />
           ))}
