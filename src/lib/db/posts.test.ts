@@ -228,6 +228,7 @@ describe("getOwnPostForEdit", () => {
       status: PostStatus.DRAFT,
       categoryId: null,
       publishedAt: null,
+      updatedAt: new Date("2026-02-03T04:05:06.000Z"),
       rejectionReason: null,
       tags: [{ name: "ری‌اکت" }, { name: "نکست" }],
     });
@@ -243,6 +244,7 @@ describe("getOwnPostForEdit", () => {
       categoryId: null,
       tags: ["ری‌اکت", "نکست"],
       publishedAt: null,
+      updatedAt: new Date("2026-02-03T04:05:06.000Z"),
       rejectionReason: null,
     });
   });
@@ -258,6 +260,7 @@ describe("getOwnPostForEdit", () => {
       status: PostStatus.PENDING,
       categoryId: 3,
       publishedAt: null,
+      updatedAt: new Date("2026-02-03T04:05:06.000Z"),
       rejectionReason: null,
       tags: [{ name: "ری‌اکت" }, { name: "ویو" }],
     });
@@ -280,6 +283,7 @@ describe("getOwnPostForEdit", () => {
       status: PostStatus.DRAFT,
       categoryId: null,
       publishedAt: null,
+      updatedAt: new Date("2026-02-03T04:05:06.000Z"),
       rejectionReason: null,
       tags: [],
     });

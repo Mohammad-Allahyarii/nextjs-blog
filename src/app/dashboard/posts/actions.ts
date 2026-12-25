@@ -36,6 +36,7 @@ import {
 import { checkRateLimit, userRateLimitKey } from "@/src/lib/rate-limit";
 import type {
   PostActionState,
+  PostAutosaveState,
   PostDeleteState,
   PostFieldErrors,
 } from "@/src/lib/types/post.types";
@@ -58,9 +59,11 @@ import {
 } from "@/src/lib/utils/post-form";
 import { generatePostSlug } from "@/src/lib/utils/post-slug";
 import {
+  autosavePostInputSchema,
   deletePostInputSchema,
   postInputSchema,
   updatePostInputSchema,
+  type AutosavePostInput,
 } from "@/src/lib/validations/post.schema";
 
 const POSTS_PATH = "/dashboard/posts";
@@ -219,7 +222,7 @@ export async function createPostAction(
               tags: { connect: tagIds.map((id) => ({ id })) },
               slug,
             },
-            select: { id: true },
+            select: { id: true, updatedAt: true },
           });
         });
 
@@ -238,6 +241,7 @@ export async function createPostAction(
           message: successMessage(target),
           postId: String(created.id),
           postStatus: target,
+          updatedAt: created.updatedAt.toISOString(),
         };
       } catch (error) {
         if (!isUniqueConstraintError(error)) throw error;
@@ -348,10 +352,10 @@ export async function updatePostAction(
 
     // The current status is part of the where on purpose: if the status changed
     // in the meantime, nothing is updated and the author is asked to reload.
-    await db.$transaction(async (tx) => {
+    const updated = await db.$transaction(async (tx) => {
       const tagIds = await resolveTagIds(input.tagNames, tx);
 
-      await tx.post.update({
+      return tx.post.update({
         where: { id: input.id, authorId: userId, status: current.status },
         data: {
           title: input.title,
@@ -364,6 +368,7 @@ export async function updatePostAction(
           ...(slugChanged ? { slug: input.slug } : {}),
           ...statusFields,
         },
+        select: { updatedAt: true },
       });
     });
 
@@ -392,6 +397,7 @@ export async function updatePostAction(
       message: successMessage(target),
       postId: String(input.id),
       postStatus: target,
+      updatedAt: updated.updatedAt.toISOString(),
     };
   } catch (error) {
     if (isUniqueConstraintError(error)) {
@@ -404,6 +410,221 @@ export async function updatePostAction(
     }
     console.error("[posts] update failed", error);
     return errorState(POST_MESSAGES.genericError);
+  }
+}
+
+async function createAutosaveDraft(
+  userId: string,
+  input: AutosavePostInput,
+): Promise<PostAutosaveState> {
+  const fieldErrors = {
+    ...validateCoverImage(input.coverImage),
+    ...(await validateCategory(input.categoryId)),
+  };
+  if (Object.keys(fieldErrors).length > 0) {
+    return { status: "invalid" };
+  }
+
+  const imageCheck = await checkPostImages({
+    coverImage: input.coverImage,
+    content: input.content,
+    previousCoverImage: null,
+    previousContent: "",
+  });
+  if (!imageCheck.ok) {
+    return { status: "error", message: imageCheck.message };
+  }
+
+  const excerpt = input.excerpt ?? buildExcerpt(input.content);
+  const fields = {
+    title: input.title,
+    excerpt,
+    content: input.content,
+    readingTimeMinutes: calculateReadingTime(input.content),
+    coverImage: input.coverImage ?? null,
+    categoryId: input.categoryId,
+    authorId: userId,
+    status: PostStatus.DRAFT,
+  };
+
+  // Autosave never takes a typed slug: a new draft always gets a generated one.
+  let slug = generatePostSlug();
+
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      const created = await db.$transaction(async (tx) => {
+        const tagIds = await resolveTagIds(input.tagNames, tx);
+
+        return tx.post.create({
+          data: {
+            ...fields,
+            tags: { connect: tagIds.map((id) => ({ id })) },
+            slug,
+          },
+          select: { id: true, updatedAt: true },
+        });
+      });
+
+      await logAudit({
+        actorId: userId,
+        action: "post:create",
+        targetType: "post",
+        targetId: String(created.id),
+        meta: { slug, status: PostStatus.DRAFT },
+      });
+
+      // Deliberately no revalidation or cache invalidation: the autosave must
+      // not refresh the editor. The posts list renders fresh on navigation.
+      return {
+        status: "success",
+        postId: String(created.id),
+        updatedAt: created.updatedAt.toISOString(),
+      };
+    } catch (error) {
+      if (!isUniqueConstraintError(error)) throw error;
+      if (attempt >= SLUG_GENERATION_ATTEMPTS) {
+        return { status: "error", message: POST_MESSAGES.genericError };
+      }
+      slug = generatePostSlug();
+    }
+  }
+}
+
+async function updateAutosaveDraft(
+  userId: string,
+  postId: number,
+  input: AutosavePostInput,
+): Promise<PostAutosaveState> {
+  const expectedUpdatedAt = input.expectedUpdatedAt;
+  if (expectedUpdatedAt === undefined) {
+    return { status: "conflict" };
+  }
+
+  const current = await getOwnPostForEdit(userId, postId);
+  if (!current) {
+    return { status: "error", message: POST_MESSAGES.notFoundOrChanged };
+  }
+
+  if (
+    current.status !== PostStatus.DRAFT ||
+    current.updatedAt.getTime() !== expectedUpdatedAt.getTime()
+  ) {
+    return { status: "conflict" };
+  }
+
+  const fieldErrors = {
+    ...validateCoverImage(input.coverImage),
+    ...(await validateCategory(input.categoryId)),
+  };
+  if (Object.keys(fieldErrors).length > 0) {
+    return { status: "invalid" };
+  }
+
+  const imageCheck = await checkPostImages({
+    coverImage: input.coverImage,
+    content: input.content,
+    previousCoverImage: current.coverImage,
+    previousContent: current.content,
+  });
+  if (!imageCheck.ok) {
+    return { status: "error", message: imageCheck.message };
+  }
+
+  const excerpt = input.excerpt ?? buildExcerpt(input.content);
+
+  // Status and timestamp are part of the where on purpose: a changed draft
+  // writes nothing and reports a conflict to the editor.
+  const updated = await db.$transaction(async (tx) => {
+    const tagIds = await resolveTagIds(input.tagNames, tx);
+
+    return tx.post.update({
+      where: {
+        id: postId,
+        authorId: userId,
+        status: PostStatus.DRAFT,
+        updatedAt: expectedUpdatedAt,
+      },
+      data: {
+        title: input.title,
+        content: input.content,
+        readingTimeMinutes: calculateReadingTime(input.content),
+        excerpt,
+        coverImage: input.coverImage ?? null,
+        categoryId: input.categoryId,
+        tags: { set: tagIds.map((id) => ({ id })) },
+      },
+      select: { updatedAt: true },
+    });
+  });
+
+  // No slug change, no status change, no audit, no image cleanup and no
+  // revalidation: autosave updates stay invisible to the editor.
+  return {
+    status: "success",
+    postId: String(postId),
+    updatedAt: updated.updatedAt.toISOString(),
+  };
+}
+
+/**
+ * Background save of a draft from the editor. A new draft is created only when
+ * the id is absent; an existing post is updated only while it is still a DRAFT
+ * and still has the exact updatedAt the editor last saw.
+ */
+export async function autosaveDraftAction(
+  formData: FormData,
+): Promise<PostAutosaveState> {
+  const rawId = formData.get("id");
+  const hasId = typeof rawId === "string" && rawId !== "";
+
+  const session = await requirePermission(
+    hasId ? { post: ["update-own"] } : { post: ["create"] },
+  );
+  const userId = session.user.id;
+
+  const activeUser = await requireActiveUser(userId);
+  if (!activeUser.ok) {
+    return { status: "error", message: BANNED_USER_MESSAGE };
+  }
+
+  const autosaveLimit = await checkRateLimit(
+    userRateLimitKey(RATE_LIMIT_ACTIONS.postAutosave, userId),
+    RATE_LIMITS.postAutosave,
+  );
+  if (!autosaveLimit.ok) {
+    return { status: "rate-limited" };
+  }
+
+  const parsed = autosavePostInputSchema.safeParse({
+    ...formDataToPostInput(formData),
+    id: rawId,
+    expectedUpdatedAt: formData.get("expectedUpdatedAt"),
+  });
+  if (!parsed.success) {
+    return { status: "invalid" };
+  }
+
+  try {
+    if (parsed.data.id === undefined) {
+      // Creating through autosave also consumes the manual create allowance.
+      const createLimit = await checkRateLimit(
+        userRateLimitKey(RATE_LIMIT_ACTIONS.postCreate, userId),
+        RATE_LIMITS.postCreate,
+      );
+      if (!createLimit.ok) {
+        return { status: "rate-limited" };
+      }
+
+      return await createAutosaveDraft(userId, parsed.data);
+    }
+
+    return await updateAutosaveDraft(userId, parsed.data.id, parsed.data);
+  } catch (error) {
+    if (isRecordNotFoundError(error)) {
+      return { status: "conflict" };
+    }
+    console.error("[posts] autosave failed", error);
+    return { status: "error", message: POST_MESSAGES.genericError };
   }
 }
 

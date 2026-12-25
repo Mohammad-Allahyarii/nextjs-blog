@@ -44,6 +44,7 @@ const postEditorSelect = {
   status: true,
   categoryId: true,
   publishedAt: true,
+  updatedAt: true,
   rejectionReason: true,
   tags: { select: { name: true }, orderBy: { name: "asc" } },
 } satisfies Prisma.PostSelect;
@@ -112,6 +113,7 @@ export async function getOwnPostForEdit(
     categoryId: row.categoryId,
     tags: row.tags.map((tag) => tag.name),
     publishedAt: row.publishedAt,
+    updatedAt: row.updatedAt,
     rejectionReason: row.rejectionReason,
   };
 }

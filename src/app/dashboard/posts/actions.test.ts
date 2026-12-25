@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  autosaveDraftAction,
   createPostAction,
   deletePostAction,
   updatePostAction,
@@ -11,6 +12,10 @@ import { BANNED_USER_MESSAGE } from "@/src/lib/constants/ban.constants";
 import { POST_MESSAGES } from "@/src/lib/constants/post-messages.constants";
 import { SLUG_GENERATION_ATTEMPTS } from "@/src/lib/constants/post.constants";
 import { RATE_LIMITS } from "@/src/lib/constants/rate-limit.constants";
+import {
+  deletePostImages,
+  deleteReplacedPostImages,
+} from "@/src/lib/utils/cloudinary-cleanup.utils";
 import type {
   PostActionState,
   PostDeleteState,
@@ -54,8 +59,10 @@ const {
   hasPermissionMock: vi.fn<(permissions: unknown) => Promise<boolean>>(),
   checkRateLimitMock: vi.fn<(input: unknown) => Promise<RateLimitResult>>(),
   logAuditMock: vi.fn<(input: unknown) => Promise<void>>(),
-  postCreateMock: vi.fn<(args: CreateArgs) => Promise<{ id: number }>>(),
-  postUpdateMock: vi.fn<(args: UpdateArgs) => Promise<unknown>>(),
+  postCreateMock:
+    vi.fn<(args: CreateArgs) => Promise<{ id: number; updatedAt: Date }>>(),
+  postUpdateMock:
+    vi.fn<(args: UpdateArgs) => Promise<{ updatedAt: Date }>>(),
   postDeleteManyMock:
     vi.fn<(args: DeleteManyArgs) => Promise<{ count: number }>>(),
   getOwnPostForEditMock:
@@ -136,6 +143,9 @@ vi.mock("server-only", () => ({}));
 const USER_ID = "user_1";
 const POST_ID = 12;
 const PUBLISHED_AT = new Date("2026-01-02T03:04:05.000Z");
+const CREATED_UPDATED_AT = new Date("2026-01-01T00:00:00.000Z");
+const CURRENT_UPDATED_AT = new Date("2026-01-02T03:04:05.000Z");
+const NEXT_UPDATED_AT = new Date("2026-01-02T04:05:06.000Z");
 const GENERATED_SLUG = "post-generated1";
 const COVER_URL =
   "https://res.cloudinary.com/demo/image/upload/v1700000000/blog/user1/abc123.jpg";
@@ -182,6 +192,7 @@ function currentPost(overrides: Partial<PostEditorData> = {}): PostEditorData {
     categoryId: null,
     tags: [],
     publishedAt: null,
+    updatedAt: CURRENT_UPDATED_AT,
     rejectionReason: null,
     ...overrides,
   };
@@ -229,8 +240,11 @@ beforeEach(() => {
   checkRateLimitMock.mockResolvedValue({ ok: true, retryAfterMs: 0 });
   checkPostImagesMock.mockResolvedValue({ ok: true });
   logAuditMock.mockResolvedValue(undefined);
-  postCreateMock.mockResolvedValue({ id: 42 });
-  postUpdateMock.mockResolvedValue(undefined);
+  postCreateMock.mockResolvedValue({
+    id: 42,
+    updatedAt: CREATED_UPDATED_AT,
+  });
+  postUpdateMock.mockResolvedValue({ updatedAt: NEXT_UPDATED_AT });
   postDeleteManyMock.mockResolvedValue({ count: 1 });
   getOwnPostForEditMock.mockResolvedValue(currentPost());
   categoryExistsMock.mockResolvedValue(true);
@@ -427,6 +441,7 @@ describe("createPostAction", () => {
       message: POST_MESSAGES.savedDraft,
       postId: "42",
       postStatus: PostStatus.DRAFT,
+      updatedAt: CREATED_UPDATED_AT.toISOString(),
     });
     expect(getSiteSettingsMock).not.toHaveBeenCalled();
     expect(hasPermissionMock).not.toHaveBeenCalled();
@@ -549,7 +564,7 @@ describe("createPostAction", () => {
       .mockReturnValueOnce("post-second");
     postCreateMock
       .mockRejectedValueOnce(prismaError("P2002"))
-      .mockResolvedValueOnce({ id: 42 });
+      .mockResolvedValueOnce({ id: 42, updatedAt: CREATED_UPDATED_AT });
 
     const result = await createPostAction({ status: "idle" }, postForm());
 
@@ -592,6 +607,7 @@ describe("createPostAction", () => {
       message: POST_MESSAGES.savedDraft,
       postId: "42",
       postStatus: PostStatus.DRAFT,
+      updatedAt: CREATED_UPDATED_AT.toISOString(),
     });
     if (result.status !== "success") {
       throw new Error("expected a success state");
@@ -1242,5 +1258,257 @@ describe("image check on save", () => {
     await deletePostAction({ status: "idle" }, buildFormData({ id: "12" }));
 
     expect(checkPostImagesMock).not.toHaveBeenCalled();
+  });
+});
+
+function autosaveCreateForm(
+  overrides: Record<string, string | string[]> = {},
+): FormData {
+  return buildFormData({ ...POST_FIELDS, ...overrides });
+}
+
+function autosaveUpdateForm(
+  overrides: Record<string, string | string[]> = {},
+): FormData {
+  return buildFormData({
+    ...POST_FIELDS,
+    id: String(POST_ID),
+    expectedUpdatedAt: CURRENT_UPDATED_AT.toISOString(),
+    ...overrides,
+  });
+}
+
+describe("autosaveDraftAction", () => {
+  it("rejects a banned author before the rate limit or any write", async () => {
+    requireActiveUserMock.mockResolvedValue({ ok: false, error: "banned" });
+
+    await expect(autosaveDraftAction(autosaveCreateForm())).resolves.toEqual({
+      status: "error",
+      message: BANNED_USER_MESSAGE,
+    });
+    expect(checkRateLimitMock).not.toHaveBeenCalled();
+    expect(postCreateMock).not.toHaveBeenCalled();
+  });
+
+  it("checks create permission for a new draft and update permission for an existing one", async () => {
+    await autosaveDraftAction(autosaveCreateForm());
+    expect(requirePermissionMock).toHaveBeenLastCalledWith({
+      post: ["create"],
+    });
+
+    await autosaveDraftAction(autosaveUpdateForm());
+    expect(requirePermissionMock).toHaveBeenLastCalledWith({
+      post: ["update-own"],
+    });
+  });
+
+  it("returns rate-limited without writing and uses the postAutosave policy", async () => {
+    checkRateLimitMock.mockResolvedValueOnce({ ok: false, retryAfterMs: 1000 });
+
+    await expect(autosaveDraftAction(autosaveCreateForm())).resolves.toEqual({
+      status: "rate-limited",
+    });
+    expect(checkRateLimitMock).toHaveBeenCalledWith(
+      `post:autosave:${USER_ID}`,
+      RATE_LIMITS.postAutosave,
+    );
+    expect(postCreateMock).not.toHaveBeenCalled();
+  });
+
+  it("counts a new draft against the postCreate limit too", async () => {
+    checkRateLimitMock
+      .mockResolvedValueOnce({ ok: true, retryAfterMs: 0 })
+      .mockResolvedValueOnce({ ok: false, retryAfterMs: 1000 });
+
+    await expect(autosaveDraftAction(autosaveCreateForm())).resolves.toEqual({
+      status: "rate-limited",
+    });
+    expect(checkRateLimitMock).toHaveBeenNthCalledWith(
+      2,
+      `post:create:${USER_ID}`,
+      RATE_LIMITS.postCreate,
+    );
+    expect(postCreateMock).not.toHaveBeenCalled();
+  });
+
+  it("skips an invalid draft silently without writing", async () => {
+    await expect(
+      autosaveDraftAction(autosaveCreateForm({ title: "ab" })),
+    ).resolves.toEqual({ status: "invalid" });
+    expect(postCreateMock).not.toHaveBeenCalled();
+    expect(categoryExistsMock).not.toHaveBeenCalled();
+  });
+
+  it("creates a DRAFT with a generated slug, audits it once and never cleans images or revalidates", async () => {
+    const result = await autosaveDraftAction(
+      autosaveCreateForm({ slug: "typed-slug", tagNames: ["نکست"] }),
+    );
+
+    expect(result).toEqual({
+      status: "success",
+      postId: "42",
+      updatedAt: CREATED_UPDATED_AT.toISOString(),
+    });
+    expect(createData()).toMatchObject({
+      title: "عنوان مقاله",
+      content: "متن کافی برای مقاله",
+      status: PostStatus.DRAFT,
+      authorId: USER_ID,
+    });
+    expect(createData()?.slug).toBe(GENERATED_SLUG);
+    expect(createData()?.tags).toEqual({ connect: [{ id: 1 }, { id: 2 }] });
+    expect(logAuditMock).toHaveBeenCalledTimes(1);
+    expect(logAuditMock).toHaveBeenCalledWith({
+      actorId: USER_ID,
+      action: "post:create",
+      targetType: "post",
+      targetId: "42",
+      meta: { slug: GENERATED_SLUG, status: PostStatus.DRAFT },
+    });
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+    expect(invalidatePostCachesMock).not.toHaveBeenCalled();
+    expect(deletePostImages).not.toHaveBeenCalled();
+    expect(deleteReplacedPostImages).not.toHaveBeenCalled();
+  });
+
+  it("checks the images of a new draft", async () => {
+    const content = `متن مقاله ![نمودار](${COVER_URL})`;
+
+    await autosaveDraftAction(autosaveCreateForm({ content }));
+
+    expect(checkPostImagesMock).toHaveBeenCalledWith({
+      coverImage: undefined,
+      content,
+      previousCoverImage: null,
+      previousContent: "",
+    });
+  });
+
+  it("returns an error without creating when an image check fails", async () => {
+    checkPostImagesMock.mockResolvedValue({
+      ok: false,
+      field: "coverImage",
+      message: POST_MESSAGES.imageCheckUnavailable,
+    });
+
+    await expect(
+      autosaveDraftAction(autosaveCreateForm({ coverImage: COVER_URL })),
+    ).resolves.toEqual({
+      status: "error",
+      message: POST_MESSAGES.imageCheckUnavailable,
+    });
+    expect(postCreateMock).not.toHaveBeenCalled();
+  });
+
+  it("retries a generated slug collision on create", async () => {
+    generatePostSlugMock
+      .mockReturnValueOnce("post-first")
+      .mockReturnValueOnce("post-second");
+    postCreateMock
+      .mockRejectedValueOnce(prismaError("P2002"))
+      .mockResolvedValueOnce({ id: 42, updatedAt: CREATED_UPDATED_AT });
+
+    await expect(autosaveDraftAction(autosaveCreateForm())).resolves.toEqual({
+      status: "success",
+      postId: "42",
+      updatedAt: CREATED_UPDATED_AT.toISOString(),
+    });
+    expect(postCreateMock).toHaveBeenCalledTimes(2);
+    expect(postCreateMock.mock.calls[1]?.[0]?.data.slug).toBe("post-second");
+  });
+
+  it("updates an existing draft with status and updatedAt in the where and returns the new updatedAt", async () => {
+    const result = await autosaveDraftAction(
+      autosaveUpdateForm({ slug: "typed-new-slug" }),
+    );
+
+    expect(result).toEqual({
+      status: "success",
+      postId: String(POST_ID),
+      updatedAt: NEXT_UPDATED_AT.toISOString(),
+    });
+    expect(updateArgs()?.where).toEqual({
+      id: POST_ID,
+      authorId: USER_ID,
+      status: PostStatus.DRAFT,
+      updatedAt: CURRENT_UPDATED_AT,
+    });
+    expect(updateArgs()?.data).not.toHaveProperty("slug");
+    expect(updateArgs()?.data).not.toHaveProperty("status");
+    expect(updateArgs()?.data?.tags).toEqual({ set: [{ id: 1 }, { id: 2 }] });
+    expect(postCreateMock).not.toHaveBeenCalled();
+    expect(logAuditMock).not.toHaveBeenCalled();
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+    expect(invalidatePostCachesMock).not.toHaveBeenCalled();
+    expect(deletePostImages).not.toHaveBeenCalled();
+    expect(deleteReplacedPostImages).not.toHaveBeenCalled();
+  });
+
+  it("checks only the images a draft update adds", async () => {
+    await autosaveDraftAction(autosaveUpdateForm());
+
+    expect(checkPostImagesMock).toHaveBeenCalledWith({
+      coverImage: undefined,
+      content: POST_FIELDS.content,
+      previousCoverImage: null,
+      previousContent: "متن قبلی",
+    });
+  });
+
+  it("returns conflict without updating when the post is no longer a DRAFT", async () => {
+    getOwnPostForEditMock.mockResolvedValue(
+      currentPost({ status: PostStatus.PENDING }),
+    );
+
+    await expect(autosaveDraftAction(autosaveUpdateForm())).resolves.toEqual({
+      status: "conflict",
+    });
+    expect(postUpdateMock).not.toHaveBeenCalled();
+    expect(logAuditMock).not.toHaveBeenCalled();
+  });
+
+  it("returns conflict without updating when updatedAt changed", async () => {
+    getOwnPostForEditMock.mockResolvedValue(
+      currentPost({ updatedAt: new Date("2026-01-01T00:00:00.000Z") }),
+    );
+
+    await expect(autosaveDraftAction(autosaveUpdateForm())).resolves.toEqual({
+      status: "conflict",
+    });
+    expect(postUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it("returns conflict when the conditional update finds no row", async () => {
+    postUpdateMock.mockRejectedValue(prismaError("P2025"));
+
+    await expect(autosaveDraftAction(autosaveUpdateForm())).resolves.toEqual({
+      status: "conflict",
+    });
+  });
+
+  it("returns not-found for a post the author does not own", async () => {
+    getOwnPostForEditMock.mockResolvedValue(null);
+
+    await expect(autosaveDraftAction(autosaveUpdateForm())).resolves.toEqual({
+      status: "error",
+      message: POST_MESSAGES.notFoundOrChanged,
+    });
+    expect(postUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects an update without expectedUpdatedAt as invalid", async () => {
+    await expect(
+      autosaveDraftAction(autosaveUpdateForm({ expectedUpdatedAt: "" })),
+    ).resolves.toEqual({ status: "invalid" });
+    expect(postUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it("skips an invalid category silently on update", async () => {
+    categoryExistsMock.mockResolvedValue(false);
+
+    await expect(autosaveDraftAction(autosaveUpdateForm())).resolves.toEqual({
+      status: "invalid",
+    });
+    expect(postUpdateMock).not.toHaveBeenCalled();
   });
 });

@@ -11,6 +11,7 @@ export const RATE_LIMITED_MESSAGE =
 export const RATE_LIMIT_ACTIONS = {
   postCreate: "post:create",
   postUpdate: "post:update",
+  postAutosave: "post:autosave",
   uploadSign: "upload:sign",
   commentCreate: "comment:create",
   privileged: "admin",
@@ -24,6 +25,8 @@ export const RATE_LIMIT_ACTIONS = {
 export const RATE_LIMITS = {
   postCreate: { limit: 10, windowMs: HOUR_MS },
   postUpdate: { limit: 60, windowMs: HOUR_MS },
+  // Autosave is quiet and rapid: 4 requests a minute is already generous.
+  postAutosave: { limit: 300, windowMs: HOUR_MS },
   uploadSign: { limit: 30, windowMs: HOUR_MS },
   // The comment limit that was already enforced: 5 comments per 10 minutes.
   commentCreate: { limit: 5, windowMs: 10 * MINUTE_MS },

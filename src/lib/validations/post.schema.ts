@@ -128,11 +128,35 @@ export const postInputSchema = z.object({
 
 export const updatePostInputSchema = postInputSchema.extend({ id: postIdSchema });
 
+// A missing id means "create a new draft". Slug is not part of autosave: it is
+// never changed by autosave and always generated on create.
+const optionalAutosaveIdSchema = z.preprocess(
+  (value) => (value === null || value === "" ? undefined : value),
+  postIdSchema.optional(),
+);
+
+const expectedUpdatedAtSchema = z.preprocess(
+  emptyToUndefined,
+  z.coerce.date().optional(),
+);
+
+export const autosavePostInputSchema = postInputSchema
+  .omit({ intent: true, slug: true })
+  .extend({
+    id: optionalAutosaveIdSchema,
+    expectedUpdatedAt: expectedUpdatedAtSchema,
+  })
+  .refine(
+    (value) => value.id === undefined || value.expectedUpdatedAt instanceof Date,
+    { path: ["expectedUpdatedAt"], message: "زمان آخرین تغییر مقاله معتبر نیست." },
+  );
+
 export const deletePostInputSchema = z.object({ id: postIdSchema });
 
 export type PostId = z.infer<typeof postIdSchema>;
 export type PostInput = z.infer<typeof postInputSchema>;
 export type UpdatePostInput = z.infer<typeof updatePostInputSchema>;
+export type AutosavePostInput = z.infer<typeof autosavePostInputSchema>;
 
 // A repeated query parameter (?q=a&q=b) resolves to its first value.
 const firstValue = (value: unknown): string | undefined => {

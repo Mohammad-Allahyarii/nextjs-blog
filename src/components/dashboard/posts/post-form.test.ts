@@ -55,6 +55,7 @@ const BASE_POST: PostEditorData = {
   categoryId: 3,
   tags: ["برچسب نمونه"],
   publishedAt: null,
+  updatedAt: new Date("2026-01-02T03:04:05.000Z"),
   rejectionReason: null,
 };
 
