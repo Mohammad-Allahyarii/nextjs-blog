@@ -1,6 +1,12 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ReactNode,
+} from "react";
 import { useEditorState, type Editor } from "@tiptap/react";
 
 import { Button } from "@/src/components/common/Button";
@@ -89,11 +95,14 @@ function ToolbarButton({
 type RichEditorToolbarProps = {
   editor: Editor | null;
   trailing?: ReactNode;
+  /** Lets the form postpone autosave while a body image is uploading. */
+  onUploadingChange?: (uploading: boolean) => void;
 };
 
 export default function RichEditorToolbar({
   editor,
   trailing,
+  onUploadingChange,
 }: RichEditorToolbarProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -104,6 +113,14 @@ export default function RichEditorToolbar({
 
   const { upload, pending } = useImageUpload();
   const { toast } = useToast();
+
+  useEffect(() => {
+    onUploadingChange?.(pending);
+  }, [onUploadingChange, pending]);
+
+  useEffect(() => {
+    return () => onUploadingChange?.(false);
+  }, [onUploadingChange]);
 
   // The selector returns null while there is no editor, so the empty state is
   // the fallback the toolbar renders before mounting.

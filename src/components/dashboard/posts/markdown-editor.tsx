@@ -22,6 +22,7 @@ type MarkdownEditorProps = {
   defaultValue: string;
   cloudName: string | undefined;
   error?: string;
+  onUploadingChange?: (uploading: boolean) => void;
 };
 
 export default function MarkdownEditor({
@@ -29,6 +30,7 @@ export default function MarkdownEditor({
   defaultValue,
   cloudName,
   error,
+  onUploadingChange,
 }: MarkdownEditorProps) {
   const labelId = useId();
   const [markdown, setMarkdown] = useState(defaultValue);
@@ -78,7 +80,11 @@ export default function MarkdownEditor({
         {LABEL}
       </label>
 
-      <RichEditorToolbar editor={editor} trailing={counter} />
+      <RichEditorToolbar
+        editor={editor}
+        trailing={counter}
+        onUploadingChange={onUploadingChange}
+      />
 
       <div className="min-w-0 bg-surface p-4 md:p-featured">
         {editor === null ? (

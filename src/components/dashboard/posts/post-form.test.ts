@@ -16,6 +16,7 @@ import type {
 vi.mock("@/src/app/dashboard/posts/actions", () => ({
   createPostAction: vi.fn(),
   updatePostAction: vi.fn(),
+  autosaveDraftAction: vi.fn(),
 }));
 
 vi.mock("@/src/app/dashboard/uploads/actions", () => ({
@@ -28,6 +29,10 @@ vi.mock("@/src/components/ui/toast", () => ({
 
 vi.mock("@bprogress/next/app", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+}));
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/dashboard/posts/new",
 }));
 
 vi.mock("next/link", async () => {

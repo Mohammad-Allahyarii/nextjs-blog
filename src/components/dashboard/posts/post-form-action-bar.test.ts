@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import PostFormActionBar from "@/src/components/dashboard/posts/post-form-action-bar";
 import type { PostSaveIntent } from "@/src/lib/post-status";
+import type { PostAutosaveIndicator } from "@/src/lib/types/post.types";
 
 vi.mock("next/link", async () => {
   const { createElement: h } = await import("react");
@@ -20,6 +21,7 @@ function render(
   primaryLabel = "انتشار",
   pending = false,
   pendingIntent: PostSaveIntent | null = null,
+  autosaveIndicator: PostAutosaveIndicator | null = null,
 ): string {
   return renderToStaticMarkup(
     createElement(PostFormActionBar, {
@@ -28,6 +30,7 @@ function render(
       primaryLabel,
       pending,
       pendingIntent,
+      autosaveIndicator,
     }),
   );
 }
@@ -109,5 +112,57 @@ describe("PostFormActionBar", () => {
 
     expect(html).toContain('disabled=""');
     expect(html).toContain('aria-busy="true"');
+  });
+
+  it("renders nothing for autosave on a non-eligible post", () => {
+    const html = render("edit", false, "ذخیره‌ی تغییرات");
+
+    expect(html).not.toContain('aria-live="polite"');
+    expect(html).not.toContain("ذخیره‌ی خودکار");
+    expect(html).not.toContain("در حال ذخیره");
+  });
+
+  it("renders a polite live region with no text before the first attempt", () => {
+    const html = render("create", true, "انتشار", false, null, {
+      state: "idle",
+    });
+
+    expect(html).toContain('role="status"');
+    expect(html).toContain('aria-live="polite"');
+    expect(html).toContain("min-h-5");
+    expect(html).not.toContain("ذخیره‌ی خودکار");
+    expect(html).not.toContain("در حال ذخیره");
+    expect(html).not.toContain("ذخیره نشد");
+  });
+
+  it("shows the saving label", () => {
+    const html = render("create", true, "انتشار", false, null, {
+      state: "saving",
+    });
+
+    expect(html).toContain("در حال ذخیره…");
+  });
+
+  it("shows the saved time in Tehran with Persian digits", () => {
+    const html = render("create", true, "انتشار", false, null, {
+      state: "saved",
+      savedAt: "2026-12-04T10:00:00.000Z",
+    });
+
+    expect(html).toContain("ذخیره‌ی خودکار در ۱۳:۳۰");
+  });
+
+  it("shows the failure label and asks to reload on conflict", () => {
+    expect(
+      render("create", true, "انتشار", false, null, { state: "error" }),
+    ).toContain("ذخیره نشد");
+
+    const conflict = render("create", true, "انتشار", false, null, {
+      state: "conflict",
+    });
+
+    expect(conflict).toContain("ذخیره نشد");
+    expect(conflict).toContain("بارگذاری کنید");
+    expect(conflict).toContain("text-danger");
   });
 });

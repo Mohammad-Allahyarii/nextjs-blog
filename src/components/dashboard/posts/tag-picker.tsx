@@ -327,7 +327,12 @@ export default function TagPicker({
       <div className="flex min-w-0 flex-col gap-2">
         {/* The name still in the field is part of the payload of a submit. */}
         {pendingName === null ? null : (
-          <input type="hidden" name="tagNames" value={pendingName} />
+          <input
+            type="hidden"
+            name="tagNames"
+            value={pendingName}
+            data-pending-tag="true"
+          />
         )}
 
         <div className="flex min-w-0 flex-wrap items-center gap-1.5 rounded-control border border-border bg-surface p-2 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">

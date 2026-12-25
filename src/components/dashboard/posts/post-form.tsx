@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter } from "@bprogress/next/app";
+import { usePathname } from "next/navigation";
 
 import {
   createPostAction,
@@ -23,6 +24,7 @@ import PostFormActionBar from "@/src/components/dashboard/posts/post-form-action
 import PostStatusBadge from "@/src/components/dashboard/posts/post-status-badge";
 import PostTitleField from "@/src/components/dashboard/posts/post-title-field";
 import TagPicker from "@/src/components/dashboard/posts/tag-picker";
+import { useDraftAutosave } from "@/src/components/dashboard/posts/use-draft-autosave";
 import { useUnsavedChangesGuard } from "@/src/components/dashboard/posts/use-unsaved-changes-guard";
 import AlertIcon from "@/src/components/icons/alert-icon";
 import Select, { type SelectOption } from "@/src/components/ui/select";
@@ -34,12 +36,22 @@ import { POST_EXCERPT_MAX_LENGTH } from "@/src/lib/constants/post-content.consta
 import { POST_MAX_TAGS } from "@/src/lib/constants/post.constants";
 import {
   getEditPostPath,
+  NEW_POST_PATH,
   POSTS_PATH,
 } from "@/src/lib/constants/post-routes.constants";
 import {
   isSlugLocked,
   type PostSaveIntent,
 } from "@/src/lib/post-status";
+import {
+  getManualSaveAction,
+  isAutosaveEligible,
+} from "@/src/lib/utils/post-autosave.utils";
+import {
+  isPostFormDirty,
+  readPostFormValues,
+  type PostFormValues,
+} from "@/src/lib/utils/post-form-values.utils";
 import type {
   PostActionState,
   PostEditorData,
@@ -52,6 +64,16 @@ import { isFileDrag } from "@/src/lib/utils/file-drag.utils";
 import { cn } from "@/src/lib/utils/ui.utils";
 
 const INITIAL_STATE: PostActionState = { status: "idle" };
+
+const EMPTY_FORM_VALUES: PostFormValues = {
+  title: "",
+  slug: "",
+  excerpt: "",
+  content: "",
+  categoryId: "",
+  coverImage: "",
+  tagNames: [],
+};
 
 const CATEGORY_PLACEHOLDER = "بدون دسته‌بندی";
 const EXCERPT_HINT = "اگر خالی بماند از ابتدای متن ساخته می‌شود.";
@@ -110,9 +132,14 @@ export default function PostForm(props: PostFormProps) {
   const post = props.mode === "edit" ? props.post : null;
 
   const router = useRouter();
+  const pathname = usePathname();
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
-  const { markSaved } = useUnsavedChangesGuard(formRef);
+  const [resetToken, setResetToken] = useState(0);
+  const { markSaved, markSavedSnapshot } = useUnsavedChangesGuard(
+    formRef,
+    resetToken,
+  );
   // Only the button that started the request shows a spinner.
   const [pendingIntent, setPendingIntent] = useState<PostSaveIntent | null>(
     null,
@@ -121,6 +148,66 @@ export default function PostForm(props: PostFormProps) {
   const slugId = useId();
   const excerptId = useId();
   const [excerpt, setExcerpt] = useState(post?.excerpt ?? "");
+  const [savedPostId, setSavedPostId] = useState<string | null>(
+    post?.id ?? null,
+  );
+  const [currentStatus, setCurrentStatus] = useState<PostStatus | null>(
+    post?.status ?? null,
+  );
+  const [coverUploading, setCoverUploading] = useState(false);
+  const [bodyUploading, setBodyUploading] = useState(false);
+  const autosaveEligible = isAutosaveEligible({
+    mode,
+    status: currentStatus,
+  });
+
+  const autosave = useDraftAutosave({
+    formRef,
+    enabled: autosaveEligible,
+    initialPostId: post?.id ?? null,
+    initialUpdatedAt: post ? post.updatedAt.toISOString() : null,
+    initialSlug: post?.slug ?? "",
+    isUploading: coverUploading || bodyUploading,
+    resetToken,
+    onSaved: markSavedSnapshot,
+    onCreated: (postId) => {
+      // Keep the mounted editor alive: no router navigation, so the cursor and
+      // typed text stay exactly where they are.
+      window.history.replaceState(null, "", getEditPostPath(postId));
+      setSavedPostId(postId);
+      setCurrentStatus(PostStatus.DRAFT);
+    },
+  });
+
+  // Activity can keep a hidden /new page alive with its old state. When that
+  // page is shown again, or /new is opened while a created post is still in
+  // the form, reset to a fresh empty draft.
+  const wasHiddenRef = useRef(false);
+  useEffect(() => {
+    return () => {
+      wasHiddenRef.current = true;
+    };
+  }, []);
+  useEffect(() => {
+    if (mode !== "create") return;
+    if (pathname !== NEW_POST_PATH) return;
+    if (typeof window === "undefined") return;
+    if (window.location.pathname !== NEW_POST_PATH) return;
+    if (!wasHiddenRef.current && savedPostId === null) return;
+
+    const form = formRef.current;
+    const snapshot =
+      form === null ? null : readPostFormValues(new FormData(form));
+    const hasContent =
+      snapshot !== null && isPostFormDirty(snapshot, EMPTY_FORM_VALUES);
+    wasHiddenRef.current = false;
+    if (savedPostId === null && !hasContent) return;
+
+    setSavedPostId(null);
+    setCurrentStatus(null);
+    setExcerpt("");
+    setResetToken((token) => token + 1);
+  }, [formRef, mode, pathname, savedPostId]);
 
   // A file dropped outside the cover zone must not navigate away from the
   // editor. Text drags are left alone so the Tiptap editor keeps working.
@@ -147,26 +234,42 @@ export default function PostForm(props: PostFormProps) {
       previous: PostActionState,
       formData: FormData,
     ): Promise<PostActionState> => {
-      const result =
-        mode === "edit"
-          ? await updatePostAction(previous, formData)
-          : await createPostAction(previous, formData);
+      try {
+        // A manual submit waits for an autosave already in flight, then uses
+        // the id it created instead of creating a second post.
+        await autosave.waitForInFlight();
+        const postId = autosave.getSavedPostId();
+        if (postId !== null) formData.set("id", postId);
 
-      if (result.status === "success") {
-        toast({ title: result.message, variant: "success" });
-        markSaved();
+        const result =
+          getManualSaveAction(postId) === "update"
+            ? await updatePostAction(previous, formData)
+            : await createPostAction(previous, formData);
 
-        if (formData.get("intent") === "submit") {
-          router.push(POSTS_PATH);
-        } else if (mode === "create") {
-          router.replace(getEditPostPath(result.postId));
+        if (result.status === "success") {
+          toast({ title: result.message, variant: "success" });
+          markSaved();
+          autosave.applyManualSave({
+            postId: result.postId,
+            updatedAt: result.updatedAt,
+          });
+          setSavedPostId(result.postId);
+          setCurrentStatus(result.postStatus);
+
+          if (formData.get("intent") === "submit") {
+            router.push(POSTS_PATH);
+          } else if (mode === "create") {
+            router.replace(getEditPostPath(result.postId));
+          }
+        } else if (result.status === "error") {
+          // Field errors are shown inline; only the summary becomes a toast.
+          toast({ title: result.message, variant: "danger" });
         }
-      } else if (result.status === "error") {
-        // Field errors are shown inline; only the summary becomes a toast.
-        toast({ title: result.message, variant: "danger" });
-      }
 
-      return result;
+        return result;
+      } finally {
+        autosave.finishManualSubmit();
+      }
     },
     INITIAL_STATE,
   );
@@ -183,6 +286,9 @@ export default function PostForm(props: PostFormProps) {
     // The action is dispatched by hand: a form action would reset the fields
     // React controls after the request, even when it fails.
     event.preventDefault();
+    // Cancel any scheduled autosave and block a second manual submit while the
+    // first one waits for an in-flight autosave.
+    if (!autosave.pauseForManualSubmit()) return;
 
     const form = event.currentTarget;
     const nativeEvent = event.nativeEvent;
@@ -252,6 +358,7 @@ export default function PostForm(props: PostFormProps) {
 
   return (
     <form
+      key={resetToken}
       ref={formRef}
       noValidate
       onSubmit={handleSubmit}
@@ -265,6 +372,9 @@ export default function PostForm(props: PostFormProps) {
         primaryLabel={primaryLabel}
         pending={pending}
         pendingIntent={pendingIntent}
+        autosaveIndicator={
+          autosaveEligible ? autosave.indicator : null
+        }
       />
 
       {notices ? <div className="flex flex-col gap-3">{notices}</div> : null}
@@ -322,6 +432,7 @@ export default function PostForm(props: PostFormProps) {
               defaultValue={post?.content ?? ""}
               cloudName={cloudName}
               error={fieldErrors.content}
+              onUploadingChange={setBodyUploading}
             />
           </div>
         </section>
@@ -336,6 +447,7 @@ export default function PostForm(props: PostFormProps) {
               defaultValue={post?.coverImage ?? null}
               cloudName={cloudName}
               error={fieldErrors.coverImage}
+              onUploadingChange={setCoverUploading}
             />
           </section>
 
@@ -378,8 +490,8 @@ export default function PostForm(props: PostFormProps) {
               />
             </div>
 
-            {post ? (
-              <input type="hidden" name="id" value={String(post.id)} />
+            {savedPostId !== null ? (
+              <input type="hidden" name="id" value={savedPostId} />
             ) : null}
           </section>
 

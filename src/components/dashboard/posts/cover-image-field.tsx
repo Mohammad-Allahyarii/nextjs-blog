@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import PostHeroImage from "@/src/components/blog/post-hero-image";
 import { Button } from "@/src/components/common/Button";
@@ -40,6 +40,8 @@ type CoverImageFieldProps = {
   error?: string;
   /** Defaults to the post uploader, so the post form keeps its folder. */
   getSignature?: ImageUploadSignatureAction;
+  /** Lets the form postpone autosave while an upload is in progress. */
+  onUploadingChange?: (uploading: boolean) => void;
 };
 
 export default function CoverImageField({
@@ -47,6 +49,7 @@ export default function CoverImageField({
   cloudName,
   error,
   getSignature,
+  onUploadingChange,
 }: CoverImageFieldProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
@@ -58,6 +61,14 @@ export default function CoverImageField({
 
   const { upload, pending } = useImageUpload(getSignature);
   const { toast } = useToast();
+
+  useEffect(() => {
+    onUploadingChange?.(pending);
+  }, [onUploadingChange, pending]);
+
+  useEffect(() => {
+    return () => onUploadingChange?.(false);
+  }, [onUploadingChange]);
 
   const hasImage = coverImage !== null;
   const shownError = localError ?? error;

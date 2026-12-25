@@ -8,7 +8,11 @@ import {
   type RefObject,
 } from "react";
 
-import { isPostFormDirty, readPostFormValues } from "@/src/lib/utils/post-form-values.utils";
+import {
+  isPostFormDirty,
+  readPostFormValues,
+  type PostFormValues,
+} from "@/src/lib/utils/post-form-values.utils";
 
 // Native confirm is the only way to veto a navigation synchronously, which is
 // required for the capture-phase click handler and the back/forward handler.
@@ -19,6 +23,8 @@ const CONFIRM_MESSAGE =
 
 type UnsavedChangesGuard = {
   markSaved: () => void;
+  /** Sets the clean baseline to the snapshot that was actually saved. */
+  markSavedSnapshot: (values: PostFormValues) => void;
 };
 
 /**
@@ -28,6 +34,7 @@ type UnsavedChangesGuard = {
  */
 export function useUnsavedChangesGuard(
   formRef: RefObject<HTMLFormElement | null>,
+  resetToken = 0,
 ): UnsavedChangesGuard {
   const initialValuesRef = useRef<ReturnType<typeof readPostFormValues> | null>(
     null,
@@ -45,11 +52,13 @@ export function useUnsavedChangesGuard(
     }, 0);
   }, [formRef]);
 
-  // Take the initial snapshot once, after the editor has mounted.
+  // Take the initial snapshot once, after the editor has mounted, and again
+  // when the form is reset for a fresh create page.
   useEffect(() => {
     const form = formRef.current;
     if (form === null) return;
     initialValuesRef.current = readPostFormValues(new FormData(form));
+    setIsDirty(false);
     scheduleCheck();
 
     // Interactions can change hidden inputs (cover upload, tag selection, the
@@ -64,7 +73,7 @@ export function useUnsavedChangesGuard(
         document.removeEventListener(name, scheduleCheck, true);
       }
     };
-  }, [formRef, scheduleCheck]);
+  }, [formRef, scheduleCheck, resetToken]);
 
   // Beforeunload: the browser shows its own generic text, which cannot be
   // customized. Only registered while dirty.
@@ -159,5 +168,15 @@ export function useUnsavedChangesGuard(
     setIsDirty(false);
   }, [formRef]);
 
-  return { markSaved };
+  const markSavedSnapshot = useCallback(
+    (values: PostFormValues) => {
+      initialValuesRef.current = values;
+      // Compare with the live DOM after React commits the latest input, so
+      // text typed while the request was in flight stays dirty and guarded.
+      scheduleCheck();
+    },
+    [scheduleCheck],
+  );
+
+  return { markSaved, markSavedSnapshot };
 }
