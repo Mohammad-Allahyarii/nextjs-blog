@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatDateTime,
   formatPersianDayMonth,
+  formatTehranTime,
 } from "@/src/lib/utils/format-date";
 
 describe("formatPersianDayMonth", () => {
@@ -31,6 +32,20 @@ describe("formatPersianDayMonth", () => {
 
   it("returns a dash for an invalid date", () => {
     expect(formatPersianDayMonth(new Date("invalid"))).toBe("—");
+  });
+});
+
+describe("formatTehranTime", () => {
+  it("shows the Tehran clock time in Persian digits", () => {
+    expect(formatTehranTime("2026-12-04T10:00:00.000Z")).toBe("۱۳:۳۰");
+  });
+
+  it("uses midnight as 00:00 in Tehran", () => {
+    expect(formatTehranTime("2026-12-20T20:30:00.000Z")).toBe("۰۰:۰۰");
+  });
+
+  it("returns a dash for an invalid date", () => {
+    expect(formatTehranTime("invalid")).toBe("—");
   });
 });
 

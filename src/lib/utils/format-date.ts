@@ -29,6 +29,23 @@ export function formatDateTime(isoDate: string): string {
   return dateTimeFormatter.format(date);
 }
 
+// Short Tehran clock time for compact labels, e.g. «۱۳:۳۰».
+const timeFormatter = new Intl.DateTimeFormat("fa-IR", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: "Asia/Tehran",
+});
+
+/** Tehran time in Persian digits, e.g. «۱۳:۳۰». */
+export function formatTehranTime(isoDate: string | Date): string {
+  const date = typeof isoDate === "string" ? new Date(isoDate) : isoDate;
+
+  if (Number.isNaN(date.getTime())) return "—";
+
+  return timeFormatter.format(date);
+}
+
 // Day and month of the Solar Hijri calendar, always read in Tehran.
 const persianDayMonthFormatter = new Intl.DateTimeFormat("fa-IR", {
   calendar: "persian",
