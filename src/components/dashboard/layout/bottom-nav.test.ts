@@ -192,84 +192,109 @@ describe("Dashboard bottom nav more button", () => {
   });
 });
 
-describe("Dashboard more drawer", () => {
+describe("Dashboard more sheet", () => {
   it("holds the remaining groups and the user card", () => {
     const html = render();
-    const drawer = html.slice(html.indexOf("<dialog"));
+    const sheet = html.slice(html.indexOf("<dialog"));
 
-    expect(drawer).toContain('data-drawer=""');
-    expect(drawer).toContain('id="dashboard-drawer"');
-    expect(drawer).toContain('aria-label="بیشتر"');
-    expect(drawer).not.toContain("aria-labelledby=");
-    expect(drawer).toContain("مدیریت کلان");
-    expect(drawer).toContain("نمای کلی");
-    expect(drawer).toContain("کارت کاربر");
-    expect(drawer).not.toContain("حساب کاربری");
+    expect(sheet).toContain('data-bottom-sheet=""');
+    expect(sheet).toContain('id="dashboard-more-sheet"');
+    expect(sheet).toContain('aria-label="بیشتر"');
+    expect(sheet).not.toContain("aria-labelledby=");
+    expect(sheet).toContain("مدیریت کلان");
+    expect(sheet).toContain("نمای کلی");
+    expect(sheet).toContain("کارت کاربر");
+    expect(sheet).not.toContain("حساب کاربری");
   });
 
-  it("does not repeat the bar links inside the drawer", () => {
+  it("does not repeat the bar links inside the sheet", () => {
     const html = render();
-    const drawer = html.slice(html.indexOf("<dialog"));
+    const sheet = html.slice(html.indexOf("<dialog"));
 
-    expect(drawer).not.toContain("تنظیمات پروفایل");
-    expect(drawer).not.toContain('href="/dashboard/settings/profile"');
-    expect(drawer).toContain("مدیریت کلان");
-    expect(drawer).not.toContain("پست‌های من");
-    expect(drawer).not.toContain("نظرات");
-    expect(drawer).not.toContain(`href="/dashboard/posts"`);
-    expect(drawer).not.toContain(`href="${NEW_POST_PATH}"`);
-    expect(drawer).not.toContain('href="/dashboard/comments"');
+    expect(sheet).not.toContain("تنظیمات پروفایل");
+    expect(sheet).not.toContain('href="/dashboard/settings/profile"');
+    expect(sheet).toContain("مدیریت کلان");
+    expect(sheet).not.toContain("پست‌های من");
+    expect(sheet).not.toContain("نظرات");
+    expect(sheet).not.toContain(`href="/dashboard/posts"`);
+    expect(sheet).not.toContain(`href="${NEW_POST_PATH}"`);
+    expect(sheet).not.toContain('href="/dashboard/comments"');
   });
 
-  it("uses the side drawer style with the user card on top of the rows", () => {
+  it("uses the bottom sheet with a three-column tile grid and scrolls inside", () => {
     const html = render();
-    const drawer = html.slice(html.indexOf("<dialog"));
+    const sheet = html.slice(html.indexOf("<dialog"));
 
-    expect(drawer).toContain("fixed inset-y-0 start-0");
-    expect(drawer).toContain("w-70");
-    expect(drawer).toContain("bg-surface-notebook");
-    expect(drawer).toContain("border-e border-border");
-    expect(drawer).toContain("backdrop:bg-foreground/40");
-    expect(drawer).not.toContain("backdrop-blur");
-    expect(drawer).not.toContain("rounded-[28px]");
-    expect(drawer).not.toContain("grid grid-cols-3");
-    expect(drawer).toContain("overflow-y-auto");
-    expect(drawer.indexOf("کارت کاربر")).toBeGreaterThan(-1);
-    expect(drawer.indexOf("کارت کاربر")).toBeLessThan(
-      drawer.indexOf("مدیریت کلان"),
+    expect(sheet).toContain("inset-x-0 bottom-0");
+    expect(sheet).toContain("rounded-t-card");
+    expect(sheet).toContain("max-h-[85dvh]");
+    expect(sheet).toContain("overflow-y-auto");
+    expect(sheet).toContain("pb-[env(safe-area-inset-bottom)]");
+    expect(sheet).toContain("grid grid-cols-3");
+    expect(sheet).toContain("data-bottom-sheet");
+    expect(sheet).not.toContain('data-drawer=""');
+    expect(sheet).not.toContain("fixed inset-y-0 start-0");
+    expect(sheet).toContain("backdrop:bg-foreground/40");
+    expect(sheet).not.toContain("backdrop-blur");
+    expect(sheet.indexOf("کارت کاربر")).toBeGreaterThan(-1);
+    expect(sheet.indexOf("کارت کاربر")).toBeLessThan(
+      sheet.indexOf("grid grid-cols-3"),
     );
-    expect(drawer).toContain("h-px bg-border");
+    expect(sheet).toContain("h-px bg-border");
   });
 
-  it("shows the brand header and a close button", () => {
-    const html = render();
-    const drawer = html.slice(html.indexOf("<dialog"));
+  it("shows the brand header, the role badge and a close button", () => {
+    const html = renderToStaticMarkup(
+      createElement(BottomNav, {
+        posts: POSTS,
+        comments: COMMENTS,
+        moreGroups: MORE_GROUPS,
+        badgeCounts: {},
+        userCard: createElement("div", {}, "کارت کاربر"),
+        role: "admin",
+      }),
+    );
+    const sheet = html.slice(html.indexOf("<dialog"));
 
-    expect(drawer).toContain("نام‌بلاگ");
-    expect(drawer).toContain("تحریریه");
-    expect(drawer).toContain('aria-label="بستن منو"');
-    expect(drawer).toContain("size-11");
-    expect(drawer).toContain("focus-ring");
+    expect(sheet).toContain("نام‌بلاگ");
+    expect(sheet).toContain("نویسنده / مدیر سامانه");
+    expect(sheet).not.toContain("تحریریه");
+    expect(sheet).toContain('aria-label="بستن منو"');
+    expect(sheet).toContain("size-11");
+    expect(sheet).toContain("focus-ring");
   });
 
-  it("marks the current page row with the primary soft state", () => {
+  it("marks the current page tile with the primary soft state", () => {
     state.pathname = "/dashboard/admin";
     const html = render();
-    const row = linkTag(html, "/dashboard/admin");
+    const tile = linkTag(html, "/dashboard/admin");
 
-    expect(row).toContain('aria-current="page"');
-    expect(row).toContain("bg-primary-soft");
-    expect(row).toContain("text-primary-soft-foreground");
-    expect(row).toContain("h-11");
-    expect(row).toContain("rounded-control");
-    expect(row).toContain("focus-ring");
+    expect(tile).toContain('aria-current="page"');
+    expect(tile).toContain("bg-primary-soft");
+    expect(tile).toContain("text-primary-soft-foreground");
+    expect(tile).toContain("min-h-19");
+    expect(tile).toContain("rounded-card");
+    expect(tile).toContain("active:scale-[0.97]");
+    expect(tile).toContain("focus-ring");
   });
 
-  it("shows the pending count badge beside the label", () => {
-    const html = render({ badgeCounts: { pendingPosts: 3 } });
-    const drawer = html.slice(html.indexOf("<dialog"));
+  it("centres a label that wraps to two lines", () => {
+    const html = render();
+    const tile = linkTag(html, "/dashboard/admin");
+    const sheet = html.slice(html.indexOf("<dialog"));
 
-    expect(drawer).toContain("ms-auto");
-    expect(drawer).toContain("۳ مقاله در انتظار بررسی");
+    expect(tile).toContain("text-center");
+    expect(tile).toContain("items-center");
+    expect(tile).toContain("justify-center");
+    expect(sheet).toContain("line-clamp-2");
+    expect(sheet).toContain("text-center");
+  });
+
+  it("puts the pending count badge on the tile corner", () => {
+    const html = render({ badgeCounts: { pendingPosts: 3 } });
+    const sheet = html.slice(html.indexOf("<dialog"));
+
+    expect(sheet).toContain("absolute end-1 top-1");
+    expect(sheet).toContain("۳ مقاله در انتظار بررسی");
   });
 });

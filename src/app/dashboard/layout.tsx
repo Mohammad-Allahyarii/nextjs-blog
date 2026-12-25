@@ -52,7 +52,7 @@ function permissionKey(permission: PermissionInput): string {
     .join("|");
 }
 
-// Cached so the sidebar, the more drawer and the bottom nav share one permission pass.
+// Cached so the sidebar, the more sheet and the bottom nav share one permission pass.
 const getVisibleNavGroups = cache(async (): Promise<NavGroup[]> => {
   const requirements = new Map<string, PermissionInput>();
 
@@ -102,7 +102,7 @@ const getNavBadgeCounts = cache(async (): Promise<NavBadgeCounts> => {
   return counts;
 });
 
-// Links the bottom bar shows itself; the "more" drawer holds what is left.
+// Links the bottom bar shows itself; the "more" sheet holds what is left.
 const BOTTOM_BAR_HREFS = [
   DASHBOARD_HOME_PATH,
   POSTS_PATH,
@@ -122,6 +122,7 @@ async function NavListWithPermissions() {
 async function BottomNavWithPermissions() {
   const groups = await getVisibleNavGroups();
   const badgeCounts = await getNavBadgeCounts();
+  const role = await getRole();
 
   return (
     <BottomNav
@@ -129,6 +130,7 @@ async function BottomNavWithPermissions() {
       comments={findNavItemByHref(groups, DASHBOARD_COMMENTS_PATH)}
       badgeCounts={badgeCounts}
       moreGroups={getRemainingNavGroups(groups, BOTTOM_BAR_HREFS)}
+      role={role ?? undefined}
       userCard={
         <Suspense fallback={<UserCardSkeleton />}>
           <UserCardWithUser />

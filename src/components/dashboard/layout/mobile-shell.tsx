@@ -7,13 +7,14 @@ import { useSyncExternalStore } from "react";
 import Icon from "@/src/components/icons/icon";
 import Avatar from "@/src/components/ui/avatar";
 import ThemeToggle from "@/src/components/ui/theme-toggle";
+import { MORE_SHEET_ID } from "@/src/components/dashboard/layout/more-sheet";
 import { BLOG_NAME } from "@/src/lib/constants/initial.constants";
 import {
-  getDashboardDrawerServerSnapshot,
-  getDashboardDrawerSnapshot,
-  setDashboardDrawerOpen,
-  subscribeDashboardDrawer,
-} from "@/src/lib/utils/dashboard-drawer.utils";
+  getDashboardMoreSheetServerSnapshot,
+  getDashboardMoreSheetSnapshot,
+  setDashboardMoreSheetOpen,
+  subscribeDashboardMoreSheet,
+} from "@/src/lib/utils/dashboard-more-sheet.utils";
 
 type MobileShellProps = {
   userName: string;
@@ -26,10 +27,10 @@ export default function MobileShell({
   userImage,
   notifications,
 }: MobileShellProps) {
-  const drawerOpen = useSyncExternalStore(
-    subscribeDashboardDrawer,
-    getDashboardDrawerSnapshot,
-    getDashboardDrawerServerSnapshot,
+  const sheetOpen = useSyncExternalStore(
+    subscribeDashboardMoreSheet,
+    getDashboardMoreSheetSnapshot,
+    getDashboardMoreSheetServerSnapshot,
   );
 
   return (
@@ -39,9 +40,9 @@ export default function MobileShell({
           type="button"
           aria-label="باز کردن منوی پیشخوان"
           aria-haspopup="dialog"
-          aria-expanded={drawerOpen}
-          aria-controls="dashboard-drawer"
-          onClick={() => setDashboardDrawerOpen(true)}
+          aria-expanded={sheetOpen}
+          aria-controls={MORE_SHEET_ID}
+          onClick={() => setDashboardMoreSheetOpen(true)}
           className="focus-ring motion-fast grid size-11 shrink-0 place-items-center rounded-control border border-border bg-surface text-foreground hover:border-primary hover:text-primary"
         >
           <Icon name="menu" className="size-5" />

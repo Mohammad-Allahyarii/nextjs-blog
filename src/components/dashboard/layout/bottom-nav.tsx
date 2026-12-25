@@ -11,19 +11,20 @@ import SquarePenIcon from "@/src/components/icons/square-pen-icon";
 import BottomNavBar, {
   type BottomNavItem,
 } from "@/src/components/ui/bottom-nav";
-import NavDrawer from "@/src/components/dashboard/layout/nav-drawer";
+import MoreSheet from "@/src/components/dashboard/layout/more-sheet";
 import type { NavGroup } from "@/src/lib/constants/dashboard.constants";
 import { NEW_POST_PATH } from "@/src/lib/constants/post-routes.constants";
+import type { Role } from "@/src/lib/permissions";
 import type {
   NavBadgeCounts,
   NavItem,
 } from "@/src/lib/types/dashboardUi.types";
 import {
-  getDashboardDrawerServerSnapshot,
-  getDashboardDrawerSnapshot,
-  setDashboardDrawerOpen,
-  subscribeDashboardDrawer,
-} from "@/src/lib/utils/dashboard-drawer.utils";
+  getDashboardMoreSheetServerSnapshot,
+  getDashboardMoreSheetSnapshot,
+  setDashboardMoreSheetOpen,
+  subscribeDashboardMoreSheet,
+} from "@/src/lib/utils/dashboard-more-sheet.utils";
 import {
   DASHBOARD_HOME_PATH,
   getDashboardBottomNavState,
@@ -53,10 +54,12 @@ type BottomNavProps = {
   posts: NavItem | null;
   /** The permitted comments item, or null when it is filtered out. */
   comments: NavItem | null;
-  /** The permitted groups the "more" drawer shows. */
+  /** The permitted groups the "more" sheet shows. */
   moreGroups: NavGroup[];
   badgeCounts: NavBadgeCounts;
   userCard: ReactNode;
+  /** The real role badge in the "more" sheet header. */
+  role?: Role;
 };
 
 export default function BottomNav({
@@ -65,12 +68,13 @@ export default function BottomNav({
   moreGroups,
   badgeCounts,
   userCard,
+  role,
 }: BottomNavProps) {
   const pathname = usePathname();
   const moreOpen = useSyncExternalStore(
-    subscribeDashboardDrawer,
-    getDashboardDrawerSnapshot,
-    getDashboardDrawerServerSnapshot,
+    subscribeDashboardMoreSheet,
+    getDashboardMoreSheetSnapshot,
+    getDashboardMoreSheetServerSnapshot,
   );
 
   const items: BottomNavItem[] = [
@@ -126,7 +130,7 @@ export default function BottomNav({
     key: "more",
     label: "بیشتر",
     icon: EllipsisIcon,
-    onClick: () => setDashboardDrawerOpen(true),
+    onClick: () => setDashboardMoreSheetOpen(true),
     ariaHaspopup: "dialog",
     ariaExpanded: moreOpen,
     dot: hasPendingWork(badgeCounts),
@@ -141,12 +145,13 @@ export default function BottomNav({
         routeKey={pathname}
         className={NAV_CLASS}
       />
-      <NavDrawer
+      <MoreSheet
         open={moreOpen}
-        onClose={() => setDashboardDrawerOpen(false)}
+        onClose={() => setDashboardMoreSheetOpen(false)}
         groups={moreGroups}
         badgeCounts={badgeCounts}
         userCard={userCard}
+        role={role}
       />
     </>
   );

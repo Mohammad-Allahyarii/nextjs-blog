@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import MobileShell from "@/src/components/dashboard/layout/mobile-shell";
 import Topbar from "@/src/components/dashboard/layout/topbar";
 import UserCard from "@/src/components/dashboard/layout/user-card";
-import NavDrawer from "@/src/components/dashboard/layout/nav-drawer";
+import MoreSheet from "@/src/components/dashboard/layout/more-sheet";
 
 const PROFILE_HREF = "/dashboard/settings/profile";
 const PROFILE_LABEL = "تنظیمات پروفایل";
@@ -24,6 +24,10 @@ vi.mock("next/link", async () => {
     } & Record<string, unknown>) => create("a", { href, ...rest }, children),
   };
 });
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/dashboard",
+}));
 
 vi.mock("next-themes", () => ({
   useTheme: () => ({ theme: "system", setTheme: () => {} }),
@@ -103,9 +107,9 @@ describe("Dashboard profile links", () => {
     expect(logout).not.toBe("");
   });
 
-  it("keeps the same profile link inside the mobile more drawer", () => {
+  it("keeps the same profile link inside the mobile more sheet", () => {
     const html = renderToStaticMarkup(
-      createElement(NavDrawer, {
+      createElement(MoreSheet, {
         open: false,
         onClose: () => {},
         groups: [],
@@ -116,6 +120,7 @@ describe("Dashboard profile links", () => {
     );
 
     expect(html).toContain("<dialog");
+    expect(html).toContain('data-bottom-sheet=""');
     expect(html).toContain('aria-label="بیشتر"');
     expect(profileLink(html)).toContain(`aria-label="${PROFILE_LABEL}"`);
     expect(html).toContain('aria-label="خروج"');
