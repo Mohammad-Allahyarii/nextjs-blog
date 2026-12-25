@@ -90,3 +90,49 @@ describe("NavLink row state", () => {
     expect(html).not.toContain("bg-primary-soft");
   });
 });
+
+describe("NavLink sheet tile", () => {
+  function renderTile(count?: number): string {
+    return renderToStaticMarkup(
+      createElement(NavLink, {
+        href: HREF,
+        icon: "library_books",
+        label: LABEL,
+        variant: "sheet",
+        ...(count === undefined ? {} : { count }),
+      }),
+    );
+  }
+
+  it("centres the icon and a label that wraps to two lines", () => {
+    state.pathname = "/dashboard/posts";
+    const html = renderTile();
+
+    expect(html).toContain("flex-col");
+    expect(html).toContain("items-center");
+    expect(html).toContain("justify-center");
+    expect(html).toContain("text-center");
+    expect(html).toContain("line-clamp-2");
+    expect(html).toContain("break-words");
+    expect(html).toContain("min-h-19");
+    expect(html).toContain("rounded-card");
+    expect(html).toContain("bg-surface-muted");
+  });
+
+  it("marks the current tile with the soft primary state", () => {
+    state.pathname = HREF;
+    const html = renderTile();
+
+    expect(html).toContain('aria-current="page"');
+    expect(html).toContain("bg-primary-soft");
+    expect(html).toContain("text-primary-soft-foreground");
+  });
+
+  it("puts the count on the tile corner", () => {
+    state.pathname = "/dashboard/posts";
+    const html = renderTile(3);
+
+    expect(html).toContain("absolute end-1 top-1");
+    expect(html).toContain("۳ مقاله در انتظار بررسی");
+  });
+});

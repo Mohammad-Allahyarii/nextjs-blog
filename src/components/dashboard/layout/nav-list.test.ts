@@ -97,6 +97,22 @@ describe("NavList badges", () => {
     expect(html).not.toContain("grid-cols-3");
   });
 
+  it("lays the sheet variant out as a three-column tile grid", () => {
+    const html = renderToStaticMarkup(
+      createElement(NavList, {
+        groups: GROUPS,
+        badgeCounts: { pendingPosts: 2 },
+        variant: "sheet",
+      }),
+    );
+
+    expect(html).toContain("grid grid-cols-3");
+    expect(html).toContain("مدیریت کلان");
+    expect(html).toContain("همه‌ی پست‌ها");
+    expect(html).toContain("لیست کاربران");
+    expect(html).not.toContain("border-t border-border");
+  });
+
   it("marks the current page row and leaves the others idle", () => {
     state.pathname = "/dashboard/admin/posts";
     const html = render();

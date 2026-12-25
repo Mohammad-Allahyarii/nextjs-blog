@@ -12,37 +12,65 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 type NavLinkProps = Pick<NavItem, "href" | "icon" | "label"> & {
+  /** Sidebar rows in the sidebar and compact tiles in the more sheet. */
+  variant?: "sidebar" | "sheet";
   count?: number;
 };
 
-// Sidebar and drawer rows share one row style: a soft primary pill marks the
-// current page, the others stay muted and tint on hover.
-const BASE_CLASS =
-  "focus-ring motion-fast flex h-11 items-center gap-3 rounded-control px-3 font-medium";
-const ACTIVE_CLASS = "bg-primary-soft text-primary-soft-foreground";
-const IDLE_CLASS =
-  "text-muted-foreground hover:bg-surface-muted hover:text-foreground";
+const BASE_CLASS = {
+  sidebar:
+    "focus-ring motion-fast flex h-11 items-center gap-3 rounded-control px-3 font-medium",
+  sheet:
+    "focus-ring motion-fast relative flex min-h-19 w-full flex-col items-center justify-center gap-1.5 rounded-card bg-surface-muted px-2 py-2 text-center active:scale-[0.97]",
+};
+
+const STATE_CLASS = {
+  sidebar: {
+    active: "bg-primary-soft text-primary-soft-foreground",
+    idle: "text-muted-foreground hover:bg-surface-muted hover:text-foreground",
+  },
+  sheet: {
+    active: "bg-primary-soft text-primary-soft-foreground",
+    idle: "text-muted-foreground hover:text-foreground",
+  },
+};
 
 export default function NavLink({
   href,
   icon,
   label,
+  variant = "sidebar",
   count,
 }: NavLinkProps) {
   const pathname = usePathname();
   const active = pathname === href;
+  const isSheet = variant === "sheet";
 
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={cn(BASE_CLASS, active ? ACTIVE_CLASS : IDLE_CLASS)}
+      className={cn(
+        BASE_CLASS[variant],
+        active ? STATE_CLASS[variant].active : STATE_CLASS[variant].idle,
+      )}
     >
-      <Icon name={icon} className="size-5 shrink-0" />
-      <span className="truncate text-label-md">{label}</span>
+      <Icon name={icon} className={isSheet ? "size-6 shrink-0" : "size-5 shrink-0"} />
+      <span
+        className={
+          isSheet
+            ? "line-clamp-2 max-w-full break-words text-center text-label-sm leading-tight"
+            : "truncate text-label-md"
+        }
+      >
+        {label}
+      </span>
       {count !== undefined && count > 0 ? (
         <>
-          <span aria-hidden="true" className="ms-auto shrink-0">
+          <span
+            aria-hidden="true"
+            className={isSheet ? "absolute end-1 top-1" : "ms-auto shrink-0"}
+          >
             <Badge variant="info">{formatBadgeCount(count)}</Badge>
           </span>
           <span className="sr-only">{formatBadgeLabel(count)}</span>
