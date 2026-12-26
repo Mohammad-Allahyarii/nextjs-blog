@@ -110,8 +110,8 @@ function ActionChip({ action }: { action: string }) {
     tone === "primary-soft"
       ? "bg-primary-soft text-primary-soft-foreground"
       : tone === "danger-soft"
-        ? "bg-danger-soft text-danger-soft-foreground"
-        : "bg-surface-subtle text-on-surface";
+        ? "bg-danger-soft text-danger"
+        : "bg-surface-muted text-foreground";
 
   const isRoleChange = action === "user:set-role";
 

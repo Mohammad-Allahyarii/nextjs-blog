@@ -46,8 +46,8 @@ function ActionChip({ action }: { action: string }) {
     tone === "primary-soft"
       ? "bg-primary-soft text-primary-soft-foreground"
       : tone === "danger-soft"
-        ? "bg-danger-soft text-danger-soft-foreground"
-        : "bg-surface-subtle text-on-surface";
+        ? "bg-danger-soft text-danger"
+        : "bg-surface-muted text-foreground";
 
   const isRoleChange = action === "user:set-role";
 
@@ -122,7 +122,7 @@ export default function AuditLogCardList({
 
         return (
           <li key={item.id}>
-            <article className="flex min-w-0 flex-col gap-3 p-4 bg-surface-card">
+            <article className="flex min-w-0 flex-col gap-3 p-4 bg-surface">
               {/* Header: avatar + name + role | action chip */}
               <div className="flex min-w-0 items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2.5">
@@ -165,7 +165,7 @@ export default function AuditLogCardList({
               <AuditLogDetails meta={item.meta} />
 
               {/* Footer: time */}
-              <div className="pt-2.5 border-t border-rule-line flex items-center justify-between gap-2 text-label-sm text-on-surface-muted tabular-nums">
+              <div className="pt-2.5 border-t border-rule-line flex items-center justify-between gap-2 text-label-sm text-muted-foreground tabular-nums">
                 <time
                   dateTime={item.createdAt}
                   title={item.createdAt}
