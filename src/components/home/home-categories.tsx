@@ -5,7 +5,6 @@ import {
   HOME_CATEGORY_LIMIT,
   getHomeCategoryLayout,
 } from "./home-category-layout";
-import { cn } from "@/src/lib/utils/ui.utils";
 
 export { HOME_CATEGORY_LIMIT } from "./home-category-layout";
 
@@ -36,14 +35,31 @@ export default function HomeCategories({ categories }: HomeCategoriesProps) {
       />
 
       <ul className={layout.gridClass}>
-        {shown.map((category, index) => (
-          <li key={category.id} className={ cn( index === 0 ? "md:col-span-2" : "", index === shown.length - 1 ? "md:col-span-2" : "" ) }>
-            <HomeCategoryTile
-              category={category}
-              layout={layout.tiles[index] ?? { spanClass: "", tone: "surface", large: false }}
-            />
-          </li>
-        ))}
+        {shown.map((category, index) => {
+          // A lone tile keeps one column on tablet; with more tiles the first
+          // and the last tile take both columns.
+          const isWide =
+            shown.length > 1 &&
+            (index === 0 || index === shown.length - 1);
+
+          return (
+            <li
+              key={category.id}
+              className={isWide ? "md:col-span-2" : undefined}
+            >
+              <HomeCategoryTile
+                category={category}
+                layout={
+                  layout.tiles[index] ?? {
+                    spanClass: "",
+                    tone: "surface",
+                    large: false,
+                  }
+                }
+              />
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
