@@ -19,7 +19,7 @@ type NavLinkProps = Pick<NavItem, "href" | "icon" | "label"> & {
 
 const BASE_CLASS = {
   sidebar:
-    "focus-ring motion-fast flex h-11 items-center gap-3 rounded-control px-3 font-medium",
+    "focus-ring motion-fast flex h-9 items-center gap-3 rounded-control px-3 font-medium",
   sheet:
     "focus-ring motion-fast relative flex min-h-19 w-full flex-col items-center justify-center gap-1.5 rounded-card bg-surface-muted px-2 py-2 text-center active:scale-[0.97]",
 };
