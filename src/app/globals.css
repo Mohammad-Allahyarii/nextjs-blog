@@ -17,7 +17,7 @@
      dark : #F2906F base · #E27D5C hover · 16% tint soft · #F2906F soft-foreground
    Status colors (success, warning, danger + soft) are unchanged from before.
    Danger is visually close to the terracotta primary; kept as-is, see report.
-   The design forbids gradients and glass; bg-hero-glow is legacy only.
+   The design forbids gradients and glass.
 
    WCAG 2.x contrast, computed from sRGB relative luminance:
      Pair                                    Light   Dark
@@ -270,6 +270,10 @@
   --container-canvas: 1200px; /* Stitch 1200px content container */
   --container-reading: 720px; /* unchanged by this task */
   --container-auth: 420px; /* unchanged by this task */
+  --container-dashboard: 1160px; /* Stitch dashboard lists and overview */
+  --container-settings: 960px; /* Stitch site settings panel */
+  --container-profile: 820px; /* Stitch profile settings panel */
+  --container-search-dialog: 640px; /* site search dialog */
 
   /* Fixed widths: w-sidebar */
   --spacing-sidebar: 15.5rem; /* 248 */
@@ -621,69 +625,7 @@
   padding-top: env(safe-area-inset-top);
 }
 
-/* Legacy: soft primary glow for hero sections. The Stitch redesign forbids
-   gradients, so do not use this in new work; kept so existing classes keep
-   working. Mixes the current primary, so it follows light/dark automatically. */
-@utility bg-hero-glow {
-  background-image: radial-gradient(
-    60% 50% at 50% 0%,
-    color-mix(in srgb, var(--primary) 14%, transparent),
-    transparent 70%
-  );
-}
-
 @layer components {
-  /* Drawer on a native <dialog>: slides in from the inline-start edge. */
-  dialog[data-drawer] {
-    translate: -100% 0;
-    transition:
-      translate var(--motion-duration-exit) var(--motion-ease-exit),
-      overlay var(--motion-duration-exit) allow-discrete,
-      display var(--motion-duration-exit) allow-discrete;
-  }
-
-  dialog[data-drawer]:dir(rtl) {
-    translate: 100% 0;
-  }
-
-  dialog[data-drawer][open] {
-    translate: 0 0;
-    transition:
-      translate var(--motion-duration-base) var(--motion-ease-enter),
-      overlay var(--motion-duration-base) allow-discrete,
-      display var(--motion-duration-base) allow-discrete;
-  }
-
-  @starting-style {
-    dialog[data-drawer][open] {
-      translate: -100% 0;
-    }
-
-    dialog[data-drawer][open]:dir(rtl) {
-      translate: 100% 0;
-    }
-  }
-
-  dialog[data-drawer]::backdrop {
-    opacity: 0;
-    transition:
-      opacity var(--motion-duration-exit) var(--motion-ease-exit),
-      overlay var(--motion-duration-exit) allow-discrete,
-      display var(--motion-duration-exit) allow-discrete;
-  }
-
-  dialog[data-drawer][open]::backdrop {
-    opacity: 1;
-    transition-duration: var(--motion-duration-base);
-    transition-timing-function: var(--motion-ease-enter);
-  }
-
-  @starting-style {
-    dialog[data-drawer][open]::backdrop {
-      opacity: 0;
-    }
-  }
-
   /* Bottom sheet on a native <dialog>: slides up from the bottom edge. */
   dialog[data-bottom-sheet] {
     translate: 0 100%;
