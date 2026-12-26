@@ -40,7 +40,7 @@ export default function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-chip px-2.5 py-1 text-label-sm!",
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-chip px-2.5 py-1 text-label-sm",
         containerStyles[variant],
         className,
       )}

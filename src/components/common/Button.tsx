@@ -30,7 +30,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "bg-primary text-on-primary! hover:bg-primary-hover",
+        primary: "bg-primary text-on-primary hover:bg-primary-hover",
         soft: "bg-primary-soft text-primary-soft-foreground hover:bg-primary-soft/70",
         secondary: "bg-surface-muted text-foreground hover:bg-border",
         outline:

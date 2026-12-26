@@ -85,7 +85,7 @@ export default function PostFormActionBar({
             aria-live="polite"
             aria-atomic="true"
             className={cn(
-              "order-last flex min-h-5 w-full items-center justify-end text-end text-label-sm! tabular-nums md:order-none md:w-44 md:shrink-0",
+              "order-last flex min-h-5 w-full items-center justify-end text-end text-label-sm tabular-nums md:order-none md:w-44 md:shrink-0",
               autosaveFailed ? "text-danger" : "text-muted-foreground",
             )}
           >
