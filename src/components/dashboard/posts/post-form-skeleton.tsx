@@ -62,7 +62,7 @@ export default function PostFormSkeleton() {
             {PUBLICATION_FIELDS.map((key) => (
               <div key={key} className="flex flex-col gap-1.5 border-t border-rule-line pt-3">
                 <Skeleton className="h-5 w-24" />
-                <Skeleton className="h-11 w-full" />
+                <Skeleton className="h-control-md w-full max-lg:h-control-touch" />
               </div>
             ))}
           </div>
@@ -70,7 +70,7 @@ export default function PostFormSkeleton() {
           <div className={SIDE_CARD_CLASSES}>
             <div className="flex flex-col gap-1.5">
               <Skeleton className="h-5 w-28" />
-              <Skeleton className="h-11 w-full" />
+              <Skeleton className="h-control-md w-full max-lg:h-control-touch" />
               <Skeleton className="h-5 w-2/3 max-w-full" />
             </div>
             <div className="flex flex-col gap-1.5 border-t border-rule-line pt-3">

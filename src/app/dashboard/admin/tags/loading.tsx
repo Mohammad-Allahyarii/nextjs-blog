@@ -9,7 +9,7 @@ export default function Loading() {
           <Skeleton className="h-9 w-40" />
           <Skeleton className="h-5 w-64 max-w-full" />
         </div>
-        <Skeleton className="h-11 w-full md:w-40" />
+        <Skeleton className="h-control-md w-full max-lg:h-control-touch md:w-40" />
       </div>
 
       <TaxonomyContentSkeleton kind="tag" />

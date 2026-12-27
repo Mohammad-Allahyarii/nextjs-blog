@@ -15,7 +15,8 @@ describe("OnboardingSkeleton", () => {
   it("mirrors the wide onboarding card, progress bar and name form", () => {
     expect(html).toContain("max-w-xl");
     expect(html.match(/rounded-chip/g)?.length).toBeGreaterThanOrEqual(4);
-    expect(html.match(/h-11/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(html.match(/h-control-md/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(html).toContain("max-lg:h-control-touch");
     expect(html).toContain("h-control-touch");
   });
 });

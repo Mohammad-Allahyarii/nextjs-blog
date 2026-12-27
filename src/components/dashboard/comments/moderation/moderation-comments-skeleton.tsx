@@ -34,10 +34,10 @@ export default function ModerationCommentsSkeleton() {
 
       <div className="flex flex-col gap-3 border-b border-border bg-surface-notebook px-card py-3 md:flex-row md:items-end">
         <div className="w-full min-w-0 md:flex-1">
-          <Skeleton className="h-11 w-full" />
+          <Skeleton className="h-control-md w-full max-lg:h-control-touch" />
         </div>
         <div className="grid grid-cols-1 gap-3 md:flex md:items-end">
-          <Skeleton className="h-11 w-full md:w-24" />
+          <Skeleton className="h-control-md w-full max-lg:h-control-touch md:w-24" />
         </div>
       </div>
 
@@ -48,8 +48,8 @@ export default function ModerationCommentsSkeleton() {
         >
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className="w-10 px-3">
-                <Skeleton className="size-4 rounded" />
+              <TableHead className="w-12 px-3">
+                <Skeleton className="size-icon-md rounded-sm" />
               </TableHead>
               <TableHead className="w-40">
                 <Skeleton className="h-3 w-16" />
@@ -75,7 +75,7 @@ export default function ModerationCommentsSkeleton() {
             {Array.from({ length: TABLE_ROWS }).map((_, row) => (
               <TableRow key={row} className="hover:bg-transparent">
                 <TableCell className="px-3">
-                  <Skeleton className="size-4 rounded" />
+                  <Skeleton className="size-icon-md rounded-sm" />
                 </TableCell>
                 <TableCell>
                   <div className="flex min-w-0 items-center gap-2.5">

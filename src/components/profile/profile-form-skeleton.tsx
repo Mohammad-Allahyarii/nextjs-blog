@@ -9,7 +9,7 @@ export default function ProfileFormSkeleton() {
       {FIELDS.map((key) => (
         <div key={key} className="flex flex-col gap-1.5">
           <Skeleton className="h-6 w-16" />
-          <Skeleton className="h-11 w-full" />
+          <Skeleton className="h-control-md w-full max-lg:h-control-touch" />
         </div>
       ))}
       <Skeleton className="mt-1 h-control-touch w-full" />

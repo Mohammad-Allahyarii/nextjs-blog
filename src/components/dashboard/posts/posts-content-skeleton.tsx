@@ -26,15 +26,15 @@ export default function PostsContentSkeleton() {
       <div className="flex flex-col gap-3 border-b border-border bg-surface-notebook px-card py-3 md:flex-row md:items-end md:justify-between">
         <div className="flex min-w-0 flex-1 flex-col gap-3 md:flex-row md:items-end">
           <div className="w-full min-w-0 md:flex-1">
-            <Skeleton className="h-11 w-full" />
+            <Skeleton className="h-control-md w-full max-lg:h-control-touch" />
           </div>
           <div className="grid grid-cols-1 gap-3 md:flex md:items-end">
-            <Skeleton className="h-11 w-full md:w-32" />
+            <Skeleton className="h-control-md w-full max-lg:h-control-touch md:w-32" />
           </div>
         </div>
 
         <div className="hidden shrink-0 items-center gap-2 lg:flex">
-          <Skeleton className="h-11 w-36" />
+          <Skeleton className="h-control-md w-36 max-lg:h-control-touch" />
         </div>
       </div>
 
