@@ -22,7 +22,7 @@ import { cn } from "@/src/lib/utils/ui.utils";
 const buttonVariants = cva(
   [
     "inline-flex shrink-0 items-center justify-center gap-2",
-    "whitespace-nowrap font-medium select-none",
+    "font-medium select-none",
     "rounded-control focus-ring motion-fast",
     "active:scale-[0.98] motion-reduce:active:scale-100 motion-reduce:transition-none",
     "disabled:pointer-events-none disabled:opacity-50",
@@ -49,13 +49,16 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:text-primary-hover hover:underline active:scale-100",
       },
       size: {
-        sm: "h-control-sm max-lg:h-control-touch px-4 text-label-sm [&_svg]:size-icon-sm",
-        md: "h-control-md max-lg:h-control-touch px-8 max-lg:px-5 text-label-lg [&_svg]:size-icon-lg",
-        lg: "h-control-touch px-8 text-label-lg [&_svg]:size-icon-lg",
+        // Text buttons use a minimum height plus a small vertical padding, so a
+        // wrapped label grows the button and one line stays the same height.
+        sm: "min-h-control-sm max-lg:min-h-control-touch px-4 py-1 whitespace-normal text-label-sm [&_svg]:size-icon-sm",
+        md: "min-h-control-md max-lg:min-h-control-touch px-8 py-1 max-lg:px-5 whitespace-normal text-label-lg [&_svg]:size-icon-lg",
+        lg: "min-h-control-touch px-8 py-1 whitespace-normal text-label-lg [&_svg]:size-icon-lg",
         "icon-sm":
-          "size-control-xs max-lg:size-control-touch [&_svg]:size-icon-md",
-        icon: "size-control-md max-lg:size-control-touch [&_svg]:size-icon-lg",
-        "icon-lg": "size-control-touch [&_svg]:size-icon-lg",
+          "size-control-xs max-lg:size-control-touch whitespace-nowrap [&_svg]:size-icon-md",
+        icon: "size-control-md max-lg:size-control-touch whitespace-nowrap [&_svg]:size-icon-lg",
+        "icon-lg":
+          "size-control-touch whitespace-nowrap [&_svg]:size-icon-lg",
       },
       fullWidth: {
         true: "w-full",
@@ -68,7 +71,7 @@ const buttonVariants = cva(
       {
         variant: "link",
         class:
-          "h-auto rounded-none p-0 max-lg:h-auto max-lg:px-0 text-label-md [&_svg]:size-icon-sm",
+          "h-auto min-h-0 rounded-none p-0 max-lg:h-auto max-lg:min-h-0 max-lg:px-0 text-label-md [&_svg]:size-icon-sm",
       },
     ],
     defaultVariants: {

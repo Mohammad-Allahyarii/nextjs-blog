@@ -10,28 +10,35 @@ describe("buttonVariants", () => {
     expect(classes).toContain("text-on-primary");
     expect(classes).not.toContain("text-on-primary!");
     expect(classes).toContain("text-label-lg");
-    expect(classes).toContain("h-control-md");
+    // Text buttons use a minimum height plus padding, so a wrapped label grows them.
+    expect(classes).toContain("min-h-control-md");
+    expect(classes).toContain("max-lg:min-h-control-touch");
+    expect(classes.split(" ")).not.toContain("h-control-md");
+    expect(classes).toContain("py-1");
+    expect(classes).toContain("whitespace-normal");
     expect(classes).toContain("px-8");
-    expect(classes).toContain("max-lg:h-control-touch");
     expect(classes).toContain("max-lg:px-5");
     expect(classes).toContain("size-icon-lg");
   });
 
   it("sizes sm, lg and the icon buttons from the control and icon tokens", () => {
     const sm = buttonVariants({ size: "sm" });
-    expect(sm).toContain("h-control-sm");
-    expect(sm).toContain("max-lg:h-control-touch");
+    expect(sm).toContain("min-h-control-sm");
+    expect(sm).toContain("max-lg:min-h-control-touch");
+    expect(sm.split(" ")).not.toContain("h-control-sm");
     expect(sm).toContain("px-4");
     expect(sm).toContain("text-label-sm");
     expect(sm).toContain("size-icon-sm");
 
     const lg = buttonVariants({ size: "lg" });
-    expect(lg).toContain("h-control-touch");
+    expect(lg).toContain("min-h-control-touch");
     expect(lg).toContain("px-8");
     expect(lg).toContain("text-label-lg");
 
+    // Icon sizes keep fixed square dimensions.
     const icon = buttonVariants({ size: "icon" });
     expect(icon).toContain("size-control-md");
+    expect(icon).toContain("whitespace-nowrap");
     expect(icon).toContain("max-lg:size-control-touch");
     expect(icon).toContain("size-icon-lg");
 
@@ -53,8 +60,16 @@ describe("buttonVariants", () => {
     expect(classes).toContain("p-0");
     expect(classes).not.toContain("px-8");
     expect(classes).not.toContain("px-5");
-    expect(classes).not.toContain("h-control-md");
-    expect(classes).not.toContain("h-control-touch");
+    expect(classes).not.toContain("min-h-control-md");
+    expect(classes).not.toContain("min-h-control-touch");
+    expect(classes).not.toContain("max-lg:min-h-control-touch");
+  });
+
+  it("lets a later height override replace the minimum height", () => {
+    const classes = cn(buttonVariants({ size: "md" }), "min-h-0");
+
+    expect(classes).toContain("min-h-0");
+    expect(classes).not.toContain("min-h-control-md");
   });
 
   it("keeps every variant colour next to the size type", () => {
