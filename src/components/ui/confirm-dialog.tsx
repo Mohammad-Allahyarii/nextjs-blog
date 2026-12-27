@@ -73,7 +73,7 @@ export default function ConfirmDialog({
           <Button
             type={submitsForm ? "submit" : "button"}
             form={submitsForm ? formId : undefined}
-            variant={variant === "danger" ? "danger" : "primary"}
+            variant={variant === "danger" ? "danger-solid" : "primary"}
             onClick={submitsForm ? undefined : onConfirm}
             loading={pending}
           >

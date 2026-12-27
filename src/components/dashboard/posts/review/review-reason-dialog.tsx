@@ -85,7 +85,7 @@ export default function ReviewReasonDialog({
           <Button
             type="submit"
             form={formId}
-            variant="danger"
+            variant="danger-solid"
             loading={pending}
           >
             {text.confirmLabel}

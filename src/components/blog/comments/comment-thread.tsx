@@ -232,7 +232,6 @@ function CommentContent({
           <Button
             variant="ghost"
             size="sm"
-            className="min-h-10 sm:min-h-9"
             aria-expanded={replying}
             onClick={() => setReplying((open) => !open)}
           >
@@ -241,9 +240,8 @@ function CommentContent({
         ) : null}
         {comment.canDelete ? (
           <Button
-            variant="ghost"
+            variant="danger"
             size="sm"
-            className="min-h-10 text-danger hover:bg-danger-soft hover:text-danger sm:min-h-9"
             disabled={deleting}
             onClick={() => onDelete(comment.id)}
           >

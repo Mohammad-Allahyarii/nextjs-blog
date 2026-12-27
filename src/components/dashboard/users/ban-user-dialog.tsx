@@ -50,7 +50,7 @@ export default function BanUserDialog({
           <Button
             type="submit"
             form={formId}
-            variant="danger"
+            variant="danger-solid"
             loading={pending}
           >
             بن کردن

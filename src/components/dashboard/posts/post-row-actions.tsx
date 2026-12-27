@@ -69,8 +69,7 @@ export default function PostRowActions({ id, title }: PostRowActionsProps) {
 
       <Button
         size="sm"
-        variant="ghost"
-        className="text-danger hover:bg-danger-soft hover:text-danger"
+        variant="danger"
         onClick={() => setOpen(true)}
       >
         حذف

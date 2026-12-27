@@ -14,15 +14,12 @@ import {
   initialPostReviewState,
   type PostReviewState,
 } from "@/src/lib/types/post-review.types";
-import { cn } from "@/src/lib/utils/ui.utils";
 
 const APPROVE_LABEL = "تأیید و انتشار";
 const REJECT_LABEL = "رد مقاله";
 const TAKEDOWN_LABEL = "خارج کردن از انتشار";
 const DECISION_TITLE = "تصمیم تحریریه";
 
-const DANGER_TRIGGER_CLASSES =
-  "text-danger hover:bg-danger-soft hover:text-danger";
 const ACTION_BUTTON_CLASSES = "w-full sm:w-auto";
 const CARD_CLASSES =
   "flex flex-col gap-4 rounded-card border border-border bg-surface-notebook p-card";
@@ -97,8 +94,8 @@ export default function PostReviewActions({
         <div className={ACTIONS_ROW_CLASSES}>
           <ApprovePostForm postId={postId} />
           <Button
-            variant="outline"
-            className={cn(DANGER_TRIGGER_CLASSES, ACTION_BUTTON_CLASSES)}
+            variant="danger"
+            className={ACTION_BUTTON_CLASSES}
             onClick={() => setActiveDialog("reject")}
           >
             {REJECT_LABEL}
@@ -124,8 +121,8 @@ export default function PostReviewActions({
 
         <div className={ACTIONS_ROW_CLASSES}>
           <Button
-            variant="outline"
-            className={cn(DANGER_TRIGGER_CLASSES, ACTION_BUTTON_CLASSES)}
+            variant="danger"
+            className={ACTION_BUTTON_CLASSES}
             onClick={() => setActiveDialog("takedown")}
           >
             {TAKEDOWN_LABEL}

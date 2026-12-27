@@ -448,9 +448,8 @@ export default function AvatarForm({
             <form action={removeAction}>
               <Button
                 type="submit"
-                variant="ghost"
+                variant="danger"
                 size="md"
-                className="text-danger hover:bg-danger-soft hover:text-danger"
                 loading={removePending}
                 disabled={busy}
               >

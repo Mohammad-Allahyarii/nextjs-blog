@@ -169,9 +169,8 @@ export default function CoverImageField({
             <div className="flex items-center gap-2">
               <Button
                 type="button"
-                variant="ghost"
+                variant="danger"
                 size="sm"
-                className="text-danger hover:bg-danger-soft hover:text-danger"
                 disabled={pending}
                 onClick={handleRemove}
               >

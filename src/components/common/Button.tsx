@@ -11,17 +11,20 @@ import { cn } from "@/src/lib/utils/ui.utils";
  *  - secondary : کنش ثانویه خنثی
  *  - outline   : کنش کم‌اهمیت‌تر با حاشیه
  *  - ghost     : کنش‌های سطح سوم (نوار ابزار، منو)
- *  - danger    : کنش مخرب (حذف و ...)
+ *  - danger    : کنش مخرب درون ردیف (ملایم)
+ *  - danger-solid : تأیید دیالوگ‌های مخرب (فقط در confirm dialog)
  *  - link      : شبیه لینک متنی
  *
  * Sizes: sm | md | lg | icon-sm | icon | icon-lg
+ * Heights, touch targets and icon sizes come from the control and icon tokens.
+ * Touch is below lg; desktop is lg and up.
  */
 const buttonVariants = cva(
   [
     "inline-flex shrink-0 items-center justify-center gap-2",
     "whitespace-nowrap font-medium select-none",
     "rounded-control focus-ring motion-fast",
-    "active:scale-[0.98]",
+    "active:scale-[0.98] motion-reduce:active:scale-100 motion-reduce:transition-none",
     "disabled:pointer-events-none disabled:opacity-50",
     "aria-busy:cursor-progress",
     "[&_svg]:pointer-events-none [&_svg]:shrink-0",
@@ -37,24 +40,37 @@ const buttonVariants = cva(
           "border border-border bg-surface text-foreground hover:border-border-strong hover:bg-surface-muted",
         ghost:
           "text-muted-foreground hover:bg-surface-muted hover:text-foreground",
+        // Soft danger for row and card actions; confirm dialogs use danger-solid.
+        // text-danger on danger-soft has contrast ≥ 4.5 in both themes.
+        danger: "bg-danger-soft text-danger hover:bg-danger-soft/70",
         // text-on-primary روی danger در هر دو تم کنتراست ≥ 4.5 دارد (محاسبه‌شده).
         // توکن --danger-hover در globals.css نیست؛ فعلاً با opacity.
-        danger: "bg-danger text-on-primary hover:opacity-90",
-        link: "h-auto rounded-none p-0 text-primary underline-offset-4 hover:text-primary-hover hover:underline active:scale-100",
+        "danger-solid": "bg-danger text-on-primary hover:opacity-90",
+        link: "text-primary underline-offset-4 hover:text-primary-hover hover:underline active:scale-100",
       },
       size: {
-        sm: "h-9 px-3.5 text-label-md [&_svg]:size-4",
-        md: "h-11 px-6 text-label-md [&_svg]:size-5",
-        lg: "h-12 px-7 text-body-md [&_svg]:size-5",
-        "icon-sm": "size-9 text-body-sm [&_svg]:size-4",
-        icon: "size-11 [&_svg]:size-5",
-        "icon-lg": "size-12 [&_svg]:size-6",
+        sm: "h-control-sm max-lg:h-control-touch px-4 text-label-sm [&_svg]:size-icon-sm",
+        md: "h-control-md max-lg:h-control-touch px-8 max-lg:px-5 text-label-lg [&_svg]:size-icon-lg",
+        lg: "h-control-touch px-8 text-label-lg [&_svg]:size-icon-lg",
+        "icon-sm":
+          "size-control-xs max-lg:size-control-touch [&_svg]:size-icon-md",
+        icon: "size-control-md max-lg:size-control-touch [&_svg]:size-icon-lg",
+        "icon-lg": "size-control-touch [&_svg]:size-icon-lg",
       },
       fullWidth: {
         true: "w-full",
         false: "",
       },
     },
+    compoundVariants: [
+      // A link button is text, so it keeps no box geometry or horizontal padding,
+      // on desktop or on touch.
+      {
+        variant: "link",
+        class:
+          "h-auto rounded-none p-0 max-lg:h-auto max-lg:px-0 text-label-md [&_svg]:size-icon-sm",
+      },
+    ],
     defaultVariants: {
       variant: "primary",
       size: "md",

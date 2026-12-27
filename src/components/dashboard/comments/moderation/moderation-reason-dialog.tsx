@@ -60,7 +60,7 @@ export default function ModerationReasonDialog({
           <Button
             type="submit"
             form={formId}
-            variant="danger"
+            variant="danger-solid"
             loading={pending}
           >
             {CONFIRM_LABEL}
