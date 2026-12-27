@@ -15,8 +15,9 @@
    Primary = Terracotta (Stitch primary, primary-hover, chip-surface, on-chip).
      light: #B5472D base · #8A3420 hover · #F8E6DE soft · #8A3420 soft-foreground
      dark : #F2906F base · #E27D5C hover · 16% tint soft · #F2906F soft-foreground
-   Status colors (success, warning, danger + soft) are unchanged from before.
-   Danger is visually close to the terracotta primary; kept as-is, see report.
+   Status colors (success, warning, soft variants) are unchanged from before.
+   Light danger was darkened to #b91c1c so text-danger on danger-soft passes
+   WCAG AA (5.80:1); white text on danger (danger-solid) is 6.47:1.
    The design forbids gradients and glass.
 
    WCAG 2.x contrast, computed from sRGB relative luminance:
@@ -28,6 +29,8 @@
      muted-foreground on background          6.18    7.43
      subtle-foreground on background         4.93    5.80
      primary-soft-foreground on primary-soft  6.70    5.71
+     danger on danger-soft (light)            5.80
+     on-primary on danger (light)             6.47
    In dark mode primary-soft is translucent rgba(242,144,111,0.16); its ratio
    is measured over primary-soft composited on surface (#1C1815 -> #3E2B23).
    Over background it is 6.20. All listed pairs are >= 4.5:1.
@@ -64,7 +67,7 @@
   --success-soft: #dcfce7;
   --warning: #b45309;
   --warning-soft: #fef3c7;
-  --danger: #dc2626;
+  --danger: #b91c1c; /* darkened from #dc2626: 5.80:1 on danger-soft */
   --danger-soft: #fee2e2;
 
   /* Cards — warm shadows (brief: rgba(74, 52, 30, ...)); geometry and alphas follow Stitch */
