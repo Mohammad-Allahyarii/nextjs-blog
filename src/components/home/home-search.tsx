@@ -16,11 +16,14 @@ export default function HomeSearch() {
       method="get"
       className="flex w-full max-w-md flex-col items-start gap-3 pt-2 sm:flex-row sm:items-end"
     >
+      {/* The hero search shows no focus ring on purpose: the blinking caret is
+          the focus indicator. The submit button keeps its own focus ring. */}
       <Input
         type="search"
         variant="notebook"
         label="جستجو در مقاله‌ها"
         hideLabel
+        hideFocusRing
         name="q"
         placeholder="دنبال چه می‌گردی؟"
         maxLength={SEARCH_QUERY_MAX_LENGTH}

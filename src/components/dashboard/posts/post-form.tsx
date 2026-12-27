@@ -510,7 +510,7 @@ export default function PostForm(props: PostFormProps) {
               <div className="flex min-w-0 items-start gap-2">
                 <span
                   dir="ltr"
-                  className="inline-flex h-11 shrink-0 items-center rounded-control bg-surface-muted px-3 text-body-sm text-subtle-foreground select-none"
+                  className="inline-flex h-control-md max-lg:h-control-touch shrink-0 items-center rounded-control bg-surface-muted px-3 text-body-sm text-subtle-foreground select-none"
                 >
                   {SLUG_PREFIX}
                 </span>
@@ -556,6 +556,7 @@ export default function PostForm(props: PostFormProps) {
               <Textarea
                 id={excerptId}
                 name="excerpt"
+                size="sm"
                 rows={3}
                 maxLength={POST_EXCERPT_MAX_LENGTH}
                 value={excerpt}

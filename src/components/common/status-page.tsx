@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 
 import { buttonVariants, Button, ButtonLink } from "@/src/components/common/Button";
+import Input from "@/src/components/common/input";
 import StatusArt, { type StatusArtKind } from "@/src/components/common/status-art";
 import HouseIcon from "@/src/components/icons/house-icon";
 import RefreshIcon from "@/src/components/icons/refresh-icon";
@@ -58,22 +59,21 @@ function StatusSearchForm() {
       method="get"
       className="w-full max-w-md pt-1"
     >
-      <label htmlFor="status-search" className="sr-only">
-        جستجو در {BLOG_NAME}
-      </label>
-      <div className="focus-within:border-primary motion-fast flex items-center gap-3 border-b-2 border-border pb-2">
-        <SearchIcon className="size-5 shrink-0 text-subtle-foreground" />
-        <input
-          id="status-search"
-          name="q"
-          type="search"
-          placeholder="جستجو در نوشته‌ها..."
-          className="outline-0 min-h-11 w-full rounded-control border-0 bg-transparent p-0 text-body-md text-foreground placeholder:text-subtle-foreground"
-        />
-        <Button type="submit" variant="secondary" size="sm">
-          جستجو
-        </Button>
-      </div>
+      <Input
+        id="status-search"
+        name="q"
+        type="search"
+        variant="notebook"
+        label={`جستجو در ${BLOG_NAME}`}
+        hideLabel
+        placeholder="جستجو در نوشته‌ها..."
+        startAdornment={<SearchIcon className="size-5" />}
+        endAdornment={
+          <Button type="submit" variant="secondary" size="sm">
+            جستجو
+          </Button>
+        }
+      />
     </form>
   );
 }

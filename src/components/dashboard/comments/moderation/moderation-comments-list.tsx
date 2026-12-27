@@ -9,6 +9,7 @@ import { Button } from "@/src/components/common/Button";
 import CommentStatusBadge from "@/src/components/dashboard/comments/comment-status-badge";
 import ModerationReasonDialog from "@/src/components/dashboard/comments/moderation/moderation-reason-dialog";
 import Avatar from "@/src/components/ui/avatar";
+import Checkbox from "@/src/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuItem,
@@ -239,29 +240,6 @@ function RowActions({
   );
 }
 
-function SelectionCheckbox({
-  checked,
-  label,
-  disabled,
-  onChange,
-}: {
-  checked: boolean;
-  label: string;
-  disabled?: boolean;
-  onChange: () => void;
-}) {
-  return (
-    <input
-      type="checkbox"
-      checked={checked}
-      disabled={disabled}
-      onChange={onChange}
-      aria-label={label}
-      className="focus-ring size-4 shrink-0 cursor-pointer rounded border-border accent-primary disabled:cursor-not-allowed"
-    />
-  );
-}
-
 export default function ModerationCommentsList({
   items,
   deleted,
@@ -392,8 +370,8 @@ export default function ModerationCommentsList({
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               {deleted ? null : (
-                <TableHead className="w-10 px-3">
-                  <SelectionCheckbox
+                <TableHead className="w-12 px-3">
+                  <Checkbox
                     checked={allSelected}
                     label="انتخاب همه‌ی دیدگاه‌های این صفحه"
                     disabled={items.length === 0 || pending}
@@ -426,7 +404,7 @@ export default function ModerationCommentsList({
                 >
                   {deleted ? null : (
                     <TableCell className="px-3">
-                      <SelectionCheckbox
+                      <Checkbox
                         checked={isSelected}
                         label={`انتخاب دیدگاه ${item.author.name}`}
                         disabled={pending}
@@ -471,7 +449,7 @@ export default function ModerationCommentsList({
               <div className="flex min-w-0 items-start justify-between gap-2">
                 <div className="flex min-w-0 flex-1 items-center gap-2.5">
                   {deleted ? null : (
-                    <SelectionCheckbox
+                    <Checkbox
                       checked={selected.has(item.id)}
                       label={`انتخاب دیدگاه ${item.author.name}`}
                       disabled={pending}

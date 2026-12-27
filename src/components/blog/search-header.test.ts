@@ -23,7 +23,9 @@ describe("SearchHeader", () => {
 
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).toContain(`جستجو در ${SITE_NAME}`);
-    expect(html).toContain("border-b-2 border-primary");
+    // The page field is the shared notebook Input primitive.
+    expect(html).toContain("border-b-2 border-border");
+    expect(html).toContain("field-ring");
     expect(html).toContain('value="نوشتن روزانه"');
     expect(html).toContain('role="search"');
   });

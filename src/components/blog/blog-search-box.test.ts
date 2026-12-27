@@ -39,16 +39,15 @@ describe("BlogSearchBox", () => {
     expect(render()).not.toContain('aria-label="پاک کردن جستجو"');
   });
 
-  it("renders the large underlined field for the search page", () => {
+  it("renders the underlined search field primitive for the search page", () => {
     const html = render({ variant: "page", query: "ری‌اکت" });
 
     expect(html).toContain('role="search"');
     expect(html).toContain("جستجو در مقاله‌ها</label>");
     expect(html).toContain('placeholder="دنبال چه می‌گردی؟"');
     expect(html).toContain('value="ری‌اکت"');
-    expect(html).toContain("border-b-2 border-primary");
-    expect(html).toContain("text-title-lg");
-    expect(html).toContain("focus-ring");
+    expect(html).toContain("border-b-2 border-border");
+    expect(html).toContain("field-ring");
     expect(html).toContain('aria-label="پاک کردن جستجو"');
   });
 

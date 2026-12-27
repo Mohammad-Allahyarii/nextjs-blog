@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "@bprogress/next/app";
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import IconButton from "@/src/components/common/IconButton";
 import Input from "@/src/components/common/input";
@@ -32,7 +32,6 @@ export default function BlogSearchBox({
   variant = "default",
 }: BlogSearchBoxProps) {
   const router = useRouter();
-  const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   // The page keys this box by the query, so a new address mounts a fresh field
   // with the new words and no effect has to copy them in.
@@ -52,35 +51,33 @@ export default function BlogSearchBox({
 
   if (variant === "page") {
     return (
-      <form role="search" onSubmit={handleSubmit} className="search-clearable w-full">
-        <label htmlFor={inputId} className="sr-only">
-          {SEARCH_LABEL}
-        </label>
-        <div className="flex items-center gap-2 border-b-2 border-primary pb-2 md:gap-4 md:pb-3">
-          <SearchIcon className="size-5 shrink-0 text-primary md:size-7" />
-          <input
-            ref={inputRef}
-            id={inputId}
-            type="search"
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-            placeholder={PAGE_PLACEHOLDER}
-            maxLength={SEARCH_QUERY_MAX_LENGTH}
-            autoComplete="off"
-            enterKeyHint="search"
-            className="focus-ring min-h-11 w-full rounded-control bg-transparent p-0 text-title-lg text-foreground placeholder:text-subtle-foreground md:min-h-0 md:text-headline-lg"
-          />
-          {value === "" ? null : (
-            <IconButton
-              label="پاک کردن جستجو"
-              size="icon-sm"
-              onClick={handleClear}
-              className="shrink-0 rounded-full text-subtle-foreground hover:text-primary"
-            >
-              <CloseIcon />
-            </IconButton>
-          )}
-        </div>
+      <form role="search" onSubmit={handleSubmit} className="w-full">
+        <Input
+          ref={inputRef}
+          type="search"
+          variant="notebook"
+          label={SEARCH_LABEL}
+          hideLabel
+          className="search-clearable"
+          placeholder={PAGE_PLACEHOLDER}
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          maxLength={SEARCH_QUERY_MAX_LENGTH}
+          autoComplete="off"
+          enterKeyHint="search"
+          startAdornment={<SearchIcon className="size-5" />}
+          endAdornment={
+            value === "" ? undefined : (
+              <IconButton
+                label="پاک کردن جستجو"
+                size="icon-sm"
+                onClick={handleClear}
+              >
+                <CloseIcon />
+              </IconButton>
+            )
+          }
+        />
       </form>
     );
   }
@@ -92,7 +89,7 @@ export default function BlogSearchBox({
         type="search"
         variant="notebook"
         label={SEARCH_LABEL}
-        className="search-clearable outline-0"
+        className="search-clearable"
         hideLabel
         placeholder={ARCHIVE_PLACEHOLDER}
         value={value}

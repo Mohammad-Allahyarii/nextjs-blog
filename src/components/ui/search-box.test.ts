@@ -34,7 +34,8 @@ describe("SearchBox", () => {
     expect(html).toContain('type="button"');
     expect(html).toContain("size-control-xs");
     expect(html).toContain("max-lg:size-control-touch");
-    expect(html).toContain("end-0");
+    // The clear button sits in the field shell, which draws the single ring.
+    expect(html).toContain("field-ring");
   });
 
   it("clears the input, focuses it, and submits an applied query", () => {

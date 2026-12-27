@@ -335,7 +335,15 @@ export default function TagPicker({
           />
         )}
 
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5 rounded-control border border-border bg-surface p-2 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
+        {/* Compound field: the shell draws the single ring on focus-within. */}
+        <div
+          className={cn(
+            "flex min-w-0 flex-wrap items-center gap-1.5 rounded-control border bg-surface p-2 motion-fast",
+            problem !== null || error !== undefined
+              ? "border-danger field-ring-error"
+              : "border-border hover:not-focus-within:border-border-strong field-ring",
+          )}
+        >
           {selected.length > 0 ? (
             <ul className="flex min-w-0 flex-wrap gap-1.5">
               {selected.map((tag) => (
@@ -386,10 +394,7 @@ export default function TagPicker({
                   isComposing.current = false;
                   setQuery(event.currentTarget.value);
                 }}
-                className={cn(
-                  "h-9 min-w-0 flex-1 rounded-control border-0 bg-transparent px-1 text-body-md text-foreground motion-fast placeholder:text-subtle-foreground focus-visible:outline-none disabled:cursor-not-allowed disabled:text-subtle-foreground disabled:opacity-60",
-                  problem === null ? "" : "text-danger",
-                )}
+                className="h-control-sm max-lg:h-control-touch min-w-0 flex-1 rounded-control border-0 bg-transparent px-1 text-body-md text-foreground outline-none motion-fast placeholder:text-subtle-foreground max-lg:text-body-lg disabled:cursor-not-allowed disabled:text-subtle-foreground disabled:opacity-60"
               />
 
               <Button
