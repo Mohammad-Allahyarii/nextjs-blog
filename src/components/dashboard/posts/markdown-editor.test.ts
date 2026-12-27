@@ -79,7 +79,8 @@ describe("MarkdownEditor", () => {
     expect(html).toContain("no-scrollbar");
     expect(html).toContain("overflow-x-auto");
     expect(html).toContain("border-b border-border bg-surface");
-    expect(html).toContain("size-11");
+    expect(html).toContain("size-control-xs");
+    expect(html).toContain("max-lg:size-control-touch");
   });
 
   it("keeps editor content clear of the sticky bars with a scroll margin", () => {

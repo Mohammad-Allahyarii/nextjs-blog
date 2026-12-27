@@ -2,6 +2,7 @@
 
 import { useRef, useState, type ChangeEvent } from "react";
 
+import IconButton from "@/src/components/common/IconButton";
 import Input, { type InputProps } from "@/src/components/common/input";
 import Icon from "@/src/components/icons/icon";
 import SearchIcon from "@/src/components/icons/search-icon";
@@ -71,14 +72,13 @@ export default function SearchBox({
       startAdornment={<SearchIcon className="size-5" />}
       endAdornment={
         hasValue ? (
-          <button
-            type="button"
-            aria-label="پاک کردن جستجو"
+          <IconButton
+            label="پاک کردن جستجو"
+            size="icon-sm"
             onClick={handleClear}
-            className="focus-ring motion-fast grid size-9 place-items-center rounded-control text-muted-foreground hover:bg-surface-muted hover:text-foreground"
           >
-            <Icon name="close" className="size-4" />
-          </button>
+            <Icon name="close" />
+          </IconButton>
         ) : undefined
       }
       {...props}

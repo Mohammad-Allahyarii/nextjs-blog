@@ -4,6 +4,7 @@ import { useRouter } from "@bprogress/next/app";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import IconButton from "@/src/components/common/IconButton";
 import SearchIcon from "@/src/components/icons/search-icon";
 import SearchDialog from "@/src/components/site/search-dialog";
 import type {
@@ -17,10 +18,6 @@ import {
 
 const TRIGGER_LABEL = "جستجو در مقاله‌ها";
 
-// The button look only starts at md. Below md the bottom nav carries the search
-// action, so the header trigger stays hidden.
-const TRIGGER_CLASS =
-  "focus-ring motion-fast hidden size-10 shrink-0 place-items-center rounded-control border border-border bg-surface text-muted-foreground hover:border-primary hover:text-primary md:grid";
 
 type SearchTriggerProps = {
   onClick?: () => void;
@@ -36,17 +33,19 @@ export function SearchTrigger({
   expanded = false,
 }: SearchTriggerProps) {
   return (
-    <button
+    // Below md the bottom nav carries the search action, so the trigger stays hidden.
+    <IconButton
       ref={buttonRef}
-      type="button"
-      aria-label={TRIGGER_LABEL}
+      label={TRIGGER_LABEL}
+      variant="outline"
+      size="icon"
       aria-haspopup="dialog"
       aria-expanded={expanded}
       onClick={onClick}
-      className={TRIGGER_CLASS}
+      className="hidden shrink-0 md:grid"
     >
-      <SearchIcon className="size-5 shrink-0" />
-    </button>
+      <SearchIcon />
+    </IconButton>
   );
 }
 

@@ -85,7 +85,7 @@ function ToolbarButton({
       disabled={disabled}
       loading={loading}
       onClick={onClick}
-      className="size-11 shrink-0 gap-0.5 aria-pressed:bg-surface-muted aria-pressed:text-foreground md:size-9"
+      className="shrink-0 gap-0.5 aria-pressed:bg-surface-muted aria-pressed:text-foreground"
     >
       {children}
     </Button>

@@ -24,7 +24,7 @@ function triggerTag(html: string): string {
 }
 
 describe("ThemeToggle trigger", () => {
-  it("keeps the size-11 style and opens a menu", () => {
+  it("uses the icon button size and opens a menu", () => {
     const html = renderToggle();
     const trigger = triggerTag(html);
 
@@ -33,7 +33,8 @@ describe("ThemeToggle trigger", () => {
     expect(trigger).toContain('aria-haspopup="menu"');
     expect(trigger).toContain('aria-expanded="false"');
     expect(trigger).toContain("aria-controls=");
-    expect(trigger).toContain("size-11");
+    expect(trigger).toContain("size-control-md");
+    expect(trigger).toContain("max-lg:size-control-touch");
     expect(html).toContain("rounded-control");
   });
 

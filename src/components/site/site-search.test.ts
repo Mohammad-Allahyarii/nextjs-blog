@@ -58,11 +58,11 @@ describe("SiteSearch", () => {
   it("uses the bounded icon button style", () => {
     const attrs = trigger(render());
 
-    expect(attrs).toContain("size-10");
+    expect(attrs).toContain("size-control-md");
+    expect(attrs).toContain("max-lg:size-control-touch");
     expect(attrs).toContain("rounded-control");
     expect(attrs).toContain("border-border");
     expect(attrs).toContain("bg-surface");
-    expect(attrs).toContain("hover:border-primary");
     expect(attrs).toContain("focus-ring");
   });
 

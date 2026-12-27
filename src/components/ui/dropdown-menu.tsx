@@ -8,6 +8,7 @@ import {
   type ReactNode,
   type ToggleEvent,
 } from "react";
+import IconButton from "@/src/components/common/IconButton";
 import MoreIcon from "@/src/components/icons/more-icon";
 import { cn } from "@/src/lib/utils/ui.utils";
 
@@ -59,15 +60,15 @@ export function DropdownMenu({
 
   return (
     <div className={cn("inline-flex", className)}>
-      <button
+      <IconButton
         ref={triggerRef}
-        type="button"
+        label={label}
+        variant="outline"
+        size="icon"
         popoverTarget={popoverId}
-        aria-label={label}
-        className="focus-ring motion-fast grid size-11 place-items-center rounded-control border border-border bg-surface text-muted-foreground hover:border-primary hover:text-primary lg:size-10"
       >
-        {trigger ?? <MoreIcon className="size-5" />}
-      </button>
+        {trigger ?? <MoreIcon />}
+      </IconButton>
 
       <div
         ref={menuRef}

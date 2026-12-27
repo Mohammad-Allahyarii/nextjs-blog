@@ -3,6 +3,7 @@
 import { useRouter } from "@bprogress/next/app";
 import { useId, useRef, useState, type FormEvent } from "react";
 
+import IconButton from "@/src/components/common/IconButton";
 import Input from "@/src/components/common/input";
 import CloseIcon from "@/src/components/icons/close-icon";
 import SearchIcon from "@/src/components/icons/search-icon";
@@ -70,14 +71,14 @@ export default function BlogSearchBox({
             className="focus-ring min-h-11 w-full rounded-control bg-transparent p-0 text-title-lg text-foreground placeholder:text-subtle-foreground md:min-h-0 md:text-headline-lg"
           />
           {value === "" ? null : (
-            <button
-              type="button"
-              aria-label="پاک کردن جستجو"
+            <IconButton
+              label="پاک کردن جستجو"
+              size="icon-sm"
               onClick={handleClear}
-              className="focus-ring motion-fast grid size-11 shrink-0 place-items-center rounded-full text-subtle-foreground hover:bg-surface-muted hover:text-primary md:size-9"
+              className="shrink-0 rounded-full text-subtle-foreground hover:text-primary"
             >
-              <CloseIcon className="size-4.5" />
-            </button>
+              <CloseIcon />
+            </IconButton>
           )}
         </div>
       </form>
@@ -102,14 +103,13 @@ export default function BlogSearchBox({
         startAdornment={<SearchIcon className="size-5" />}
         endAdornment={
           value === "" ? undefined : (
-            <button
-              type="button"
-              aria-label="پاک کردن جستجو"
+            <IconButton
+              label="پاک کردن جستجو"
+              size="icon-sm"
               onClick={handleClear}
-              className="focus-ring motion-fast grid size-9 place-items-center rounded-control text-muted-foreground hover:bg-surface-muted hover:text-foreground"
             >
-              <CloseIcon className="size-4" />
-            </button>
+              <CloseIcon />
+            </IconButton>
           )
         }
       />

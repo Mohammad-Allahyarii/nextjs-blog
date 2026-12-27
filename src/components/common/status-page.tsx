@@ -70,12 +70,9 @@ function StatusSearchForm() {
           placeholder="جستجو در نوشته‌ها..."
           className="outline-0 min-h-11 w-full rounded-control border-0 bg-transparent p-0 text-body-md text-foreground placeholder:text-subtle-foreground"
         />
-        <button
-          type="submit"
-          className="focus-ring motion-fast inline-flex min-h-9 shrink-0 items-center justify-center rounded-control bg-surface-muted px-3 text-label-sm text-foreground hover:bg-primary-soft hover:text-primary-soft-foreground"
-        >
+        <Button type="submit" variant="secondary" size="sm">
           جستجو
-        </button>
+        </Button>
       </div>
     </form>
   );

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import IconButton from "@/src/components/common/IconButton";
 import CloseIcon from "@/src/components/icons/close-icon";
 import { cn } from "@/src/lib/utils/ui.utils";
 
@@ -67,15 +68,15 @@ export default function Chip({
       >
         {children}
         {onRemove !== undefined ? (
-          <button
-            type="button"
-            aria-label={removeLabel}
+          <IconButton
+            label={removeLabel}
+            size="icon-sm"
             onClick={onRemove}
             disabled={disabled}
-            className="focus-ring motion-fast -me-0.5 grid size-7 shrink-0 place-items-center rounded-chip text-primary-soft-foreground hover:bg-primary hover:text-on-primary disabled:pointer-events-none disabled:opacity-50"
+            className="-me-1.5 shrink-0 rounded-chip text-primary-soft-foreground hover:bg-primary hover:text-on-primary"
           >
-            <CloseIcon className="size-3.5" />
-          </button>
+            <CloseIcon />
+          </IconButton>
         ) : null}
       </span>
     );

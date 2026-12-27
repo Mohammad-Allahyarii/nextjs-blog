@@ -115,7 +115,7 @@ export default function Dialog({
             aria-label="بستن"
             onClick={onClose}
           >
-            <CloseIcon className="size-4" />
+            <CloseIcon />
           </Button>
         </header>
 

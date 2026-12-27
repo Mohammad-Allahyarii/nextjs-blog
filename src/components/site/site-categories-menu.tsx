@@ -9,6 +9,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
+import IconButton from "@/src/components/common/IconButton";
 import ChevronIcon from "@/src/components/icons/chevron-icon";
 import SiteNavLink from "@/src/components/site/site-nav-link";
 import { getCategoryPath } from "@/src/lib/constants/blog-routes.constants";
@@ -165,20 +166,17 @@ export default function SiteCategoriesMenu({
     >
       <SiteNavLink item={item} pathname={pathname} />
 
-      <button
+      <IconButton
         ref={buttonRef}
-        type="button"
+        label={isOpen ? CLOSE_LABEL : OPEN_LABEL}
+        size="icon-sm"
         aria-expanded={isOpen}
         aria-controls={PANEL_ID}
-        aria-label={isOpen ? CLOSE_LABEL : OPEN_LABEL}
         onClick={handleToggle}
-        className="focus-ring motion-fast grid size-9 shrink-0 place-items-center rounded-control text-muted-foreground hover:bg-surface-muted hover:text-foreground"
+        className="shrink-0"
       >
-        <ChevronIcon
-          direction={isOpen ? "up" : "down"}
-          className="size-4"
-        />
-      </button>
+        <ChevronIcon direction={isOpen ? "up" : "down"} />
+      </IconButton>
 
       <div
         id={PANEL_ID}

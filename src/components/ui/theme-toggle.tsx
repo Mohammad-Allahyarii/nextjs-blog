@@ -11,6 +11,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 
+import IconButton from "@/src/components/common/IconButton";
 import CheckIcon from "@/src/components/icons/check-icon";
 import { cn } from "@/src/lib/utils/ui.utils";
 
@@ -187,19 +188,20 @@ export default function ThemeToggle() {
 
   return (
     <div ref={wrapperRef} onBlur={handleBlur} className="relative inline-flex">
-      <button
+      <IconButton
         ref={triggerRef}
-        type="button"
-        aria-label={TRIGGER_LABEL}
+        label={TRIGGER_LABEL}
+        variant="outline"
+        size="icon"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((isOpen) => !isOpen)}
         onKeyDown={handleTriggerKeyDown}
-        className="focus-ring motion-fast grid size-11 shrink-0 place-items-center rounded-control border border-border bg-surface text-muted-foreground hover:border-primary hover:text-primary"
+        className="shrink-0"
       >
-        <ThemeIcon theme={current} className="size-5" />
-      </button>
+        <ThemeIcon theme={current} />
+      </IconButton>
 
       {/* The menu hangs from the inline-end edge of the trigger and never grows
           past the viewport, so it stays on screen in right-to-left pages. */}
