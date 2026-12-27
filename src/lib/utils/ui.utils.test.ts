@@ -65,6 +65,13 @@ describe("cn", () => {
     );
   });
 
+  it("lets a later minimum height replace a control minimum height", () => {
+    expect(cn("min-h-control-md", "min-h-0")).toBe("min-h-0");
+    expect(cn("max-lg:min-h-control-touch", "max-lg:min-h-0")).toBe(
+      "max-lg:min-h-0",
+    );
+  });
+
   it("lets a later icon size replace an earlier icon size", () => {
     expect(cn("[&_svg]:size-icon-lg", "[&_svg]:size-icon-sm")).toBe(
       "[&_svg]:size-icon-sm",

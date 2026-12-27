@@ -43,6 +43,7 @@ const twMerge = extendTailwindMerge({
     classGroups: {
       "font-size": [{ text: [...FONT_SIZE_TOKENS] }],
       h: [{ h: [...CONTROL_SIZE_TOKENS] }],
+      "min-h": [{ "min-h": [...CONTROL_SIZE_TOKENS] }],
       size: [{ size: [...CONTROL_SIZE_TOKENS] }],
     },
   },
