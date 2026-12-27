@@ -20,7 +20,7 @@ export default function SidebarNavSkeleton() {
             <Skeleton className={`h-5 ${group.labelWidth}`} />
           </div>
           {Array.from({ length: group.items }).map((_, item) => (
-            <Skeleton key={item} className="h-11 w-full" />
+            <Skeleton key={item} className="h-9 w-full" />
           ))}
         </div>
       ))}

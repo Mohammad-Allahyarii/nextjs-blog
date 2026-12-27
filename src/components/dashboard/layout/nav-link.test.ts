@@ -68,7 +68,9 @@ describe("NavLink row state", () => {
     expect(html).toContain('aria-current="page"');
     expect(html).toContain("bg-primary-soft");
     expect(html).toContain("text-primary-soft-foreground");
-    expect(html).toContain("h-11");
+    // Sidebar rows render only at lg and up, so they keep the compact height.
+    expect(html).toContain("h-9");
+    expect(html).not.toContain("h-11");
     expect(html).toContain("rounded-control");
     expect(html).toContain("text-label-md");
     expect(html).toContain("focus-ring");

@@ -91,7 +91,9 @@ describe("NavList badges", () => {
   it("stacks the groups as sidebar rows with a rule between them", () => {
     const html = render({ pendingPosts: 2 });
 
-    expect(html).toContain("h-11");
+    // The sidebar list renders only at lg and up, so rows keep the compact height.
+    expect(html).toContain("h-9");
+    expect(html).not.toContain("h-11");
     expect(html).toContain("text-label-sm");
     expect(html).toContain("border-t border-border");
     expect(html).not.toContain("grid-cols-3");
