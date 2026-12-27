@@ -36,7 +36,7 @@ export function CommentSectionSkeleton() {
             <Skeleton className="h-6 w-24" />
             <Skeleton className="h-32 w-full rounded-control" />
             <div>
-              <Skeleton className="h-11 w-28 sm:h-10" />
+              <Skeleton className="h-control-md w-28 max-lg:h-control-touch" />
             </div>
           </div>
         </div>

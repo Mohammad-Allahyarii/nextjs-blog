@@ -66,7 +66,7 @@ export default function DashboardHomeSkeleton() {
         </div>
         <div className="hidden shrink-0 items-center gap-3 lg:flex">
           <Skeleton className="h-5 w-32" />
-          <Skeleton className="h-11 w-32" />
+          <Skeleton className="h-control-md w-32" />
         </div>
       </div>
 

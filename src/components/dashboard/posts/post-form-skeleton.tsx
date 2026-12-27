@@ -16,7 +16,10 @@ export default function PostFormSkeleton() {
         <Skeleton className="h-6 w-40 max-w-full" />
         <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
           {ACTION_BUTTONS.map((key) => (
-            <Skeleton key={key} className="h-11 w-28" />
+            <Skeleton
+              key={key}
+              className="h-control-md w-28 max-lg:h-control-touch"
+            />
           ))}
         </div>
       </div>
@@ -29,7 +32,10 @@ export default function PostFormSkeleton() {
 
           <div className="no-scrollbar editor-toolbar-sticky sticky z-10 flex items-center gap-2 overflow-x-auto border-b border-border bg-surface px-3 py-2 md:px-card">
             {Array.from({ length: 7 }, (_, index) => (
-              <Skeleton key={index} className="size-11 shrink-0 md:size-9" />
+              <Skeleton
+                key={index}
+                className="size-control-xs shrink-0 max-lg:size-control-touch"
+              />
             ))}
           </div>
 

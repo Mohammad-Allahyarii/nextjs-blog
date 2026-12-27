@@ -23,7 +23,7 @@ export default function HeaderUserMenu() {
   if (isPending) {
     return (
       <div className={STATE_BOX}>
-        <Skeleton className="h-11 w-32" />
+        <Skeleton className="h-control-md w-32 max-lg:h-control-touch" />
       </div>
     );
   }

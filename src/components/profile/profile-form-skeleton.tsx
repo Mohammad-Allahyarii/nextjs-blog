@@ -12,7 +12,7 @@ export default function ProfileFormSkeleton() {
           <Skeleton className="h-11 w-full" />
         </div>
       ))}
-      <Skeleton className="mt-1 h-11 w-full" />
+      <Skeleton className="mt-1 h-control-touch w-full" />
     </div>
   );
 }

@@ -26,7 +26,14 @@ export default function WriteCtaButton({ className }: WriteCtaButtonProps) {
   // arrives. The guest label is not shown while pending: a signed-in visitor
   // would see it flash and change.
   if (isPending) {
-    return <Skeleton className={cn("h-11 w-40 shrink-0", className)} />;
+    return (
+      <Skeleton
+        className={cn(
+          "h-control-md w-40 shrink-0 max-lg:h-control-touch",
+          className,
+        )}
+      />
+    );
   }
 
   const signedIn = data?.user !== undefined;
