@@ -13,11 +13,11 @@ export default function GoogleButton({
   return (
     <Button
       variant="outline"
-      size="md"
+      size="lg"
       fullWidth
       onClick={onClick}
       loading={loading}
-      className="text-label-lg hover:border-primary hover:text-primary"
+      className="hover:border-primary hover:text-primary"
     >
       <GoogleIcon />
       {loading ? "در حال انتقال به گوگل…" : "ادامه با گوگل"}

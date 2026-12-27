@@ -150,7 +150,7 @@ export default function OtpStep({
 
         <Button
           type="submit"
-          size="md"
+          size="lg"
           fullWidth
           loading={isPending}
           className="mt-1"

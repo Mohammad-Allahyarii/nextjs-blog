@@ -51,8 +51,8 @@ export default function OnboardingWelcome({ firstName }: OnboardingWelcomeProps)
         <ButtonLink
           href="/dashboard"
           variant="primary"
-          size="md"
-          className="w-full text-label-lg sm:w-auto"
+          size="lg"
+          className="w-full sm:w-auto"
         >
           <LayoutDashboardIcon className="size-5" />
           رفتن به داشبورد
@@ -60,8 +60,8 @@ export default function OnboardingWelcome({ firstName }: OnboardingWelcomeProps)
         <ButtonLink
           href="/"
           variant="outline"
-          size="md"
-          className="w-full text-label-lg sm:w-auto"
+          size="lg"
+          className="w-full sm:w-auto"
         >
           مشاهده صفحه اصلی
         </ButtonLink>

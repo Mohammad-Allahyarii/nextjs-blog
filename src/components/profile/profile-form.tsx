@@ -131,7 +131,7 @@ export default function ProfileForm({
       {state.formError ? <FormError>{state.formError}</FormError> : null}
       <Button
         type="submit"
-        size="md"
+        size="lg"
         fullWidth
         loading={isPending}
         className="mt-1"

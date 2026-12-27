@@ -109,7 +109,7 @@ export default function EmailStep({
             />
             <Button
               type="submit"
-              size="md"
+              size="lg"
               fullWidth
               loading={isPending}
               className="mt-1"
