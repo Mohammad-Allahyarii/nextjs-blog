@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/src/lib/utils/ui.utils";
 import FormError from "@/src/components/common/form-error";
 
-export type InputVariant = "outline" | "filled" | "notebook";
+export type InputVariant = "outline" | "filled" | "notebook" | "underline";
 export type InputSize = "sm" | "md" | "lg";
 
 type NativeInputProps = Omit<ComponentProps<"input">, "size" | "className">;
@@ -18,8 +18,13 @@ export type InputProps = NativeInputProps & {
   startAdornment?: ReactNode;
   endAdornment?: ReactNode;
   /**
-   * The shell draws one ring on focus-within. Turn it off only for the home
-   * hero search, where the blinking caret is the focus indicator.
+   * Interactive control at the inline start, before the input. Unlike the
+   * adornments, it takes pointer events and keeps its own focus ring.
+   */
+  startAction?: ReactNode;
+  /**
+   * The shell draws one ring on focus-within. Turn it off for fields where
+   * the blinking caret is the focus indicator.
    */
   hideFocusRing?: boolean;
   className?: string;
@@ -43,6 +48,7 @@ const backgroundStyles: Record<InputVariant, string> = {
   outline: "bg-surface",
   filled: "bg-surface-muted",
   notebook: "bg-transparent",
+  underline: "bg-transparent",
 };
 
 const LTR_INPUT_TYPES = ["email", "url", "tel", "password", "number"];
@@ -57,6 +63,7 @@ export default function Input({
   error,
   startAdornment,
   endAdornment,
+  startAction,
   hideFocusRing = false,
   className,
   id,
@@ -76,6 +83,9 @@ export default function Input({
   // The notebook variant is a single underline on the page, like the archive
   // search of the redesign; the other variants are full boxes.
   const isNotebook = variant === "notebook";
+  // The underline variant is a bare ruled line: no box, no radius, no shadow
+  // and no ring, so the caret is the only focus indicator.
+  const isUnderline = variant === "underline";
 
   const borderStyles = error
     ? "border-danger"
@@ -90,12 +100,14 @@ export default function Input({
     ? "hover:not-focus-within:border-danger"
     : "hover:not-focus-within:border-border-strong";
 
-  const paddingStyles = isNotebook
-    ? cn(startAdornment ? "ps-1" : "ps-0", "pe-0")
-    : cn(
-        size === "sm" ? "ps-3.5" : "ps-4",
-        endAdornment ? "pe-1.5" : size === "sm" ? "pe-3.5" : "pe-4",
-      );
+  const paddingStyles = isUnderline
+    ? "ps-0 pe-0 pb-1 md:pb-2"
+    : isNotebook
+      ? cn(startAdornment ? "ps-1" : "ps-0", "pe-0")
+      : cn(
+          size === "sm" ? "ps-3.5" : "ps-4",
+          endAdornment ? "pe-1.5" : size === "sm" ? "pe-3.5" : "pe-4",
+        );
 
   const ringStyles = hideFocusRing
     ? undefined
@@ -103,8 +115,37 @@ export default function Input({
       ? "field-ring-error"
       : "field-ring";
 
+  // The underline shell draws one bottom line in the primary token. It never
+  // changes on hover or focus, and it has no fill, box or focus ring class.
+  const underlineShellStyles = cn(
+    "rounded-none border-0 border-b-2 bg-transparent",
+    error ? "border-danger" : "border-primary",
+    paddingStyles,
+  );
+
+  const boxShellStyles = cn(
+    "rounded-control border text-foreground motion-fast",
+    "has-[:disabled]:cursor-not-allowed has-[:disabled]:bg-surface-muted has-[:disabled]:opacity-60",
+    "has-[:read-only]:bg-surface-muted",
+    isNotebook && "has-[:disabled]:bg-transparent",
+    sizeStyles[size],
+    backgroundStyles[variant],
+    borderStyles,
+    hoverBorderStyles,
+    ringStyles,
+    paddingStyles,
+  );
+
   return (
-    <div className={cn("flex w-full flex-col gap-1.5 text-start", className)}>
+    <div
+      className={cn(
+        "flex w-full flex-col gap-1.5 text-start",
+        // The underline field draws its own clear button, so the native search
+        // decorations are hidden for it.
+        isUnderline && "search-clearable",
+        className,
+      )}
+    >
       {label ? (
         <label
           htmlFor={inputId}
@@ -125,18 +166,13 @@ export default function Input({
       {/* The shell owns the border, the background and the single focus ring. */}
       <div
         className={cn(
-          "flex w-full min-w-0 items-center gap-2 rounded-control border text-foreground motion-fast",
-          "has-[:disabled]:cursor-not-allowed has-[:disabled]:bg-surface-muted has-[:disabled]:opacity-60",
-          "has-[:read-only]:bg-surface-muted",
-          isNotebook && "has-[:disabled]:bg-transparent",
-          sizeStyles[size],
-          backgroundStyles[variant],
-          borderStyles,
-          hoverBorderStyles,
-          ringStyles,
-          paddingStyles,
+          "flex w-full min-w-0 items-center gap-2",
+          isUnderline ? underlineShellStyles : boxShellStyles,
         )}
       >
+        {startAction ? (
+          <span className="flex shrink-0 items-center">{startAction}</span>
+        ) : null}
         {startAdornment ? (
           <span className="pointer-events-none flex shrink-0 items-center text-muted-foreground">
             {startAdornment}
@@ -150,13 +186,23 @@ export default function Input({
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : hint ? hintId : undefined}
           className={cn(
-            "h-full w-full min-w-0 flex-1 border-0 bg-transparent p-0 text-foreground outline-none",
+            "w-full min-w-0 flex-1 border-0 bg-transparent p-0 text-foreground outline-none",
             "placeholder:text-subtle-foreground",
             "disabled:cursor-not-allowed disabled:opacity-60",
             "read-only:cursor-default",
             // A forced-LTR field still shows a Persian placeholder on the reading side.
             resolvedDir === "ltr" && "placeholder-shown:text-end",
             textStyles[size],
+            isUnderline
+              ? cn(
+                  sizeStyles[size],
+                  // The caret is the focus indicator for the underline field.
+                  "caret-primary",
+                  // Stay transparent when the browser fills or hovers the field.
+                  "hover:bg-transparent focus:bg-transparent autofill:bg-transparent",
+                  "[&:-webkit-autofill]:bg-transparent",
+                )
+              : "h-full",
           )}
           {...inputProps}
         />
