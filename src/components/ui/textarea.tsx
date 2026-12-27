@@ -4,7 +4,11 @@ import { cn } from "@/src/lib/utils/ui.utils";
 
 type NativeTextareaProps = Omit<ComponentProps<"textarea">, "className">;
 
+export type TextareaSize = "md" | "sm";
+
 export type TextareaProps = NativeTextareaProps & {
+  /** `sm` is the compact variant for excerpt-like fields. */
+  size?: TextareaSize;
   label?: string;
   hideLabel?: boolean;
   hint?: string;
@@ -12,7 +16,14 @@ export type TextareaProps = NativeTextareaProps & {
   className?: string;
 };
 
+// Text is at least 16px below lg, so iOS Safari does not zoom the page on focus.
+const sizeStyles: Record<TextareaSize, string> = {
+  md: "min-h-24 px-4 py-3 text-body-md max-lg:text-body-lg",
+  sm: "min-h-20 p-2 text-body-sm max-lg:text-body-lg",
+};
+
 export default function Textarea({
+  size = "md",
   label,
   hideLabel = false,
   hint,
@@ -54,11 +65,14 @@ export default function Textarea({
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : hint ? hintId : undefined}
         className={cn(
-          "w-full resize-y rounded-control border bg-surface px-3.5 py-2.5 text-body-md text-foreground motion-fast placeholder:text-subtle-foreground",
+          "w-full resize-y rounded-control border bg-surface text-foreground motion-fast placeholder:text-subtle-foreground",
           "disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-subtle-foreground disabled:opacity-60",
+          "read-only:cursor-default read-only:bg-surface-muted",
+          sizeStyles[size],
+          // Single ring: border colour change plus a soft outline on the border.
           error
             ? "border-danger focus-ring-error"
-            : "border-border hover:not-focus-visible:border-border-strong focus-ring focus-visible:border-primary",
+            : "border-border hover:not-focus-visible:border-border-strong focus-ring-soft",
         )}
         {...textareaProps}
       />

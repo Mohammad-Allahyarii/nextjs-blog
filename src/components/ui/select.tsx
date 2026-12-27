@@ -18,16 +18,17 @@ export type SelectProps = NativeSelectProps & {
   className?: string;
 };
 
+// Heights match Input md: compact at lg, 44 touch below.
 const sizeStyles: Record<InputSize, string> = {
-  sm: "h-9 ps-3 pe-9 text-body-md md:text-body-sm",
-  md: "h-11 ps-3.5 pe-10 text-body-md",
-  lg: "h-12 ps-3.5 pe-10 text-body-md",
+  sm: "h-control-sm max-lg:h-control-touch ps-3.5 pe-9 text-body-sm max-lg:text-body-lg",
+  md: "h-control-md max-lg:h-control-touch ps-4 pe-10 text-body-md max-lg:text-body-lg",
+  lg: "h-control-touch ps-4 pe-10 text-body-md max-lg:text-body-lg",
 };
 
 const iconSizeStyles: Record<InputSize, string> = {
-  sm: "size-4",
-  md: "size-5",
-  lg: "size-5",
+  sm: "size-icon-sm",
+  md: "size-icon-md",
+  lg: "size-icon-md",
 };
 
 export default function Select({
@@ -66,19 +67,30 @@ export default function Select({
         </label>
       ) : null}
 
-      <div className="relative w-full">
+      {/* The shell owns the border, the background and the single focus ring. */}
+      <div
+        className={cn(
+          "relative w-full rounded-control border bg-surface text-foreground motion-fast",
+          "has-[:disabled]:cursor-not-allowed has-[:disabled]:bg-surface-muted has-[:disabled]:opacity-60",
+          "has-[:read-only]:bg-surface-muted",
+          size === "sm"
+            ? "h-control-sm max-lg:h-control-touch"
+            : size === "lg"
+              ? "h-control-touch"
+              : "h-control-md max-lg:h-control-touch",
+          error
+            ? "border-danger hover:not-focus-within:border-danger field-ring-error"
+            : "border-border hover:not-focus-within:border-border-strong field-ring",
+        )}
+      >
         <select
           id={selectId}
           required={required}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : hint ? hintId : undefined}
           className={cn(
-            "w-full appearance-none rounded-control border bg-surface text-foreground motion-fast",
-            "disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-subtle-foreground disabled:opacity-60",
+            "h-full w-full appearance-none border-0 bg-transparent text-foreground outline-none disabled:cursor-not-allowed disabled:opacity-60",
             sizeStyles[size],
-            error
-              ? "border-danger focus-ring-error"
-              : "border-border hover:not-focus-visible:border-border-strong focus-ring focus-visible:border-primary",
           )}
           {...selectProps}
         >

@@ -34,6 +34,7 @@ export default function Switch({
         htmlFor={switchId}
         className={cn(
           "flex cursor-pointer items-start justify-between gap-4",
+          "max-lg:min-h-control-touch max-lg:items-center",
           "has-[:disabled]:cursor-not-allowed",
         )}
       >
@@ -65,7 +66,7 @@ export default function Switch({
           <span
             aria-hidden="true"
             className={cn(
-              "block h-7 w-12 rounded-chip bg-border",
+              "block h-7 w-12 rounded-chip border-2 border-transparent bg-surface-muted",
               "transition-colors motion-fast",
               "peer-checked:bg-primary",
               "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary",

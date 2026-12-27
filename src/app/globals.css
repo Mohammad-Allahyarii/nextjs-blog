@@ -538,23 +538,41 @@
   }
 }
 
-/* Keep focus-ring-soft and focus-ring-error structurally identical: same
-   trigger, same outline width/offset. Only the color tokens may differ. */
+/* Field focus: one ring only. The border changes colour and a soft outline
+   sits flush on the border (offset 0), so no second line appears outside it. */
 @utility focus-ring-soft {
   &:focus-visible {
     border-color: var(--primary);
     outline: 2px solid var(--primary-soft);
-    outline-offset: 2px;
+    outline-offset: 0;
   }
 }
 
-/* Keep focus-ring-error and focus-ring-soft structurally identical: same
-   trigger, same outline width/offset. Only the color tokens may differ. */
+/* Same single ring for an invalid field, with the danger tokens. */
 @utility focus-ring-error {
   &:focus-visible {
     border-color: var(--danger);
     outline: 2px solid var(--danger-soft);
-    outline-offset: 2px;
+    outline-offset: 0;
+  }
+}
+
+/* Compound fields (adornments or buttons inside a shell): the shell draws the
+   ring on focus-within and the inner control draws none. */
+@utility field-ring {
+  &:focus-within {
+    border-color: var(--primary);
+    outline: 2px solid var(--primary-soft);
+    outline-offset: 0;
+  }
+}
+
+/* Same single ring for the shell of an invalid compound field. */
+@utility field-ring-error {
+  &:focus-within {
+    border-color: var(--danger);
+    outline: 2px solid var(--danger-soft);
+    outline-offset: 0;
   }
 }
 

@@ -17,14 +17,26 @@ export type InputProps = NativeInputProps & {
   error?: string;
   startAdornment?: ReactNode;
   endAdornment?: ReactNode;
+  /**
+   * The shell draws one ring on focus-within. Turn it off only for the home
+   * hero search, where the blinking caret is the focus indicator.
+   */
+  hideFocusRing?: boolean;
   className?: string;
 };
 
+// Single-line fields share the Button md height: compact at lg, 44 touch below.
 const sizeStyles: Record<InputSize, string> = {
-  // 16px on mobile so iOS does not zoom the page on focus.
-  sm: "h-9 text-body-md md:text-body-sm",
-  md: "h-11 text-body-md",
-  lg: "h-12 text-body-md",
+  sm: "h-control-sm max-lg:h-control-touch",
+  md: "h-control-md max-lg:h-control-touch",
+  lg: "h-control-touch",
+};
+
+// Text is at least 16px below lg, so iOS Safari does not zoom the page on focus.
+const textStyles: Record<InputSize, string> = {
+  sm: "text-body-sm max-lg:text-body-lg",
+  md: "text-body-md max-lg:text-body-lg",
+  lg: "text-body-md max-lg:text-body-lg",
 };
 
 const backgroundStyles: Record<InputVariant, string> = {
@@ -45,6 +57,7 @@ export default function Input({
   error,
   startAdornment,
   endAdornment,
+  hideFocusRing = false,
   className,
   id,
   type,
@@ -72,25 +85,23 @@ export default function Input({
         ? "border-transparent"
         : "border-border";
 
-  // Hover must not repaint the border the focus utilities set.
+  // Hover must not repaint the border the field ring sets on focus.
   const hoverBorderStyles = error
-    ? "hover:not-focus-visible:border-danger"
-    : "hover:not-focus-visible:border-border-strong";
+    ? "hover:not-focus-within:border-danger"
+    : "hover:not-focus-within:border-border-strong";
 
-  const resolvedSizeStyles = isNotebook
-    ? "min-h-11 py-1.5 text-body-md md:min-h-0"
-    : sizeStyles[size];
-
-  // Padding only grows when an adornment actually occupies that side.
   const paddingStyles = isNotebook
-    ? cn(
-        startAdornment ? "ps-8" : "ps-0",
-        endAdornment ? "pe-11" : "pe-0",
-      )
+    ? cn(startAdornment ? "ps-1" : "ps-0", "pe-0")
     : cn(
-        startAdornment ? "ps-10" : size === "sm" ? "ps-3" : "ps-3.5",
-        endAdornment ? "pe-11" : size === "sm" ? "pe-3" : "pe-3.5",
+        size === "sm" ? "ps-3.5" : "ps-4",
+        endAdornment ? "pe-1.5" : size === "sm" ? "pe-3.5" : "pe-4",
       );
+
+  const ringStyles = hideFocusRing
+    ? undefined
+    : error
+      ? "field-ring-error"
+      : "field-ring";
 
   return (
     <div className={cn("flex w-full flex-col gap-1.5 text-start", className)}>
@@ -111,7 +122,26 @@ export default function Input({
         </label>
       ) : null}
 
-      <div className="relative w-full">
+      {/* The shell owns the border, the background and the single focus ring. */}
+      <div
+        className={cn(
+          "flex w-full min-w-0 items-center gap-2 rounded-control border text-foreground motion-fast",
+          "has-[:disabled]:cursor-not-allowed has-[:disabled]:bg-surface-muted has-[:disabled]:opacity-60",
+          "has-[:read-only]:bg-surface-muted",
+          isNotebook && "has-[:disabled]:bg-transparent",
+          sizeStyles[size],
+          backgroundStyles[variant],
+          borderStyles,
+          hoverBorderStyles,
+          ringStyles,
+          paddingStyles,
+        )}
+      >
+        {startAdornment ? (
+          <span className="pointer-events-none flex shrink-0 items-center text-muted-foreground">
+            {startAdornment}
+          </span>
+        ) : null}
         <input
           id={inputId}
           type={type}
@@ -120,37 +150,18 @@ export default function Input({
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : hint ? hintId : undefined}
           className={cn(
-            "w-full rounded-control border text-foreground transition-shadow motion-fast placeholder:text-subtle-foreground",
-            "disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-subtle-foreground disabled:opacity-60",
-            isNotebook && "disabled:bg-transparent",
-            "read-only:cursor-default read-only:bg-surface-muted",
+            "h-full w-full min-w-0 flex-1 border-0 bg-transparent p-0 text-foreground outline-none",
+            "placeholder:text-subtle-foreground",
+            "disabled:cursor-not-allowed disabled:opacity-60",
+            "read-only:cursor-default",
             // A forced-LTR field still shows a Persian placeholder on the reading side.
             resolvedDir === "ltr" && "placeholder-shown:text-end",
-            resolvedSizeStyles,
-            backgroundStyles[variant],
-            borderStyles,
-            hoverBorderStyles,
-            error
-              ? "focus-ring-error"
-              : "focus-ring focus-visible:border-primary",
-            paddingStyles,
+            textStyles[size],
           )}
           {...inputProps}
         />
-        {startAdornment ? (
-          <span
-            className={cn(
-              "pointer-events-none absolute inset-y-0 start-0 flex items-center text-muted-foreground",
-              isNotebook ? "ps-1" : "ps-3",
-            )}
-          >
-            {startAdornment}
-          </span>
-        ) : null}
         {endAdornment ? (
-          <span className="absolute inset-y-0 end-0 flex items-center pe-1.5">
-            {endAdornment}
-          </span>
+          <span className="flex shrink-0 items-center">{endAdornment}</span>
         ) : null}
       </div>
 
