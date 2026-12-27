@@ -7,6 +7,7 @@ import IconButton from "@/src/components/common/IconButton";
 import Input from "@/src/components/common/input";
 import CloseIcon from "@/src/components/icons/close-icon";
 import SearchIcon from "@/src/components/icons/search-icon";
+import SearchClearButton from "@/src/components/ui/search-clear-button";
 import { SEARCH_QUERY_MAX_LENGTH } from "@/src/lib/constants/public-post.constants";
 import {
   getSearchHref,
@@ -87,9 +88,8 @@ export default function BlogSearchBox({
       <Input
         ref={inputRef}
         type="search"
-        variant="notebook"
+        variant="underline"
         label={SEARCH_LABEL}
-        className="search-clearable"
         hideLabel
         placeholder={ARCHIVE_PLACEHOLDER}
         value={value}
@@ -99,15 +99,7 @@ export default function BlogSearchBox({
         enterKeyHint="search"
         startAdornment={<SearchIcon className="size-5" />}
         endAdornment={
-          value === "" ? undefined : (
-            <IconButton
-              label="پاک کردن جستجو"
-              size="icon-sm"
-              onClick={handleClear}
-            >
-              <CloseIcon />
-            </IconButton>
-          )
+          value === "" ? undefined : <SearchClearButton onClick={handleClear} />
         }
       />
     </form>

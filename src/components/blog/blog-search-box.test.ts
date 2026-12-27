@@ -34,9 +34,39 @@ describe("BlogSearchBox", () => {
     expect(render()).toContain('value=""');
   });
 
-  it("offers a clear button only when there is text", () => {
-    expect(render({ query: "ری‌اکت" })).toContain('aria-label="پاک کردن جستجو"');
+  it("offers one text-only clear button with a 44px touch target when there is text", () => {
+    const html = render({ query: "ری‌اکت" });
+    const clear = /<button[^>]*aria-label="پاک کردن جستجو"[^>]*>/.exec(html)?.[0] ?? "";
+
+    expect(clear).not.toBe("");
+    expect(clear).toContain("text-muted-foreground");
+    expect(clear).toContain("bg-transparent");
+    expect(clear).toContain("hover:bg-transparent");
+    expect(clear).toContain("max-lg:size-control-touch");
+    expect(clear).not.toContain("bg-surface-muted");
+    expect(html).toContain("search-clearable");
     expect(render()).not.toContain('aria-label="پاک کردن جستجو"');
+  });
+
+  it("uses the underline field without a box or focus ring on the archive", () => {
+    const html = render();
+    const shell =
+      /<div class="([^"]*items-center[^"]*)"/.exec(html)?.[1] ?? "";
+    const input = /<input[^>]*>/.exec(html)?.[0] ?? "";
+
+    expect(shell).toContain("border-b-2");
+    expect(shell).toContain("border-primary");
+    expect(shell).toContain("rounded-none");
+    expect(shell).toContain("bg-transparent");
+    expect(shell).not.toContain("bg-surface");
+    expect(shell).not.toContain("rounded-control");
+    expect(shell).not.toContain("border-border");
+    expect(shell).not.toContain("field-ring");
+    expect(shell).not.toContain("hover:not-focus-within");
+    expect(html).toContain("search-clearable");
+    expect(input).toContain("bg-transparent");
+    expect(input).toContain("caret-primary");
+    expect(input).toContain("outline-none");
   });
 
   it("renders the underlined search field primitive for the search page", () => {
