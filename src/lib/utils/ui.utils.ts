@@ -25,10 +25,25 @@ const FONT_SIZE_TOKENS = [
   "display",
 ] as const;
 
+// Custom control and icon sizes from globals.css (--spacing-control-* and
+// --spacing-icon-*). The h and size groups need them, or tailwind-merge treats
+// them as unknown classes and cannot drop an overridden height or icon size.
+const CONTROL_SIZE_TOKENS = [
+  "control-xs",
+  "control-sm",
+  "control-md",
+  "control-touch",
+  "icon-sm",
+  "icon-md",
+  "icon-lg",
+] as const;
+
 const twMerge = extendTailwindMerge({
   extend: {
     classGroups: {
       "font-size": [{ text: [...FONT_SIZE_TOKENS] }],
+      h: [{ h: [...CONTROL_SIZE_TOKENS] }],
+      size: [{ size: [...CONTROL_SIZE_TOKENS] }],
     },
   },
 });

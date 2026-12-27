@@ -57,4 +57,17 @@ describe("cn", () => {
   it("lets a later colour replace an earlier colour", () => {
     expect(cn("text-primary", "text-danger")).toBe("text-danger");
   });
+
+  it("lets a later control height replace an earlier one", () => {
+    expect(cn("h-control-md", "h-auto")).toBe("h-auto");
+    expect(cn("size-control-md", "size-control-touch")).toBe(
+      "size-control-touch",
+    );
+  });
+
+  it("lets a later icon size replace an earlier icon size", () => {
+    expect(cn("[&_svg]:size-icon-lg", "[&_svg]:size-icon-sm")).toBe(
+      "[&_svg]:size-icon-sm",
+    );
+  });
 });
