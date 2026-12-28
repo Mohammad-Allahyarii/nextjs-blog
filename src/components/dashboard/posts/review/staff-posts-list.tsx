@@ -143,7 +143,6 @@ export default function StaffPostsList({
                 </TableCell>
                 <TableCell>
                   <div className="flex flex-nowrap items-center justify-end gap-2 whitespace-nowrap">
-                    <ReviewLink id={item.id} />
                     {canManageFeatured &&
                     item.status === PostStatus.PUBLISHED ? (
                       <FeaturedPostAction
@@ -151,6 +150,7 @@ export default function StaffPostsList({
                         featured={item.id === featuredPostId}
                       />
                     ) : null}
+                    <ReviewLink id={item.id} />
                   </div>
                 </TableCell>
               </TableRow>
