@@ -227,9 +227,9 @@ describe("Dashboard more sheet", () => {
 
     expect(sheet).toContain("inset-x-0 bottom-0");
     expect(sheet).toContain("rounded-t-card");
-    expect(sheet).toContain("max-h-[85dvh]");
+    expect(sheet).toContain("max-h-sheet-max");
     expect(sheet).toContain("overflow-y-auto");
-    expect(sheet).toContain("pb-[env(safe-area-inset-bottom)]");
+    expect(sheet).toContain("pb-safe");
     expect(sheet).toContain("grid grid-cols-3");
     expect(sheet).toContain("data-bottom-sheet");
     expect(sheet).not.toContain('data-drawer=""');
@@ -260,7 +260,7 @@ describe("Dashboard more sheet", () => {
     expect(sheet).toContain("نویسنده / مدیر سامانه");
     expect(sheet).not.toContain("تحریریه");
     expect(sheet).toContain('aria-label="بستن منو"');
-    expect(sheet).toContain("size-11");
+    expect(sheet).toContain("max-lg:size-control-touch");
     expect(sheet).toContain("focus-ring");
   });
 

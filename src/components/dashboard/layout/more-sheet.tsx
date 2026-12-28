@@ -9,6 +9,7 @@ import {
   type SyntheticEvent,
 } from "react";
 
+import IconButton from "@/src/components/common/IconButton";
 import CloseIcon from "@/src/components/icons/close-icon";
 import NavList from "@/src/components/dashboard/layout/nav-list";
 import UserRoleBadge from "@/src/components/dashboard/users/user-role-badge";
@@ -31,10 +32,7 @@ export const MORE_SHEET_ID = "dashboard-more-sheet";
 const PROFILE_HREF = "/dashboard/settings/profile";
 
 const SHEET_CLASS =
-  "fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-hidden rounded-t-card border-0 border-t border-border bg-surface p-0 text-foreground shadow-card-hover open:flex open:flex-col backdrop:bg-foreground/40 lg:hidden";
-
-const CLOSE_BUTTON_CLASS =
-  "focus-ring motion-fast grid size-11 shrink-0 place-items-center rounded-control text-muted-foreground hover:bg-surface-muted hover:text-foreground";
+  "fixed inset-x-0 bottom-0 top-auto m-0 max-h-sheet-max w-full max-w-none overflow-hidden rounded-t-card border-0 border-t border-border bg-surface p-0 text-foreground shadow-card-hover open:flex open:flex-col backdrop:bg-foreground/40 lg:hidden";
 
 // The user card already links to the profile page, so the sheet hides that item.
 function getSheetGroups(groups: NavGroup[]): NavGroup[] {
@@ -157,17 +155,17 @@ export default function MoreSheet({
               <UserRoleBadge role={role} className="shrink-0" />
             ) : null}
           </div>
-          <button
-            type="button"
-            aria-label="بستن منو"
+          <IconButton
+            label="بستن منو"
+            size="icon"
             onClick={() => dialogRef.current?.close()}
-            className={CLOSE_BUTTON_CLASS}
+            className="shrink-0"
           >
-            <CloseIcon className="size-5" />
-          </button>
+            <CloseIcon />
+          </IconButton>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-safe">
           <div className="px-3">{userCard}</div>
           <div aria-hidden="true" className="mx-4 h-px bg-border" />
           <div className="px-4 pb-4 pt-3">
