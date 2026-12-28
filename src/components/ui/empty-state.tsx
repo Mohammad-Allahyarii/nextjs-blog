@@ -7,6 +7,10 @@ type EmptyStateProps = {
   title: string;
   description?: string;
   action?: ReactNode;
+  /** Heading level of the title; pages that need a heading pass "h2". */
+  titleAs?: "p" | "h2";
+  /** Extra content under the action, for example suggested tags. */
+  children?: ReactNode;
   className?: string;
 };
 
@@ -19,8 +23,12 @@ export default function EmptyState({
   title,
   description,
   action,
+  titleAs = "p",
+  children,
   className,
 }: EmptyStateProps) {
+  const Title = titleAs;
+
   return (
     <div
       className={cn(
@@ -35,13 +43,14 @@ export default function EmptyState({
       ) : (
         <NotebookIllustration />
       )}
-      <p className="text-headline-md text-foreground">{title}</p>
+      <Title className="text-headline-md text-foreground">{title}</Title>
       {description ? (
         <p className="max-w-prose text-body-md text-muted-foreground">
           {description}
         </p>
       ) : null}
       {action ? <div className="mt-1">{action}</div> : null}
+      {children}
     </div>
   );
 }
