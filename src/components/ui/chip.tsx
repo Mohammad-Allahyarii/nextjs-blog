@@ -30,18 +30,27 @@ export type ChipProps = {
   className?: string;
 };
 
+// Chips keep a 36px desktop row (32px for input chips) and grow to a 44px
+// touch target below lg. No page overrides their height.
 const BASE =
-  "inline-flex items-center gap-1.5 whitespace-nowrap rounded-chip text-label-md motion-fast focus-ring";
+  "inline-flex shrink-0 items-center whitespace-nowrap rounded-chip text-label-md motion-fast focus-ring";
 
 const VARIANT_STYLES: Record<ChipVariant, string> = {
-  action: "min-h-9 px-4",
-  input: "min-h-8 gap-2 bg-primary-soft pe-2 ps-3 text-primary-soft-foreground",
-  "with-icon": "min-h-9 px-4",
+  action: "min-h-9 max-lg:min-h-11 gap-1.5 px-4",
+  input:
+    "min-h-8 max-lg:min-h-10 gap-2 bg-primary-soft pe-2 ps-3 text-primary-soft-foreground",
+  "with-icon": "min-h-9 max-lg:min-h-11 gap-1.5 px-4",
 };
 
 const ACTIVE_STYLES = "bg-primary text-on-primary hover:bg-primary-hover";
 const INACTIVE_STYLES =
   "bg-primary-soft text-primary-soft-foreground hover:bg-primary hover:text-on-primary";
+
+// The remove button keeps a 24px visual square. Below lg a centred pseudo
+// element gives it a 44px hit area without adding height to the chip; the
+// chip gap keeps that hit area clear of neighbouring chips.
+const REMOVE_BUTTON_CLASS =
+  "relative -me-1.5 size-6 max-lg:size-6 shrink-0 text-primary-soft-foreground hover:bg-primary hover:text-on-primary [&_svg]:size-icon-sm max-lg:after:absolute max-lg:after:-inset-2.5 max-lg:after:content-['']";
 
 /** Pill-shaped chip shared by filter rows, tag lists and the tag input. */
 export default function Chip({
@@ -73,7 +82,7 @@ export default function Chip({
             size="icon-sm"
             onClick={onRemove}
             disabled={disabled}
-            className="-me-1.5 shrink-0 rounded-chip text-primary-soft-foreground hover:bg-primary hover:text-on-primary"
+            className={REMOVE_BUTTON_CLASS}
           >
             <CloseIcon />
           </IconButton>

@@ -23,11 +23,7 @@ export default function CategoryTags({ tags }: CategoryTagsProps) {
       <ul className="flex flex-wrap items-center gap-2">
         {tags.map((tag) => (
           <li key={tag.slug}>
-            <BlogTagChip
-              name={tag.name}
-              slug={tag.slug}
-              className="min-h-11 md:min-h-9"
-            />
+            <BlogTagChip name={tag.name} slug={tag.slug} />
           </li>
         ))}
       </ul>

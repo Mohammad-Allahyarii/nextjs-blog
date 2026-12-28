@@ -126,11 +126,7 @@ function NotebookCard({ suggestedTags }: NotebookCardProps) {
             >
               {suggestedTags.map((tag) => (
                 <li key={tag.slug}>
-                  <Chip
-                    variant="action"
-                    href={getBlogTagPath(tag.slug)}
-                    className="min-h-11 md:min-h-9"
-                  >
+                  <Chip variant="action" href={getBlogTagPath(tag.slug)}>
                     {tag.name}
                   </Chip>
                 </li>

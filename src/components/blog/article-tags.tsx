@@ -24,10 +24,7 @@ export default function ArticleTags({ tags }: ArticleTagsProps) {
       <ul className="flex flex-wrap items-center gap-2">
         {tags.map((tag) => (
           <li key={tag.slug}>
-            <Chip
-              href={getBlogTagPath(tag.slug)}
-              className="min-h-11 md:min-h-9"
-            >
+            <Chip href={getBlogTagPath(tag.slug)}>
               {tag.name}
             </Chip>
           </li>

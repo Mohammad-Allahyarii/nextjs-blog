@@ -113,6 +113,9 @@ describe("BlogFilters", () => {
   it("gives the chips a 44px touch target on mobile and a compact one from md", () => {
     const html = render({ chips: CHIPS });
 
-    expect(html).toContain("min-h-11 shrink-0 md:min-h-9");
+    expect(html).toContain("min-h-9");
+    expect(html).toContain("max-lg:min-h-11");
+    expect(html).toContain("shrink-0");
+    expect(html).not.toContain("md:min-h-9");
   });
 });

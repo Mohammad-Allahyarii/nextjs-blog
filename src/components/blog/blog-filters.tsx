@@ -9,8 +9,8 @@ import type { PublicCategoryChip } from "@/src/lib/utils/public-categories.utils
 
 const ALL_CATEGORIES_HREF = "/categories";
 
-// 44px touch targets on mobile, compact chips from md up like the design.
-const CHIP_CLASS = "min-h-11 shrink-0 md:min-h-9";
+// The row scrolls sideways, so chips keep their width.
+const CHIP_CLASS = "shrink-0";
 
 type BlogFiltersProps = {
   /** The category chips in render order, built from the cached list by the page. */
@@ -46,7 +46,7 @@ export default function BlogFilters({ chips }: BlogFiltersProps) {
           <li className="shrink-0">
             <Link
               href={ALL_CATEGORIES_HREF}
-              className="focus-ring motion-fast inline-flex min-h-11 items-center rounded-control px-2 text-label-md text-muted-foreground hover:text-primary md:min-h-9"
+              className="focus-ring motion-fast inline-flex min-h-11 items-center rounded-control px-2 text-label-md text-muted-foreground hover:text-primary lg:min-h-9"
             >
               همه‌ی دسته‌ها
             </Link>

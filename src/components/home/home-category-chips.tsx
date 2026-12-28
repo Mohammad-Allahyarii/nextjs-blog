@@ -9,8 +9,8 @@ import { cn } from "@/src/lib/utils/ui.utils";
 /** All chip plus the nine category chips the home design shows at most. */
 export const HOME_CATEGORY_CHIP_LIMIT = 9;
 
-// 44px touch targets on mobile, compact chips from md up.
-const CHIP_CLASS = "min-h-11 shrink-0 md:min-h-9";
+// The row scrolls sideways, so chips keep their width.
+const CHIP_CLASS = "shrink-0";
 
 type HomeCategoryChipsProps = {
   categories: PublicCategory[];

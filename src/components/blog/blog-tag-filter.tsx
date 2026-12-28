@@ -18,7 +18,6 @@ export default function BlogTagFilter({ name }: BlogTagFilterProps) {
         href={BLOG_PATH}
         variant="with-icon"
         icon={<CloseIcon className="size-4" />}
-        className="min-h-11 md:min-h-9"
       >
         حذف فیلتر
       </Chip>

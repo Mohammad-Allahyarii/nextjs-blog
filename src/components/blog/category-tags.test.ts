@@ -32,7 +32,9 @@ describe("CategoryTags", () => {
     expect(html).toContain("برچسب‌های پرطرفدار:");
     expect(html).toContain("نوشتن روزانه");
     expect(html).toContain('href="/blog?tag=daily"');
-    expect(html).toContain("min-h-11 md:min-h-9");
+    expect(html).toContain("min-h-9");
+    expect(html).toContain("max-lg:min-h-11");
+    expect(html).not.toContain("md:min-h-9");
   });
 
   it("renders nothing for an empty tag list", () => {

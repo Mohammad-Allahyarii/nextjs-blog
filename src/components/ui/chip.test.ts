@@ -35,6 +35,9 @@ describe("Chip", () => {
     expect(html).toContain('href="/blog?category=react"');
     expect(html).toContain('aria-current="page"');
     expect(html).toContain("bg-primary");
+    expect(html).toContain("min-h-9");
+    expect(html).toContain("max-lg:min-h-11");
+    expect(html).toContain("rounded-chip");
   });
 
   it("renders an inactive link chip without aria-current", () => {
@@ -72,6 +75,31 @@ describe("Chip", () => {
     expect(html).toContain("<span");
     expect(html).toContain('aria-label="حذف برچسب ری‌اکت"');
     expect(html).toContain("<svg");
+    expect(html).toContain("min-h-8");
+    expect(html).toContain("max-lg:min-h-10");
+  });
+
+  it("gives the remove button a 24px visual square and a 44px touch hit area", () => {
+    const html = render(
+      {
+        variant: "input",
+        onRemove: () => {},
+        removeLabel: "حذف برچسب ری‌اکت",
+      },
+      "ری‌اکت",
+    );
+    const button = html.match(/<button[^>]*aria-label="حذف برچسب ری‌اکت"[^>]*>/)?.[0] ?? "";
+
+    expect(button).toContain("size-6");
+    expect(button).toContain("max-lg:size-6");
+    expect(button).toContain("max-lg:after:-inset-2.5");
+    expect(button).not.toContain("max-lg:size-control-touch");
+  });
+
+  it("does not override the chip height for desktop or touch", () => {
+    const html = render({ href: "/blog" }, "همه");
+
+    expect(html).not.toContain("md:min-h-9");
   });
 
   it("renders no remove button without onRemove", () => {

@@ -30,10 +30,7 @@ export default function ArticleHeader({
   const lead = excerpt?.trim() ?? "";
   const categoryLink =
     categoryName !== null && categorySlug !== null ? (
-      <Chip
-        href={getCategoryPath(categorySlug)}
-        className="min-h-11 px-4 md:min-h-9"
-      >
+      <Chip href={getCategoryPath(categorySlug)}>
         {categoryName}
       </Chip>
     ) : null;
