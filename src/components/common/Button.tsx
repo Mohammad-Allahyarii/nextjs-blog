@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cva, type VariantProps } from "class-variance-authority";
+import Spinner from "@/src/components/common/spinner";
 import { cn } from "@/src/lib/utils/ui.utils";
 
 /**
@@ -81,32 +82,6 @@ const buttonVariants = cva(
     },
   },
 );
-
-function Spinner() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-      className="animate-spin"
-    >
-      <circle
-        cx="12"
-        cy="12"
-        r="9"
-        stroke="currentColor"
-        strokeWidth="3"
-        opacity="0.25"
-      />
-      <path
-        d="M21 12a9 9 0 0 0-9-9"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
 
 export interface ButtonProps
   extends React.ComponentProps<"button">, VariantProps<typeof buttonVariants> {
