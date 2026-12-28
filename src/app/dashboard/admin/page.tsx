@@ -15,7 +15,7 @@ const AdminOverviewPage = async () => {
   const now = new Date();
 
   return (
-    <div className="flex flex-col gap-section-dashboard px-gutter py-section-dashboard">
+    <div className="mx-auto flex w-full max-w-dashboard flex-col gap-section-dashboard px-gutter-dashboard py-6">
       <OverviewHeader
         title="نمای کلی"
         description="وضعیت مقاله‌ها، نظرها و کاربران سامانه در یک نگاه"

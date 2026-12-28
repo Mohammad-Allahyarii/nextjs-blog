@@ -37,7 +37,7 @@ function buildHref(params: PostListParams) {
 
 const PostsPage = ({ searchParams }: PostsPageProps) => {
   return (
-    <div className="flex flex-col gap-section-dashboard px-gutter py-section-dashboard">
+    <div className="mx-auto flex w-full max-w-dashboard flex-col gap-section-dashboard px-gutter-dashboard py-6">
       <PageHeader
         title="پست‌های من"
         description="مقاله‌هایی که نوشته‌اید."

@@ -7,7 +7,7 @@ import { getPostFormContext } from "@/src/lib/post-form-context";
 
 export default function NewPostPage() {
   return (
-    <div className="flex flex-col gap-section-dashboard px-gutter py-section-dashboard">
+    <div className="mx-auto flex w-full max-w-dashboard flex-col gap-section-dashboard px-gutter-dashboard py-6">
       <Suspense fallback={<PostFormSkeleton />}>
         <NewPostContent />
       </Suspense>

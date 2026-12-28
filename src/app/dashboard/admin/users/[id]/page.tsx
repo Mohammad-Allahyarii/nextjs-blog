@@ -14,7 +14,7 @@ type UserDetailPageProps = {
 
 export default function UserDetailPage({ params }: UserDetailPageProps) {
   return (
-    <div className="flex flex-col gap-section-dashboard px-gutter py-section-dashboard">
+    <div className="mx-auto flex w-full max-w-dashboard flex-col gap-section-dashboard px-gutter-dashboard py-6">
       <PageHeader
         title="جزئیات کاربر"
         description="اطلاعات حساب، وضعیت دسترسی و عملیات مدیریتی"
@@ -59,7 +59,7 @@ async function UserDetailContent({ params }: UserDetailPageProps) {
 function UserDetailSkeleton() {
   return (
     <div aria-busy="true" className="flex flex-col gap-grid">
-      <div className="rounded-card border border-border bg-surface p-card shadow-card">
+      <div className="rounded-card border border-border bg-surface p-card-compact shadow-card">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <Skeleton className="size-14 shrink-0 rounded-chip" />
           <div className="flex flex-col gap-2 text-start">
@@ -73,7 +73,7 @@ function UserDetailSkeleton() {
         </div>
       </div>
 
-      <div className="rounded-card border border-border bg-surface p-card shadow-card">
+      <div className="rounded-card border border-border bg-surface p-card-compact shadow-card">
         <div className="mb-4 flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
           <Skeleton className="h-7 w-32" />
         </div>
@@ -87,14 +87,14 @@ function UserDetailSkeleton() {
         </div>
       </div>
 
-      <div className="rounded-card border border-border bg-surface p-card shadow-card">
+      <div className="rounded-card border border-border bg-surface p-card-compact shadow-card">
         <div className="mb-4 flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
           <Skeleton className="h-7 w-20" />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Skeleton className="h-11 w-24" />
-          <Skeleton className="h-11 w-24" />
-          <Skeleton className="h-11 w-28" />
+          <Skeleton className="h-control-md w-24 max-lg:h-control-touch" />
+          <Skeleton className="h-control-md w-24 max-lg:h-control-touch" />
+          <Skeleton className="h-control-md w-28 max-lg:h-control-touch" />
         </div>
       </div>
     </div>

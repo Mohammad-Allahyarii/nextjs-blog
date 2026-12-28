@@ -5,7 +5,7 @@ export default function Loading() {
   return (
     <div
       aria-busy="true"
-      className="flex flex-col gap-section-dashboard px-gutter py-section-dashboard"
+      className="mx-auto flex w-full max-w-dashboard flex-col gap-section-dashboard px-gutter-dashboard py-6"
     >
       <div className="flex flex-col gap-2">
         <Skeleton className="h-9 w-40" />

@@ -3,7 +3,7 @@ import Skeleton from "@/src/components/ui/skeleton";
 
 export default function Loading() {
   return (
-    <div className="flex flex-col gap-section-dashboard px-gutter py-section-dashboard">
+    <div className="mx-auto flex w-full max-w-dashboard flex-col gap-section-dashboard px-gutter-dashboard py-6">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex min-w-0 flex-col gap-2">
           <div className="flex items-center justify-between gap-2 lg:hidden">

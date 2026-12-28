@@ -42,7 +42,7 @@ function buildHref(params: TaxonomyListParams) {
 
 const TagsPage = ({ searchParams }: TagsPageProps) => {
   return (
-    <div className="flex flex-col gap-section-dashboard px-gutter py-section-dashboard">
+    <div className="mx-auto flex w-full max-w-dashboard flex-col gap-section-dashboard px-gutter-dashboard py-6">
       <PageHeader
         title="برچسب‌ها"
         description="برچسب‌های مقاله‌ها را مدیریت کنید، پیشنهادها را تعیین کنید و برچسب‌های تکراری را ادغام کنید."

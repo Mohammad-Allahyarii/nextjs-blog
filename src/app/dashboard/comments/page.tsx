@@ -21,7 +21,7 @@ type CommentsPageProps = {
 
 const CommentsPage = ({ searchParams }: CommentsPageProps) => {
   return (
-    <div className="flex flex-col gap-section-dashboard px-gutter py-section-dashboard">
+    <div className="mx-auto flex w-full max-w-dashboard flex-col gap-section-dashboard px-gutter-dashboard py-6">
       <PageHeader title="نظرات نوشته‌های من" />
       <Suspense fallback={<AuthorCommentListSkeleton />}>
         <CommentsContent searchParams={searchParams} />

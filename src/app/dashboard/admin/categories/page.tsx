@@ -41,7 +41,7 @@ const CategoriesPage = ({ searchParams }: CategoriesPageProps) => {
   const cloudName = getCloudinaryCloudName();
 
   return (
-    <div className="flex flex-col gap-section-dashboard px-gutter py-section-dashboard">
+    <div className="mx-auto flex w-full max-w-dashboard flex-col gap-section-dashboard px-gutter-dashboard py-6">
       <PageHeader
         title="دسته‌بندی‌ها"
         description="دسته‌بندی‌های مقاله‌ها را مدیریت کنید."
