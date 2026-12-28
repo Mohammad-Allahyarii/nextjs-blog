@@ -10,7 +10,7 @@ import { POST_STATUS_LABELS } from "@/src/lib/constants/post-status.constants";
 import type { DashboardRejectedPosts } from "@/src/lib/types/dashboard-home.types";
 
 const VIEW_ALL_CLASS =
-  "focus-ring motion-fast inline-flex min-h-9 items-center rounded-control text-label-md text-primary hover:text-primary-hover hover:underline";
+  "focus-ring motion-fast inline-flex min-h-control-touch items-center rounded-control text-label-md text-primary hover:text-primary-hover hover:underline lg:min-h-control-sm";
 
 type RejectedPostsSectionProps = {
   posts: DashboardRejectedPosts;
@@ -30,6 +30,7 @@ export default function RejectedPostsSection({
   return (
     <Card
       title="نیازمند توجه"
+      padding="compact"
       actions={
         posts.hasMore ? (
           <Link href={POSTS_PATH} className={VIEW_ALL_CLASS}>
@@ -48,7 +49,7 @@ export default function RejectedPostsSection({
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <Link
                   href={getEditPostPath(post.id)}
-                  className="focus-ring min-w-0 rounded-control text-title-md text-foreground break-words hover:text-primary"
+                  className="focus-ring inline-flex min-h-control-touch min-w-0 items-center rounded-control text-title-md text-foreground break-words hover:text-primary lg:min-h-0"
                 >
                   {post.title}
                 </Link>
@@ -66,7 +67,7 @@ export default function RejectedPostsSection({
                 <Link
                   href={getEditPostPath(post.id)}
                   aria-label={`ویرایش ${post.title}`}
-                  className="focus-ring rounded-control text-label-md text-primary hover:underline"
+                  className="focus-ring inline-flex min-h-control-touch items-center rounded-control text-label-md text-primary hover:underline lg:min-h-control-sm"
                 >
                   ویرایش
                 </Link>

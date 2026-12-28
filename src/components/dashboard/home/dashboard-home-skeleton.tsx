@@ -3,7 +3,7 @@ import { cn } from "@/src/lib/utils/ui.utils";
 
 const STAT_CARDS = [0, 1, 2, 3];
 const STAT_CARD_CLASS =
-  "flex flex-col gap-2 rounded-card border border-border bg-surface p-card shadow-card";
+  "flex flex-col gap-2 rounded-card border border-border bg-surface p-card-compact shadow-card";
 
 function StatCardSkeleton() {
   return (
@@ -25,7 +25,7 @@ function PanelSkeleton({
   itemClassName?: string;
 }) {
   return (
-    <div className="flex flex-col gap-4 rounded-card border border-border bg-surface p-card shadow-card">
+    <div className="flex flex-col gap-4 rounded-card border border-border bg-surface p-card-compact shadow-card">
       <div className="flex items-center justify-between gap-2">
         <Skeleton className="h-6 w-40 max-w-full" />
         <Skeleton className="h-5 w-20" />
@@ -70,7 +70,7 @@ export default function DashboardHomeSkeleton() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-grid">
+      <div className="grid grid-cols-2 gap-grid-dashboard lg:grid-cols-4">
         {STAT_CARDS.map((key) => (
           <StatCardSkeleton key={key} />
         ))}
@@ -78,7 +78,7 @@ export default function DashboardHomeSkeleton() {
 
       <PanelSkeleton rows={2} />
 
-      <div className="grid gap-grid lg:grid-cols-2">
+      <div className="grid gap-grid-dashboard lg:grid-cols-2">
         <PanelSkeleton rows={5} />
         <PanelSkeleton rows={5} />
       </div>

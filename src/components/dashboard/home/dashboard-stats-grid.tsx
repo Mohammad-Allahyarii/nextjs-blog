@@ -49,7 +49,7 @@ export default function DashboardStatsGrid({
   return (
     <div
       className={cn(
-        "grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-grid",
+        "grid grid-cols-2 gap-grid-dashboard lg:grid-cols-4",
         className,
       )}
     >

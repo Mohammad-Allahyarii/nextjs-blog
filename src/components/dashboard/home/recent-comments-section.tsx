@@ -7,7 +7,7 @@ import type { AuthorCommentItem } from "@/src/lib/db/author-comments";
 const COMMENTS_PATH = "/dashboard/comments";
 
 const VIEW_ALL_CLASS =
-  "focus-ring motion-fast inline-flex min-h-9 items-center rounded-control text-label-md text-primary hover:text-primary-hover hover:underline";
+  "focus-ring motion-fast inline-flex min-h-control-touch items-center rounded-control text-label-md text-primary hover:text-primary-hover hover:underline lg:min-h-control-sm";
 
 type RecentCommentsSectionProps = {
   comments: AuthorCommentItem[];
@@ -24,6 +24,7 @@ export default function RecentCommentsSection({
   return (
     <Card
       title="آخرین نظرات روی مقالات من"
+      padding="compact"
       actions={
         <Link href={COMMENTS_PATH} className={VIEW_ALL_CLASS}>
           همه‌ی نظرات
@@ -52,7 +53,7 @@ export default function RecentCommentsSection({
 
               <Link
                 href={`/blog/${comment.post.slug}#comment-${comment.id}`}
-                className="focus-ring mt-1 rounded-control text-label-md text-primary break-words hover:underline"
+                className="focus-ring mt-1 inline-flex min-h-control-touch items-center rounded-control text-label-md text-primary break-words hover:underline lg:min-h-control-sm"
               >
                 {comment.post.title}
               </Link>

@@ -71,7 +71,7 @@ export default function DashboardHomeView({
 
       <RejectedPostsSection posts={rejectedPosts} />
 
-      <div className="grid gap-grid lg:grid-cols-2">
+      <div className="grid gap-grid-dashboard lg:grid-cols-2">
         <RecentPostsSection posts={recentPosts} />
         <RecentCommentsSection comments={recentComments} />
       </div>

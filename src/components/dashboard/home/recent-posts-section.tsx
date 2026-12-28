@@ -10,7 +10,7 @@ import type { DashboardPostItem } from "@/src/lib/types/dashboard-home.types";
 import { formatDate } from "@/src/lib/utils/format-date";
 
 const VIEW_ALL_CLASS =
-  "focus-ring motion-fast inline-flex min-h-9 items-center rounded-control text-label-md text-primary hover:text-primary-hover hover:underline";
+  "focus-ring motion-fast inline-flex min-h-control-touch items-center rounded-control text-label-md text-primary hover:text-primary-hover hover:underline lg:min-h-control-sm";
 
 type RecentPostsSectionProps = {
   posts: DashboardPostItem[];
@@ -21,6 +21,7 @@ export default function RecentPostsSection({ posts }: RecentPostsSectionProps) {
   return (
     <Card
       title="آخرین مقالات من"
+      padding="compact"
       actions={
         <Link href={POSTS_PATH} className={VIEW_ALL_CLASS}>
           همه‌ی مقالات
@@ -35,7 +36,7 @@ export default function RecentPostsSection({ posts }: RecentPostsSectionProps) {
           >
             <Link
               href={getEditPostPath(post.id)}
-              className="focus-ring min-w-0 rounded-control text-title-md text-foreground break-words hover:text-primary"
+              className="focus-ring inline-flex min-h-control-touch min-w-0 items-center rounded-control text-title-md text-foreground break-words hover:text-primary lg:min-h-0"
             >
               {post.title}
             </Link>
@@ -51,7 +52,7 @@ export default function RecentPostsSection({ posts }: RecentPostsSectionProps) {
               <Link
                 href={getEditPostPath(post.id)}
                 aria-label={`ویرایش ${post.title}`}
-                className="focus-ring ms-auto shrink-0 rounded-control text-label-md text-primary hover:underline"
+                className="focus-ring ms-auto inline-flex min-h-control-touch shrink-0 items-center rounded-control text-label-md text-primary hover:underline lg:min-h-control-sm"
               >
                 ویرایش
               </Link>

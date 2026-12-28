@@ -27,7 +27,7 @@ const POST_QUEUE_HREF = "/dashboard/admin/posts?status=PENDING";
 const COMMENT_QUEUE_HREF = "/dashboard/admin/comments?status=PENDING";
 
 const VIEW_ALL_CLASS =
-  "focus-ring motion-fast inline-flex min-h-9 items-center rounded-control text-label-md text-primary hover:text-primary-hover hover:underline";
+  "focus-ring motion-fast inline-flex min-h-control-touch items-center rounded-control text-label-md text-primary hover:text-primary-hover hover:underline lg:min-h-control-sm";
 
 type StatusPresentation = {
   icon: IconName;
@@ -116,7 +116,7 @@ function RecentActivity({
                   {targetHref ? (
                     <Link
                       href={targetHref}
-                      className="focus-ring rounded-control text-primary hover:underline"
+                      className="focus-ring inline-flex min-h-control-touch items-center rounded-control text-primary hover:underline lg:min-h-0"
                     >
                       {item.targetId}
                     </Link>
