@@ -38,7 +38,7 @@ export default function AdminSignupChart({
         <span className="text-body-sm font-medium text-foreground">
           ثبت‌نام روزانه
         </span>
-        <span className="text-label text-muted-foreground">
+        <span className="text-label-sm text-muted-foreground">
           {formatDate(first.day)} تا {formatDate(last.day)} — مجموع{" "}
           {countFormatter.format(total)}
         </span>
@@ -59,7 +59,7 @@ export default function AdminSignupChart({
 
       <div
         aria-hidden="true"
-        className="flex items-center justify-between gap-2 text-label text-muted-foreground"
+        className="flex items-center justify-between gap-2 text-label-sm text-muted-foreground"
       >
         <span>{formatDate(first.day)}</span>
         <span>{formatDate(last.day)}</span>

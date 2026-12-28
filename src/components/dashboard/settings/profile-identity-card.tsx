@@ -79,7 +79,7 @@ export default function ProfileIdentityCard({
           <h2
             id="profile-identity-name"
             dir="auto"
-            className="break-words text-headline-sm text-foreground"
+            className="break-words text-title-lg text-foreground"
           >
             {name}
           </h2>

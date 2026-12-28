@@ -51,7 +51,7 @@ export default function AuditLogDetails({
 
   if (lines.length === 0) {
     return (
-      <span className={cn("text-label text-subtle-foreground", className)}>
+      <span className={cn("text-label-sm text-subtle-foreground", className)}>
         —
       </span>
     );
