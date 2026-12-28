@@ -4,14 +4,18 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 import HouseIcon from "@/src/components/icons/house-icon";
 import LayoutGridIcon from "@/src/components/icons/layout-grid-icon";
-import NewspaperIcon from "@/src/components/icons/newspaper-icon";
 import SearchIcon from "@/src/components/icons/search-icon";
 import SquarePenIcon from "@/src/components/icons/square-pen-icon";
+import UserIcon from "@/src/components/icons/user-icon";
 import BottomNav, {
   type BottomNavItem,
 } from "@/src/components/ui/bottom-nav";
 import { authClient } from "@/src/lib/auth-client";
-import { SEARCH_PATH } from "@/src/lib/constants/blog-routes.constants";
+import {
+  CATEGORIES_PATH,
+  SEARCH_PATH,
+} from "@/src/lib/constants/blog-routes.constants";
+import { DASHBOARD_PROFILE_PATH } from "@/src/lib/constants/dashboard.constants";
 import { NEW_POST_PATH } from "@/src/lib/constants/post-routes.constants";
 import { buildAuthLoginPath } from "@/src/lib/utils/callback-path.utils";
 import {
@@ -21,6 +25,7 @@ import {
 
 const NAV_LABEL = "ناوبری پایین";
 const NAV_CLASS = "md:hidden";
+const ACCOUNT_LABEL = "حساب";
 
 const SEARCH_ITEM: BottomNavItem = {
   key: "search",
@@ -52,6 +57,12 @@ export default function SiteBottomNav() {
   // a signed-in reader never flashes the login page.
   const writeHref =
     isPending || signedIn ? NEW_POST_PATH : buildAuthLoginPath(NEW_POST_PATH);
+  const currentPath = search === "" ? pathname : `${pathname}?${search}`;
+  // Signed-in readers go to profile settings; guests sign in and come back.
+  const accountHref =
+    isPending || signedIn
+      ? DASHBOARD_PROFILE_PATH
+      : buildAuthLoginPath(currentPath);
 
   const items: BottomNavItem[] = [
     withActiveState(
@@ -59,27 +70,29 @@ export default function SiteBottomNav() {
       getNavActiveState(pathname, "/"),
     ),
     withActiveState(
-      { key: "blog", label: "مقالات", href: "/blog", icon: NewspaperIcon },
-      getNavActiveState(pathname, "/blog"),
+      {
+        key: "categories",
+        label: "دسته‌ها",
+        href: CATEGORIES_PATH,
+        icon: LayoutGridIcon,
+      },
+      getNavActiveState(pathname, CATEGORIES_PATH),
     ),
     {
       key: "write",
-      label: "نوشتن",
+      label: "بنویس",
       href: writeHref,
       icon: SquarePenIcon,
       primary: true,
       active: pathname === NEW_POST_PATH,
     },
-    withActiveState(
-      {
-        key: "categories",
-        label: "دسته‌ها",
-        href: "/categories",
-        icon: LayoutGridIcon,
-      },
-      getNavActiveState(pathname, "/categories"),
-    ),
     withActiveState(SEARCH_ITEM, getNavActiveState(pathname, SEARCH_PATH)),
+    {
+      key: "account",
+      label: ACCOUNT_LABEL,
+      href: accountHref,
+      icon: UserIcon,
+    },
   ];
 
   return (
@@ -100,21 +113,26 @@ export function SiteBottomNavFallback() {
       className={NAV_CLASS}
       items={[
         { key: "home", label: "خانه", href: "/", icon: HouseIcon },
-        { key: "blog", label: "مقالات", href: "/blog", icon: NewspaperIcon },
+        {
+          key: "categories",
+          label: "دسته‌ها",
+          href: CATEGORIES_PATH,
+          icon: LayoutGridIcon,
+        },
         {
           key: "write",
-          label: "نوشتن",
+          label: "بنویس",
           href: NEW_POST_PATH,
           icon: SquarePenIcon,
           primary: true,
         },
-        {
-          key: "categories",
-          label: "دسته‌ها",
-          href: "/categories",
-          icon: LayoutGridIcon,
-        },
         SEARCH_ITEM,
+        {
+          key: "account",
+          label: ACCOUNT_LABEL,
+          href: DASHBOARD_PROFILE_PATH,
+          icon: UserIcon,
+        },
       ]}
     />
   );
