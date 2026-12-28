@@ -67,13 +67,23 @@ export default function Dialog({
     };
   }, [open]);
 
+  // Every close path runs through the native close event, so focus always
+  // returns to the trigger before the parent clears its open state.
   function handleClose() {
     previousFocusRef.current?.focus();
     onClose();
   }
 
+  function requestClose() {
+    if (dialogRef.current?.open) {
+      dialogRef.current.close();
+      return;
+    }
+    onClose();
+  }
+
   function handleBackdropClick(event: MouseEvent<HTMLDialogElement>) {
-    if (event.target === dialogRef.current) dialogRef.current.close();
+    if (event.target === dialogRef.current) requestClose();
   }
 
   return (
@@ -84,45 +94,49 @@ export default function Dialog({
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       className={cn(
-        "m-auto w-[calc(100%-2rem)] max-w-lg rounded-card border border-border bg-surface p-0 text-foreground shadow-card-hover open:block",
+        "m-auto max-h-sheet-max w-11/12 max-w-lg overflow-hidden rounded-card border border-border bg-surface p-0 text-foreground shadow-card-hover open:flex open:flex-col",
         "backdrop:bg-foreground/40",
         className,
       )}
     >
-      <div className="flex flex-col gap-5 p-card">
-        <header className="flex items-start justify-between gap-4">
-          <div className="flex items-start gap-3 text-start">
-            {icon !== undefined ? (
-              <span className="shrink-0">{icon}</span>
+      <div className="relative flex min-h-0 flex-1 flex-col gap-5 p-card">
+        <header className="flex shrink-0 items-start gap-3 pe-14">
+          {icon !== undefined ? (
+            <span className="shrink-0">{icon}</span>
+          ) : null}
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5 text-start">
+            <h2 id={titleId} className="text-title-lg text-foreground">
+              {title}
+            </h2>
+            {description ? (
+              <p
+                id={descriptionId}
+                className="text-body-md text-muted-foreground"
+              >
+                {description}
+              </p>
             ) : null}
-            <div className="flex flex-col gap-1.5 text-start">
-              <h2 id={titleId} className="text-title-lg text-foreground">
-                {title}
-              </h2>
-              {description ? (
-                <p
-                  id={descriptionId}
-                  className="text-body-md text-muted-foreground"
-                >
-                  {description}
-                </p>
-              ) : null}
-            </div>
           </div>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="بستن"
-            onClick={onClose}
-          >
-            <CloseIcon />
-          </Button>
         </header>
 
-        {children}
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="بستن"
+          onClick={requestClose}
+          className="absolute end-3 top-3"
+        >
+          <CloseIcon />
+        </Button>
+
+        {children ? (
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            {children}
+          </div>
+        ) : null}
 
         {footer ? (
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <div className="flex shrink-0 flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             {footer}
           </div>
         ) : null}

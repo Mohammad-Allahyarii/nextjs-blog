@@ -41,7 +41,7 @@ const FOCUSABLE_SELECTOR = [
 const PANEL_BASE_CLASS =
   "flex h-dvh w-full flex-col bg-surface text-foreground";
 const PANEL_DESKTOP_CLASS =
-  "md:h-auto md:max-h-[80vh] md:max-w-[640px] md:rounded-card md:border md:border-border md:shadow-card-hover";
+  "md:h-auto md:max-h-sheet-max md:max-w-search-dialog md:rounded-card md:border md:border-border md:shadow-card-hover";
 
 type SearchDialogPanelProps = {
   query: string;
