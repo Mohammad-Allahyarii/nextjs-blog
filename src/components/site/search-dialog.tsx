@@ -127,7 +127,7 @@ export function SearchDialogPanel({
                 <li key={category.slug}>
                   <Link
                     href={getCategoryPath(category.slug)}
-                    className="focus-ring motion-fast flex items-center gap-3 rounded-control border border-border p-2.5 hover:border-primary hover:bg-surface-muted"
+                    className="focus-ring motion-fast flex items-center gap-3 rounded-control border border-border p-2.5 hover:border-border-strong hover:bg-surface-muted"
                   >
                     <span
                       aria-hidden="true"

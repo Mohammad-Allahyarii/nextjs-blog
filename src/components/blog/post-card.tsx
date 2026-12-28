@@ -159,7 +159,7 @@ export default function PostCard({
     return (
       <article
         className={cn(
-          "group relative flex h-full flex-col gap-4 overflow-hidden rounded-card border border-border bg-surface p-card shadow-card motion-lift hover:border-primary hover:shadow-card-hover sm:grid sm:grid-cols-12 sm:items-center sm:gap-grid",
+          "group relative flex h-full flex-col gap-4 overflow-hidden rounded-card border border-border bg-surface p-card shadow-card motion-lift hover:-translate-y-1 hover:border-border-strong hover:shadow-card-hover motion-reduce:hover:translate-y-0 sm:grid sm:grid-cols-12 sm:items-center sm:gap-grid",
           CARD_FOCUS,
         )}
       >
@@ -214,7 +214,7 @@ export default function PostCard({
     return (
       <article
         className={cn(
-          "group relative flex h-full flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card motion-lift hover:shadow-card-hover lg:grid lg:grid-cols-12",
+          "group relative flex h-full flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card motion-lift hover:-translate-y-1 hover:border-border-strong hover:shadow-card-hover motion-reduce:hover:translate-y-0 lg:grid lg:grid-cols-12",
           CARD_FOCUS,
         )}
       >
