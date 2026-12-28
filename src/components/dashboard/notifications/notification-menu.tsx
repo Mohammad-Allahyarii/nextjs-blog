@@ -65,10 +65,12 @@ export default function NotificationMenu({
     <DropdownMenu
       label={label}
       trigger={
-        <span className="relative grid place-items-center">
+        // The wrapper fills the trigger button, so the badge sits on the button
+        // corner just above the glyph and never covers the bell.
+        <span className="relative grid size-full place-items-center">
           <Icon name="notifications" className="size-5" />
           {unreadCount > 0 ? (
-            <span className="absolute -end-2 -top-2">
+            <span className="absolute -end-2 -top-2.5">
               <Badge
                 variant="info"
                 aria-label={badgeText}
