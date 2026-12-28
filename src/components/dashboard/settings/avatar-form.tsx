@@ -10,6 +10,7 @@ import {
   removeAvatarAction,
 } from "@/src/app/dashboard/settings/profile/actions";
 import { Button } from "@/src/components/common/Button";
+import Spinner from "@/src/components/common/spinner";
 import Avatar from "@/src/components/ui/avatar";
 import ImageDropZone from "@/src/components/ui/image-drop-zone";
 import { useToast } from "@/src/components/ui/toast";
@@ -32,6 +33,7 @@ import {
   type AvatarUploadProgress,
 } from "@/src/lib/utils/avatar-upload";
 import { toPersianDigits } from "@/src/lib/utils/digits.utils";
+import { cn } from "@/src/lib/utils/ui.utils";
 
 const MAX_MEGABYTES = AVATAR_MAX_BYTES / (1024 * 1024);
 const ACCEPTED_MIME_TYPES = AVATAR_ALLOWED_MIME_TYPES.join(",");
@@ -281,73 +283,91 @@ export default function AvatarForm({
     <div className="flex min-w-0 flex-col gap-4">
       {selectedFile !== null && previewUrl !== null ? (
         <>
-          <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
-            {uploading ? (
-              <div
-                role="progressbar"
-                aria-label={PROGRESS_LABEL}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={percent}
-                aria-valuetext={`${toPersianDigits(String(percent))} درصد`}
-                className="relative inline-grid size-24 shrink-0 place-items-center"
-              >
-                <svg
-                  viewBox="0 0 48 48"
-                  aria-hidden="true"
-                  className="absolute inset-0 size-full -rotate-90"
+          <div
+            aria-busy={busy || undefined}
+            className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center"
+          >
+            <div className="relative flex size-24 shrink-0 items-center justify-center">
+              {uploading ? (
+                <div
+                  role="progressbar"
+                  aria-label={PROGRESS_LABEL}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={percent}
+                  aria-valuetext={`${toPersianDigits(String(percent))} درصد`}
+                  className="pointer-events-none absolute inset-0"
                 >
-                  <circle
-                    cx="24"
-                    cy="24"
-                    r={RING_RADIUS}
-                    fill="none"
-                    strokeWidth="3"
-                    className="stroke-border"
-                  />
-                  <m.circle
-                    cx="24"
-                    cy="24"
-                    r={RING_RADIUS}
-                    fill="none"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                    className="stroke-primary"
-                    strokeDasharray={RING_CIRCUMFERENCE}
-                    initial={false}
-                    animate={{ strokeDashoffset: ringOffset }}
-                    transition={
-                      reduceMotion
-                        ? { duration: 0 }
-                        : { duration: 0.25, ease: "easeOut" }
-                    }
-                  />
-                </svg>
-                <Avatar
-                  name={displayName}
-                  src={shownImage}
-                  size="lg"
-                  className="size-20 min-h-20 min-w-20 text-headline-md"
-                />
-              </div>
-            ) : (
+                  <svg
+                    viewBox="0 0 48 48"
+                    aria-hidden="true"
+                    className="size-full -rotate-90"
+                  >
+                    <circle
+                      cx="24"
+                      cy="24"
+                      r={RING_RADIUS}
+                      fill="none"
+                      strokeWidth="3"
+                      className="stroke-border"
+                    />
+                    <m.circle
+                      cx="24"
+                      cy="24"
+                      r={RING_RADIUS}
+                      fill="none"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      className="stroke-primary"
+                      strokeDasharray={RING_CIRCUMFERENCE}
+                      initial={false}
+                      animate={{ strokeDashoffset: ringOffset }}
+                      transition={
+                        reduceMotion
+                          ? { duration: 0 }
+                          : { duration: 0.25, ease: "easeOut" }
+                      }
+                    />
+                  </svg>
+                </div>
+              ) : null}
+
+              {/* Only the avatar dims during upload; the spinner sits above it. */}
               <Avatar
                 name={displayName}
                 src={shownImage}
                 size="lg"
-                className="size-24 min-h-24 min-w-24 text-headline-md"
+                className={cn(
+                  uploading
+                    ? "size-20 min-h-20 min-w-20"
+                    : "size-24 min-h-24 min-w-24",
+                  "text-headline-md",
+                  busy && "opacity-60",
+                )}
               />
-            )}
 
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              {busy ? (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 grid place-items-center"
+                >
+                  <span className="grid size-10 place-items-center rounded-chip bg-surface text-primary shadow-card">
+                    <Spinner className="size-icon-lg" />
+                  </span>
+                </span>
+              ) : null}
+            </div>
+
+            <div className="flex min-w-0 flex-1 flex-col gap-1 overflow-hidden">
+              {/* The file name is LTR text; dir isolates it inside the RTL row. */}
               <p
-                dir="auto"
+                dir="ltr"
                 title={selectedFile.name}
-                className="truncate text-label-md text-foreground"
+                className="w-full min-w-0 max-w-full truncate text-end text-label-md text-foreground"
               >
                 {selectedFile.name}
               </p>
-              <p className="text-body-sm text-subtle-foreground tabular-nums">
+              <p className="min-w-0 break-words text-body-sm text-subtle-foreground tabular-nums">
                 {toPersianDigits(formatSize(selectedFile.size))}
               </p>
 
