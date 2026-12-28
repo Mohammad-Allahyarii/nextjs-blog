@@ -66,7 +66,7 @@ export default function CategoryHeader({ category }: CategoryHeaderProps) {
               { label: category.name },
             ]}
           />
-          <Badge variant="info" className="px-4 py-1 tabular-nums">
+          <Badge variant="info" className="tabular-nums">
             {count}
           </Badge>
         </div>

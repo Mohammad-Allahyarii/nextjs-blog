@@ -41,9 +41,7 @@ function CategoryChip({ post }: { post: PublicPostListItem }) {
       href={getCategoryPath(post.categorySlug)}
       className="inline-flex self-start rounded-chip focus-ring"
     >
-      <Badge variant="info" className="px-3 py-1">
-        {post.categoryName}
-      </Badge>
+      <Badge variant="info">{post.categoryName}</Badge>
     </Link>
   );
 }

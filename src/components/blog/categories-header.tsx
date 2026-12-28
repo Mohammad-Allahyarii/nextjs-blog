@@ -61,7 +61,7 @@ export default function CategoriesHeader({ count }: CategoriesHeaderProps) {
               { label: "دسته‌ها", href: CATEGORIES_PATH },
             ]}
           />
-          <Badge variant="info" className="px-4 py-1 tabular-nums">
+          <Badge variant="info" className="tabular-nums">
             {countLabel}
           </Badge>
         </div>
