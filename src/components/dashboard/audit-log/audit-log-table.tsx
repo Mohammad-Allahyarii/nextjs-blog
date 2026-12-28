@@ -1,12 +1,5 @@
-import Link from "next/link";
-
+import AuditLogActionBadge from "@/src/components/dashboard/audit-log/audit-log-action-badge";
 import AuditLogDetails from "@/src/components/dashboard/audit-log/audit-log-details";
-import CheckIcon from "@/src/components/icons/check-icon";
-import CloseIcon from "@/src/components/icons/close-icon";
-import EditDocumentIcon from "@/src/components/icons/edit-document-icon";
-import EditNoteIcon from "@/src/components/icons/edit-note-icon";
-import SettingsIcon from "@/src/components/icons/settings-icon";
-import UserIcon from "@/src/components/icons/user-icon";
 import {
   Table,
   TableBody,
@@ -17,7 +10,6 @@ import {
 } from "@/src/components/ui/table";
 import { AUDIT_ACTION_CONFIG } from "@/src/lib/constants/audit-log.constants";
 import type { AuditLogListItem } from "@/src/lib/types/audit-log.types";
-import { buildAuditLogHref } from "@/src/lib/utils/audit-log-hrefs";
 import { cn } from "@/src/lib/utils/ui.utils";
 import { formatDateTime } from "@/src/lib/utils/format-date";
 
@@ -26,23 +18,11 @@ type AuditLogTableProps = {
   className?: string;
 };
 
-type AuditLogSearchParams = {
-  page?: number;
-  actor?: string;
-  action?: string;
-  targetType?: string;
-  targetId?: string;
-  from?: string;
-  to?: string;
-};
-
 function TargetDescription({
   action,
-  targetType,
   meta,
 }: {
   action: string;
-  targetType: string;
   meta: unknown;
 }) {
   // Role change: show from→to from meta
@@ -79,60 +59,6 @@ function TargetDescription({
   // Default: use the action label from config
   const config = AUDIT_ACTION_CONFIG[action as keyof typeof AUDIT_ACTION_CONFIG];
   return <span>{config?.label ?? action}</span>;
-}
-
-function ActionIcon({ icon }: { icon: string }) {
-  switch (icon) {
-    case "check":
-    case "check_circle":
-      return <CheckIcon className="size-3.5" />;
-    case "close":
-      return <CloseIcon className="size-3.5" />;
-    case "edit":
-    case "edit_note":
-      return <EditNoteIcon className="size-3.5" />;
-    case "settings":
-      return <SettingsIcon className="size-3.5" />;
-    case "user":
-      return <UserIcon className="size-3.5" />;
-    default:
-      return null;
-  }
-}
-
-function ActionChip({ action }: { action: string }) {
-  const config = AUDIT_ACTION_CONFIG[action as keyof typeof AUDIT_ACTION_CONFIG];
-  const label = config?.label ?? action;
-  const tone = config?.tone ?? "neutral";
-  const icon = config?.icon ?? "edit";
-
-  const toneClasses =
-    tone === "primary-soft"
-      ? "bg-primary-soft text-primary-soft-foreground"
-      : tone === "danger-soft"
-        ? "bg-danger-soft text-danger"
-        : "bg-surface-muted text-foreground";
-
-  const isRoleChange = action === "user:set-role";
-
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-label-sm font-medium",
-        toneClasses,
-      )}
-    >
-      {isRoleChange ? (
-        <span
-          className="size-2 rounded-full bg-warning"
-          aria-hidden="true"
-        />
-      ) : (
-        <ActionIcon icon={icon} />
-      )}
-      {label}
-    </span>
-  );
 }
 
 export default function AuditLogTable({
@@ -191,17 +117,13 @@ export default function AuditLogTable({
 
               {/* Action column: pill chip with icon */}
               <TableCell>
-                <ActionChip action={item.action} />
+                <AuditLogActionBadge action={item.action} withIcon />
               </TableCell>
 
               {/* Target column: Persian description */}
               <TableCell>
                 <span className="break-words text-body-sm text-foreground">
-                  <TargetDescription
-                    action={item.action}
-                    targetType={item.targetType}
-                    meta={item.meta}
-                  />
+                  <TargetDescription action={item.action} meta={item.meta} />
                 </span>
               </TableCell>
 

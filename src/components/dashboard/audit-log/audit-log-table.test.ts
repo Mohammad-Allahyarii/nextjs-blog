@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import AuditLogTable from "@/src/components/dashboard/audit-log/audit-log-table";
 import type { AuditLogListItem } from "@/src/lib/types/audit-log.types";
-import { auditLogSearchSchema } from "@/src/lib/validations/audit-log.schema";
 
 // The marker package throws outside the react-server condition, and the data
 // layer behind getAuditTargetHref must never build a client in a test.

@@ -1,14 +1,7 @@
-import type { ReactNode } from "react";
-
+import AuditLogActionBadge from "@/src/components/dashboard/audit-log/audit-log-action-badge";
 import AuditLogDetails from "@/src/components/dashboard/audit-log/audit-log-details";
-import CheckIcon from "@/src/components/icons/check-icon";
-import CloseIcon from "@/src/components/icons/close-icon";
-import EditNoteIcon from "@/src/components/icons/edit-note-icon";
-import SettingsIcon from "@/src/components/icons/settings-icon";
-import UserIcon from "@/src/components/icons/user-icon";
 import { AUDIT_ACTION_CONFIG } from "@/src/lib/constants/audit-log.constants";
 import type { AuditLogListItem } from "@/src/lib/types/audit-log.types";
-import type { AuditLogSearchParams } from "@/src/lib/validations/audit-log.schema";
 import { cn } from "@/src/lib/utils/ui.utils";
 import { formatDateTime } from "@/src/lib/utils/format-date";
 
@@ -16,60 +9,6 @@ type AuditLogCardListProps = {
   items: AuditLogListItem[];
   className?: string;
 };
-
-function ActionIcon({ icon }: { icon: string }) {
-  switch (icon) {
-    case "check":
-    case "check_circle":
-      return <CheckIcon className="size-3.5" />;
-    case "close":
-      return <CloseIcon className="size-3.5" />;
-    case "edit":
-    case "edit_note":
-      return <EditNoteIcon className="size-3.5" />;
-    case "settings":
-      return <SettingsIcon className="size-3.5" />;
-    case "user":
-      return <UserIcon className="size-3.5" />;
-    default:
-      return null;
-  }
-}
-
-function ActionChip({ action }: { action: string }) {
-  const config = AUDIT_ACTION_CONFIG[action as keyof typeof AUDIT_ACTION_CONFIG];
-  const label = config?.label ?? action;
-  const tone = config?.tone ?? "neutral";
-  const icon = config?.icon ?? "edit";
-
-  const toneClasses =
-    tone === "primary-soft"
-      ? "bg-primary-soft text-primary-soft-foreground"
-      : tone === "danger-soft"
-        ? "bg-danger-soft text-danger"
-        : "bg-surface-muted text-foreground";
-
-  const isRoleChange = action === "user:set-role";
-
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-label-sm font-medium shrink-0",
-        toneClasses,
-      )}
-    >
-      {isRoleChange ? (
-        <span
-          className="size-2 rounded-full bg-warning"
-          aria-hidden="true"
-        />
-      ) : (
-        <ActionIcon icon={icon} />
-      )}
-      {label}
-    </span>
-  );
-}
 
 function TargetDescription({
   action,
@@ -150,7 +89,7 @@ export default function AuditLogCardList({
                     )}
                   </div>
                 </div>
-                <ActionChip action={item.action} />
+                <AuditLogActionBadge action={item.action} withIcon className="shrink-0" />
               </div>
 
               {/* Target description */}
