@@ -99,7 +99,7 @@ describe("Dashboard profile links", () => {
     expect(link).toContain("نویسنده / مدیر سامانه");
     expect(link).toContain(`aria-label="${PROFILE_LABEL}"`);
     expect(link).toContain("focus-ring");
-    expect(link).not.toContain("hover:bg-surface-muted");
+    expect(link).toContain("hover:bg-surface-muted");
     expect(link).not.toContain('aria-label="خروج"');
     expect(link).not.toContain("<button");
 
@@ -107,22 +107,50 @@ describe("Dashboard profile links", () => {
     expect(logout).not.toBe("");
   });
 
-  it("keeps the same profile link inside the mobile more sheet", () => {
+  it("shows the sheet user card as information only and keeps logout", () => {
+    const html = renderToStaticMarkup(
+      createElement(UserCard, {
+        user: { name: "علی محمدی", image: null, role: "user" },
+        variant: "sheet",
+      }),
+    );
+
+    expect(html).toContain("علی محمدی");
+    expect(html).not.toContain(`href="${PROFILE_HREF}"`);
+    expect(html).toContain('aria-label="خروج"');
+  });
+
+  it("shows profile settings as a tile with an information-only user card", () => {
     const html = renderToStaticMarkup(
       createElement(MoreSheet, {
         open: false,
         onClose: () => {},
-        groups: [],
+        groups: [
+          {
+            label: "حساب",
+            items: [
+              {
+                label: PROFILE_LABEL,
+                href: PROFILE_HREF,
+                icon: "user",
+              },
+            ],
+          },
+        ],
         userCard: createElement(UserCard, {
           user: { name: "علی محمدی", image: null, role: "user" },
+          variant: "sheet",
         }),
       }),
     );
+    const profileLinks =
+      html.match(new RegExp(`<a[^>]*href="${PROFILE_HREF}"`, "g")) ?? [];
 
     expect(html).toContain("<dialog");
     expect(html).toContain('data-bottom-sheet=""');
     expect(html).toContain('aria-label="بیشتر"');
-    expect(profileLink(html)).toContain(`aria-label="${PROFILE_LABEL}"`);
+    expect(profileLinks).toHaveLength(1);
+    expect(profileLink(html)).toContain(PROFILE_LABEL);
     expect(html).toContain('aria-label="خروج"');
   });
 });

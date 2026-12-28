@@ -3,6 +3,7 @@ import { Suspense, cache } from "react";
 import { getCachedPendingCommentsCount } from "@/src/lib/cache/pending-comments.cache";
 import { getCachedPendingPostsCount } from "@/src/lib/cache/pending-posts.cache";
 import {
+  DASHBOARD_PROFILE_PATH,
   navGroups,
   type NavGroup,
 } from "@/src/lib/constants/dashboard.constants";
@@ -111,9 +112,12 @@ const BOTTOM_BAR_HREFS = [
 ];
 
 async function NavListWithPermissions() {
+  const groups = await getVisibleNavGroups();
+
   return (
     <NavList
-      groups={await getVisibleNavGroups()}
+      // Profile settings stays in the more sheet only; the sidebar user card links there.
+      groups={getRemainingNavGroups(groups, [DASHBOARD_PROFILE_PATH])}
       badgeCounts={await getNavBadgeCounts()}
     />
   );
@@ -133,18 +137,20 @@ async function BottomNavWithPermissions() {
       role={role ?? undefined}
       userCard={
         <Suspense fallback={<UserCardSkeleton />}>
-          <UserCardWithUser />
+          <UserCardWithUser variant="sheet" />
         </Suspense>
       }
     />
   );
 }
 
-async function UserCardWithUser() {
+async function UserCardWithUser(
+  { variant = "sidebar" }: { variant?: "sidebar" | "sheet" } = {},
+) {
   const user = await getCurrentUser();
   if (!user) return null;
 
-  return <UserCard user={user} />;
+  return <UserCard user={user} variant={variant} />;
 }
 
 const Dashboard = async ({ children }: LayoutProps<"/dashboard">) => {
@@ -157,7 +163,7 @@ const Dashboard = async ({ children }: LayoutProps<"/dashboard">) => {
     <Suspense
       fallback={
         <div className="inline-flex">
-          <Skeleton className="size-9 rounded-control" />
+          <Skeleton className="size-control-md rounded-control max-lg:size-control-touch" />
         </div>
       }
     >

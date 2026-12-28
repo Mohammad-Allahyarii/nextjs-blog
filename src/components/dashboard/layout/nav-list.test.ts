@@ -115,6 +115,27 @@ describe("NavList badges", () => {
     expect(html).not.toContain("border-t border-border");
   });
 
+  it("renders an untitled group without a heading", () => {
+    const html = renderToStaticMarkup(
+      createElement(NavList, {
+        groups: [
+          {
+            items: [
+              {
+                label: "پیشخوان",
+                href: "/dashboard",
+                icon: "dashboard",
+              },
+            ],
+          },
+        ],
+      }),
+    );
+
+    expect(html).toContain("پیشخوان");
+    expect(html).not.toContain("text-subtle-foreground");
+  });
+
   it("marks the current page row and leaves the others idle", () => {
     state.pathname = "/dashboard/admin/posts";
     const html = render();

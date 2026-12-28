@@ -29,19 +29,13 @@ type MoreSheetProps = {
 
 export const MORE_SHEET_ID = "dashboard-more-sheet";
 
-const PROFILE_HREF = "/dashboard/settings/profile";
-
 const SHEET_CLASS =
   "fixed inset-x-0 bottom-0 top-auto m-0 max-h-sheet-max w-full max-w-none overflow-hidden rounded-t-card border-0 border-t border-border bg-surface p-0 text-foreground shadow-card-hover open:flex open:flex-col backdrop:bg-foreground/40 lg:hidden";
 
-// The user card already links to the profile page, so the sheet hides that item.
+// The caller removes the bottom bar links; profile settings stays as a tile
+// because the sheet user card is information only.
 function getSheetGroups(groups: NavGroup[]): NavGroup[] {
-  return groups
-    .map((group) => ({
-      ...group,
-      items: group.items.filter((item) => item.href !== PROFILE_HREF),
-    }))
-    .filter((group) => group.items.length > 0);
+  return groups.filter((group) => group.items.length > 0);
 }
 
 /**

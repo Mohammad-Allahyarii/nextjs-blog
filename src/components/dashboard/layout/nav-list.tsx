@@ -42,22 +42,24 @@ export default function NavList({
     >
       {groups.map((group, index) => (
         <div
-          key={group.label}
+          key={group.label ?? `group-${index}`}
           className={cn(
             "flex flex-col",
             isSheet ? "gap-2" : "gap-1",
             !isSheet && index > 0 && "mt-3 border-t border-border pt-3",
           )}
         >
-          <p
-            className={
-              isSheet
-                ? "px-1 text-label-sm text-subtle-foreground"
-                : "px-3 pb-1 text-label-sm text-subtle-foreground"
-            }
-          >
-            {group.label}
-          </p>
+          {group.label !== undefined ? (
+            <p
+              className={
+                isSheet
+                  ? "px-1 text-label-sm text-subtle-foreground"
+                  : "px-3 pb-1 text-label-sm text-subtle-foreground"
+              }
+            >
+              {group.label}
+            </p>
+          ) : null}
           {isSheet ? (
             <div className="grid grid-cols-3 gap-2">
               {group.items.map(renderItem)}
