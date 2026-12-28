@@ -69,7 +69,7 @@ export default function ProfileSettingsSkeleton() {
               {FIELDS.map((key) => (
                 <div key={key} className="flex min-w-0 flex-col gap-1.5">
                   <Skeleton className="h-5 w-16" />
-                  <Skeleton className="h-11 w-full" />
+                  <Skeleton className="h-control-md w-full max-lg:h-control-touch" />
                 </div>
               ))}
             </div>

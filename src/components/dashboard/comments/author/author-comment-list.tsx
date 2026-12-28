@@ -62,7 +62,7 @@ export default function AuthorCommentList({ items }: AuthorCommentListProps) {
               <Link
                 href={`/blog/${item.post.slug}#comment-${item.id}`}
                 title={item.post.title}
-                className="focus-ring motion-fast flex min-w-0 items-center gap-1.5 rounded-control border border-rule-line bg-surface-notebook px-3 py-2 hover:border-border-strong"
+                className="focus-ring motion-fast flex min-h-control-touch min-w-0 items-center gap-1.5 rounded-control border border-rule-line bg-surface-notebook px-3 py-2 hover:border-border-strong lg:min-h-0"
               >
                 <span className="shrink-0 text-label-sm text-subtle-foreground">
                   {POST_PREFIX}

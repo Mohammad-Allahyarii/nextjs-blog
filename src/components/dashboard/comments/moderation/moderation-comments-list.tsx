@@ -99,9 +99,9 @@ function PostLink({ post }: { post: ModerationCommentListItem["post"] }) {
     <Link
       href={`/blog/${post.slug}`}
       title={post.title}
-      className="focus-ring motion-fast block min-w-0 truncate rounded-control text-label-md text-primary hover:underline"
+      className="focus-ring motion-fast flex min-h-control-touch min-w-0 items-center rounded-control text-label-md text-primary hover:underline lg:min-h-0"
     >
-      {post.title}
+      <span className="truncate">{post.title}</span>
     </Link>
   );
 }

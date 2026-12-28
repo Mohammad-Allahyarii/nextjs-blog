@@ -24,14 +24,14 @@ export default function UsersContentSkeleton() {
     >
       <div className="flex flex-col gap-3 border-b border-border bg-surface-notebook px-card py-3 md:flex-row md:flex-wrap md:items-end">
         <div className="w-full min-w-0 md:flex-1">
-          <Skeleton className="h-11 w-full" />
+          <Skeleton className="h-control-md w-full max-lg:h-control-touch" />
         </div>
         <div className="grid grid-cols-1 gap-3 md:flex md:flex-wrap md:items-end">
-          <Skeleton className="h-11 w-full md:w-44" />
-          <Skeleton className="h-11 w-full md:w-36" />
+          <Skeleton className="h-control-md w-full max-lg:h-control-touch md:w-44" />
+          <Skeleton className="h-control-md w-full max-lg:h-control-touch md:w-36" />
         </div>
         <div className="grid grid-cols-1 gap-3 md:flex md:items-end">
-          <Skeleton className="h-11 w-full md:w-32" />
+          <Skeleton className="h-control-md w-full max-lg:h-control-touch md:w-32" />
         </div>
       </div>
 
@@ -84,7 +84,7 @@ export default function UsersContentSkeleton() {
                 </TableCell>
                 <TableCell>
                   <div className="flex justify-end">
-                    <Skeleton className="size-9" />
+                    <Skeleton className="size-control-md max-lg:size-control-touch" />
                   </div>
                 </TableCell>
               </TableRow>
@@ -105,7 +105,7 @@ export default function UsersContentSkeleton() {
                     <Skeleton className="h-3 w-40 max-w-full" />
                   </div>
                 </div>
-                <Skeleton className="size-9 shrink-0" />
+                <Skeleton className="size-control-md max-lg:size-control-touch" />
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Skeleton className="h-6 w-16 rounded-chip" />

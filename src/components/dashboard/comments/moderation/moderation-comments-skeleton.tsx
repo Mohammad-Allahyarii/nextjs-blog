@@ -27,7 +27,7 @@ export default function ModerationCommentsSkeleton() {
       <div className="border-b border-border px-card">
         <div className="no-scrollbar flex w-full max-w-full gap-6 overflow-x-auto md:w-fit">
           {TABS.map((key) => (
-            <Skeleton key={key} className="h-11 w-16 shrink-0 rounded-none" />
+            <Skeleton key={key} className="h-control-touch w-16 shrink-0 rounded-none" />
           ))}
         </div>
       </div>
@@ -107,9 +107,9 @@ export default function ModerationCommentsSkeleton() {
                 </TableCell>
                 <TableCell>
                   <div className="flex flex-nowrap items-center justify-end gap-2">
-                    <Skeleton className="h-9 w-14 shrink-0" />
-                    <Skeleton className="h-9 w-12 shrink-0" />
-                    <Skeleton className="size-9 shrink-0" />
+                    <Skeleton className="h-control-sm w-14 shrink-0 max-lg:h-control-touch" />
+                    <Skeleton className="h-control-sm w-12 shrink-0 max-lg:h-control-touch" />
+                    <Skeleton className="size-control-md shrink-0 max-lg:size-control-touch" />
                   </div>
                 </TableCell>
               </TableRow>
@@ -141,7 +141,7 @@ export default function ModerationCommentsSkeleton() {
                 <Skeleton className="h-3 w-1/2" />
               </div>
 
-              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-control-md w-full max-lg:h-control-touch" />
 
               <div className="flex flex-wrap items-center gap-2">
                 <Skeleton className="h-3 w-20" />
@@ -149,9 +149,9 @@ export default function ModerationCommentsSkeleton() {
               </div>
 
               <div className="flex items-center gap-2">
-                <Skeleton className="h-9 flex-1" />
-                <Skeleton className="h-9 flex-1" />
-                <Skeleton className="size-11 shrink-0" />
+                <Skeleton className="h-control-sm flex-1 max-lg:h-control-touch" />
+                <Skeleton className="h-control-sm flex-1 max-lg:h-control-touch" />
+                <Skeleton className="size-control-touch shrink-0" />
               </div>
             </div>
           </li>

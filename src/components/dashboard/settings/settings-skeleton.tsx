@@ -24,7 +24,7 @@ export default function SettingsSkeleton() {
       ))}
 
       <div>
-        <Skeleton className="h-11 w-full md:w-36" />
+        <Skeleton className="h-control-md w-full max-lg:h-control-touch md:w-36" />
       </div>
     </div>
   );

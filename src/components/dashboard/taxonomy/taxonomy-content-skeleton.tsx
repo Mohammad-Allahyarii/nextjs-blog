@@ -39,7 +39,7 @@ export default function TaxonomyContentSkeleton({
         <div className="border-b border-border px-card">
           <div className="no-scrollbar flex w-full max-w-full gap-6 overflow-x-auto md:w-fit">
             {SUGGESTED_TABS.map((key) => (
-              <Skeleton key={key} className="h-11 w-16 shrink-0 rounded-none" />
+              <Skeleton key={key} className="h-control-touch w-16 shrink-0 rounded-none" />
             ))}
           </div>
         </div>
@@ -47,10 +47,10 @@ export default function TaxonomyContentSkeleton({
 
       <div className="flex flex-col gap-3 border-b border-border bg-surface-notebook px-card py-3 md:flex-row md:items-end">
         <div className="w-full min-w-0 md:flex-1">
-          <Skeleton className="h-11 w-full" />
+          <Skeleton className="h-control-md w-full max-lg:h-control-touch" />
         </div>
         <div className="grid grid-cols-1 gap-3 md:flex md:items-end">
-          <Skeleton className="h-11 w-full md:w-24" />
+          <Skeleton className="h-control-md w-full max-lg:h-control-touch md:w-24" />
         </div>
       </div>
 
@@ -107,7 +107,7 @@ export default function TaxonomyContentSkeleton({
                 </TableCell>
                 <TableCell>
                   <div className="flex justify-end">
-                    <Skeleton className="size-9" />
+                    <Skeleton className="size-control-md" />
                   </div>
                 </TableCell>
               </TableRow>
@@ -125,7 +125,7 @@ export default function TaxonomyContentSkeleton({
                   <Skeleton className="h-4 w-32 max-w-full" />
                   <Skeleton className="h-3 w-48 max-w-full" />
                 </div>
-                <Skeleton className="size-9 shrink-0" />
+                <Skeleton className="size-control-touch shrink-0" />
               </div>
 
               <Skeleton className="h-10 w-full" />
