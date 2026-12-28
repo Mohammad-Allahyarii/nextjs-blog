@@ -30,7 +30,7 @@ export default function AdminSignupChart({
   return (
     <figure
       className={cn(
-        "flex flex-col gap-3 rounded-card border border-border bg-surface p-card shadow-card",
+        "flex flex-col gap-3 rounded-card border border-border bg-surface p-card-compact shadow-card",
         className,
       )}
     >

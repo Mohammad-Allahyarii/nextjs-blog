@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
 
+import { cardVariants } from "@/src/components/ui/card";
 import Skeleton from "@/src/components/ui/skeleton";
 import { cn } from "@/src/lib/utils/ui.utils";
 
-const STAT_CARD_CLASS =
-  "flex flex-col gap-2 rounded-card border border-border bg-surface p-card shadow-card";
+const STAT_CARD_CLASS = cn(
+  cardVariants({ padding: "compact" }),
+  "flex flex-col gap-2",
+);
 
 function StatCardSkeleton({ className }: { className?: string }) {
   return (
@@ -20,7 +23,12 @@ function StatCardSkeleton({ className }: { className?: string }) {
 
 function PanelSkeleton({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-4 rounded-card border border-border bg-surface p-card shadow-card">
+    <div
+      className={cn(
+        cardVariants({ padding: "compact" }),
+        "flex flex-col gap-4",
+      )}
+    >
       <Skeleton className="h-6 w-24" />
       {children}
     </div>
@@ -55,23 +63,23 @@ export default function AdminOverviewSkeleton() {
       <PanelSkeleton>
         <StatGridSkeleton
           count={6}
-          className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-grid"
+          className="grid grid-cols-2 gap-grid-dashboard md:grid-cols-3"
         />
       </PanelSkeleton>
 
       <PanelSkeleton>
         <StatGridSkeleton
           count={5}
-          className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-grid"
+          className="grid grid-cols-2 gap-grid-dashboard md:grid-cols-3"
           lastCardClassName="col-span-2"
         />
       </PanelSkeleton>
 
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-grid-dashboard">
         <PanelSkeleton>
           <StatGridSkeleton
             count={4}
-            className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-grid"
+            className="grid grid-cols-2 gap-grid-dashboard lg:grid-cols-4"
           />
         </PanelSkeleton>
         <Skeleton className="h-56 w-full rounded-card" />

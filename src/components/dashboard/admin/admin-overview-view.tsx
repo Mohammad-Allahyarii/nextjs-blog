@@ -70,6 +70,7 @@ function RecentActivity({
   return (
     <Card
       title="فعالیت‌های اخیر"
+      padding="compact"
       actions={
         <Link href={AUDIT_LOG_PATH} className={VIEW_ALL_CLASS}>
           مشاهده‌ی همه
@@ -153,8 +154,8 @@ export default function AdminOverviewView({
   return (
     <div className={cn("flex flex-col gap-section-dashboard", className)}>
       {posts ? (
-        <Card title="مقاله‌ها">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-grid">
+        <Card title="مقاله‌ها" padding="compact">
+          <div className="grid grid-cols-2 gap-grid-dashboard md:grid-cols-3">
             {Object.values(PostStatus).map((status) => {
               const canOpenQueue =
                 status === PostStatus.PENDING && queueAccess.posts;
@@ -182,8 +183,8 @@ export default function AdminOverviewView({
       ) : null}
 
       {comments ? (
-        <Card title="نظرها">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-grid">
+        <Card title="نظرها" padding="compact">
+          <div className="grid grid-cols-2 gap-grid-dashboard md:grid-cols-3">
             {Object.values(CommentStatus).map((status) => {
               const canOpenQueue =
                 status === CommentStatus.PENDING && queueAccess.comments;
@@ -213,8 +214,8 @@ export default function AdminOverviewView({
 
       {users ? (
         <div className="flex flex-col gap-3">
-          <Card title="کاربران">
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-grid">
+          <Card title="کاربران" padding="compact">
+            <div className="grid grid-cols-2 gap-grid-dashboard lg:grid-cols-4">
               <OverviewStatCard
                 label="همه‌ی کاربران"
                 value={users.total}

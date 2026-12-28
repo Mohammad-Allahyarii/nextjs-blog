@@ -128,7 +128,7 @@ export default function StaffPostDetail({
         </div>
       </article>
 
-      <Card>
+      <Card padding="compact">
         <dl className="grid gap-4 sm:grid-cols-2">
           <InfoRow label="وضعیت">
             <PostStatusBadge status={post.status} />

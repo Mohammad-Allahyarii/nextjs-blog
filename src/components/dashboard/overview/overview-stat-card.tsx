@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import Icon, { type IconName } from "@/src/components/icons/icon";
+import { cardVariants } from "@/src/components/ui/card";
 import { cn } from "@/src/lib/utils/ui.utils";
 
 const countFormatter = new Intl.NumberFormat("fa-IR");
@@ -27,8 +28,16 @@ type OverviewStatCardProps = {
   className?: string;
 };
 
-const CARD_CLASS =
-  "flex flex-col gap-2 rounded-card border border-border bg-surface p-card shadow-card";
+// Dashboard tiles use the compact card padding; the link variant gets hover
+// lift and the stronger border from the shared card surface.
+const CARD_CLASS = cn(
+  cardVariants({ padding: "compact" }),
+  "flex flex-col gap-2",
+);
+const LINK_CARD_CLASS = cn(
+  cardVariants({ variant: "interactive", padding: "compact" }),
+  "focus-ring group flex flex-col gap-2",
+);
 
 /** Stat tile shared by the author home and the staff overview cards. */
 export default function OverviewStatCard({
@@ -67,14 +76,7 @@ export default function OverviewStatCard({
   }
 
   return (
-    <Link
-      href={href}
-      className={cn(
-        CARD_CLASS,
-        "focus-ring motion-fast group hover:border-border-strong hover:shadow-card-hover",
-        className,
-      )}
-    >
+    <Link href={href} className={cn(LINK_CARD_CLASS, className)}>
       {body}
     </Link>
   );
