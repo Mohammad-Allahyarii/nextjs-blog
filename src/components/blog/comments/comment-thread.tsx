@@ -136,11 +136,11 @@ function ReplyTo({ replyTo }: { replyTo: CommentReplyTarget | null }) {
   // A reply whose parent is hidden from this viewer keeps no name, so it only
   // says that the parent is gone.
   if (replyTo === null) {
-    return <p className="text-label text-subtle-foreground">{DELETED_PARENT}</p>;
+    return <p className="text-label-sm text-subtle-foreground">{DELETED_PARENT}</p>;
   }
 
   return (
-    <p className="text-label text-muted-foreground">
+    <p className="text-label-sm text-muted-foreground">
       {REPLY_TO_PREFIX}{" "}
       <a
         href={`#comment-${replyTo.commentId}`}
@@ -209,7 +209,7 @@ function CommentContent({
           </span>
           <time
             dateTime={comment.createdAt}
-            className="text-label text-subtle-foreground"
+            className="text-label-sm text-subtle-foreground"
           >
             {formatCommentDate(comment.createdAt)}
           </time>

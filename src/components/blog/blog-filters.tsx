@@ -3,11 +3,10 @@ import Link from "next/link";
 import Chip from "@/src/components/ui/chip";
 import {
   BLOG_PATH,
+  CATEGORIES_PATH,
   getBlogCategoryPath,
 } from "@/src/lib/constants/blog-routes.constants";
 import type { PublicCategoryChip } from "@/src/lib/utils/public-categories.utils";
-
-const ALL_CATEGORIES_HREF = "/categories";
 
 // The row scrolls sideways, so chips keep their width.
 const CHIP_CLASS = "shrink-0";
@@ -45,8 +44,8 @@ export default function BlogFilters({ chips }: BlogFiltersProps) {
           ))}
           <li className="shrink-0">
             <Link
-              href={ALL_CATEGORIES_HREF}
-              className="focus-ring motion-fast inline-flex min-h-11 items-center rounded-control px-2 text-label-md text-muted-foreground hover:text-primary lg:min-h-9"
+              href={CATEGORIES_PATH}
+              className="focus-ring motion-fast inline-flex min-h-control-touch items-center rounded-control px-2 text-label-md text-muted-foreground hover:text-primary lg:min-h-control-sm"
             >
               همه‌ی دسته‌ها
             </Link>

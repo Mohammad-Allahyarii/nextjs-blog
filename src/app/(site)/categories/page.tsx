@@ -18,7 +18,7 @@ export default async function CategoriesPage() {
   const categories = selectCategoryGridItems(await getCachedPublicCategories());
 
   return (
-    <div className="mx-auto flex w-full max-w-canvas flex-col gap-6 px-gutter py-section md:gap-8">
+    <div className="mx-auto flex w-full max-w-canvas flex-col gap-8 px-gutter py-section">
       <CategoriesHeader count={categories.length} />
       {categories.length === 0 ? (
         <EmptyState title="هنوز دسته‌بندی‌ای وجود ندارد" />

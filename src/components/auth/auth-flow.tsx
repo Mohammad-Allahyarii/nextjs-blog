@@ -73,7 +73,7 @@ export default function AuthFlow({
           <AuthBrandLink />
           <Link
             href="/"
-            className="focus-ring motion-fast inline-flex min-h-11 items-center gap-1.5 rounded-control px-1 text-label-md text-muted-foreground hover:text-primary"
+            className="focus-ring motion-fast inline-flex min-h-control-touch items-center gap-1.5 rounded-control px-1 text-label-md text-muted-foreground hover:text-primary lg:min-h-control-sm"
           >
             <span>بازگشت به خانه</span>
             <ChevronIcon direction="start" className="size-4 shrink-0" />

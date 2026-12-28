@@ -1,4 +1,5 @@
 import SectionTitle from "@/src/components/ui/section-title";
+import { CATEGORIES_PATH } from "@/src/lib/constants/blog-routes.constants";
 import type { PublicCategory } from "@/src/lib/types/public-category.types";
 import HomeCategoryTile from "./home-category-tile";
 import {
@@ -9,8 +10,6 @@ import {
 export { HOME_CATEGORY_LIMIT } from "./home-category-layout";
 
 export const HOME_CATEGORIES_HEADING_ID = "home-categories-heading";
-
-const CATEGORIES_PATH = "/categories";
 
 type HomeCategoriesProps = {
   categories: PublicCategory[];

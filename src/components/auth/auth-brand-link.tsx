@@ -7,7 +7,7 @@ export default function AuthBrandLink() {
   return (
     <Link
       href="/"
-      className="focus-ring motion-fast inline-flex min-h-11 items-center gap-2 rounded-control text-title-lg text-foreground hover:text-primary"
+      className="focus-ring motion-fast inline-flex min-h-control-touch items-center gap-2 rounded-control text-title-lg text-foreground hover:text-primary lg:min-h-control-sm"
     >
       <span
         aria-hidden="true"

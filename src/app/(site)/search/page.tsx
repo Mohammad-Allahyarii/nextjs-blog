@@ -18,7 +18,7 @@ import { selectSuggestedTags } from "@/src/lib/utils/public-tags.utils";
 import { getClientIp } from "@/src/lib/utils/request-ip";
 import { publicPostListParamsSchema } from "@/src/lib/validations/public-post.schema";
 
-const CONTENT_CLASS = "mx-auto flex w-full max-w-4xl flex-col gap-6 md:gap-8";
+const CONTENT_CLASS = "mx-auto flex w-full max-w-4xl flex-col gap-8";
 
 type SearchPageProps = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;

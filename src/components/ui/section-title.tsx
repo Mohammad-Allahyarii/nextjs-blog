@@ -29,14 +29,14 @@ export default function SectionTitle({
     >
       <h2
         id={id}
-        className="text-headline-md text-foreground md:text-headline-lg"
+        className="text-headline-lg text-foreground"
       >
         {title}
       </h2>
       {viewAllHref !== undefined ? (
         <Link
           href={viewAllHref}
-          className="focus-ring motion-fast inline-flex min-h-11 shrink-0 items-center gap-1 rounded-control text-label-lg text-primary hover:text-primary-hover md:min-h-0"
+          className="focus-ring motion-fast inline-flex min-h-control-touch shrink-0 items-center gap-1 rounded-control text-label-lg text-primary hover:text-primary-hover lg:min-h-0"
         >
           <span>{viewAllLabel}</span>
           <ChevronIcon direction="end" className="size-4 shrink-0" />

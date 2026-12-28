@@ -143,36 +143,34 @@ export default function HomeCategoryTile({
   return (
     <article
       className={cn(
-        "group relative grid min-h-18 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 rounded-card border border-border p-card text-start shadow-card motion-lift hover:-translate-y-1 hover:border-border-strong hover:shadow-card-hover motion-reduce:hover:translate-y-0 lg:min-h-45 lg:items-start lg:content-between",
+        "group relative flex min-h-18 items-center justify-between gap-4 rounded-card border border-border p-card text-start shadow-card motion-lift hover:-translate-y-1 hover:border-border-strong hover:shadow-card-hover motion-reduce:hover:translate-y-0 lg:min-h-45 lg:items-start",
         layout.large && "lg:p-featured",
         layout.spanClass,
         TONE_BACKGROUND[layout.tone],
         FOCUS_OUTLINE,
       )}
     >
-      <Heading
-        className={`col-start-1 row-start-1 ${headingSize} ${headingTone} motion-fast`}
-      >
-        {/* The pseudo-element makes the whole tile clickable while keeping one link. */}
-        <Link
-          href={getCategoryPath(category.slug)}
-          data-card-link
-          className="rounded-control after:absolute after:inset-0 focus-visible:outline-none"
-        >
-          {category.name}
-        </Link>
-      </Heading>
+      <div className="flex min-w-0 flex-col gap-y-2">
+        <Heading className={`${headingSize} ${headingTone} motion-fast`}>
+          {/* The pseudo-element makes the whole tile clickable while keeping one link. */}
+          <Link
+            href={getCategoryPath(category.slug)}
+            data-card-link
+            className="rounded-control after:absolute after:inset-0 focus-visible:outline-none"
+          >
+            {category.name}
+          </Link>
+        </Heading>
+
+        <span className={`text-label-md tabular-nums ${metaTone}`}>
+          {toPersianDigits(String(category.publishedPostCount))} مقاله
+        </span>
+      </div>
 
       <ChevronIcon
         direction="end"
-        className={`col-start-2 row-start-1 row-span-2 size-5 shrink-0 self-center group-hover:text-primary motion-fast lg:row-span-1 lg:size-6 lg:self-start ${metaTone}`}
+        className={`size-5 shrink-0 self-center group-hover:text-primary motion-fast lg:size-6 lg:self-start ${metaTone}`}
       />
-
-      <span
-        className={`col-start-1 row-start-2 text-label-md tabular-nums ${metaTone}`}
-      >
-        {toPersianDigits(String(category.publishedPostCount))} مقاله
-      </span>
     </article>
   );
 }

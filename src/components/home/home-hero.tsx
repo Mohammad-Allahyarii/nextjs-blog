@@ -145,7 +145,7 @@ type HomeHeroProps = {
 
 export default function HomeHero({ suggestedTags }: HomeHeroProps) {
   return (
-    <section className="relative isolate flex flex-col gap-8 overflow-hidden border-b border-border py-8 md:min-h-120 md:justify-center md:pb-8 md:pt-12">
+    <section className="relative isolate flex flex-col gap-8 overflow-hidden border-b border-border py-hero md:min-h-120 md:justify-center">
       <PaperDots />
 
       <div className="relative z-10 grid w-full grid-cols-1 items-center gap-8 lg:grid-cols-12">
@@ -170,7 +170,7 @@ export default function HomeHero({ suggestedTags }: HomeHeroProps) {
 
             <Link
               href={BLOG_PATH}
-              className="focus-ring motion-fast inline-flex min-h-11 items-center gap-1 rounded-control text-label-lg text-primary hover:text-primary-hover"
+              className="focus-ring motion-fast inline-flex min-h-control-touch items-center gap-1 rounded-control text-label-lg text-primary hover:text-primary-hover lg:min-h-control-sm"
             >
               <span>شروع مطالعه</span>
               <ChevronIcon direction="end" className="size-4 shrink-0" />

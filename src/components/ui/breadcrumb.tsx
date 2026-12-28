@@ -16,7 +16,7 @@ type BreadcrumbProps = {
 };
 
 const LINK_CLASS =
-  "focus-ring motion-fast inline-flex min-h-11 items-center rounded-control text-label-md text-subtle-foreground hover:text-primary md:min-h-0";
+  "focus-ring motion-fast inline-flex min-h-control-touch items-center rounded-control text-label-md text-subtle-foreground hover:text-primary lg:min-h-0";
 const CURRENT_CLASS = "text-label-md text-primary";
 const ITEM_CLASS = "text-label-md text-subtle-foreground";
 

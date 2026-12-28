@@ -41,7 +41,9 @@ describe("SectionTitle", () => {
     expect(html).toContain('href="/blog"');
     expect(html).toContain("مشاهده همه");
     expect(html).toContain("focus-ring");
+    expect(html).toContain("min-h-control-touch");
     expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain("text-headline-lg");
   });
 
   it("points the view all chevron to the inline end", () => {

@@ -92,7 +92,7 @@ export default function MostLikedList({ posts, cloudName }: MostLikedListProps) 
                 <div className="flex min-w-0 flex-col gap-1">
                   <Link
                     href={getBlogPostPath(post.slug)}
-                    className="focus-ring motion-fast inline-flex min-h-11 items-center rounded-control text-title-md text-foreground hover:text-primary md:min-h-6"
+                    className="focus-ring motion-fast inline-flex min-h-control-touch items-center rounded-control text-title-md text-foreground hover:text-primary lg:min-h-0"
                   >
                     {post.title}
                   </Link>
