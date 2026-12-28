@@ -5,9 +5,11 @@ type TableProps = ComponentProps<"table"> & {
   caption: string;
 };
 
+// Wide tables scroll inside their own container, so the page itself never
+// scrolls sideways on small screens.
 export function Table({ caption, className, children, ...props }: TableProps) {
   return (
-    <div className="w-full overflow-x-auto">
+    <div className="w-full max-w-full overflow-x-auto overscroll-x-contain">
       <table
         className={cn("w-full border-collapse text-start", className)}
         {...props}
@@ -41,7 +43,10 @@ export function TableBody({ className, ...props }: ComponentProps<"tbody">) {
 export function TableRow({ className, ...props }: ComponentProps<"tr">) {
   return (
     <tr
-      className={cn("motion-fast hover:bg-surface-notebook", className)}
+      className={cn(
+        "motion-fast hover:bg-surface-notebook motion-reduce:transition-none",
+        className,
+      )}
       {...props}
     />
   );
@@ -52,7 +57,7 @@ export function TableHead({ className, ...props }: ComponentProps<"th">) {
     <th
       scope="col"
       className={cn(
-        "px-4 py-3 text-start align-middle text-label-sm font-medium",
+        "px-6 py-4 text-start align-middle text-label-sm font-medium",
         className,
       )}
       {...props}
@@ -63,7 +68,7 @@ export function TableHead({ className, ...props }: ComponentProps<"th">) {
 export function TableCell({ className, ...props }: ComponentProps<"td">) {
   return (
     <td
-      className={cn("px-4 py-3.5 align-middle text-start", className)}
+      className={cn("px-6 py-3.5 align-middle text-start", className)}
       {...props}
     />
   );
