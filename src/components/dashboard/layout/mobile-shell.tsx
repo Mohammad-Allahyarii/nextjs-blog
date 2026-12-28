@@ -4,10 +4,13 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 
+import { ButtonLink } from "@/src/components/common/Button";
+import IconButton from "@/src/components/common/IconButton";
 import Icon from "@/src/components/icons/icon";
 import Avatar from "@/src/components/ui/avatar";
 import ThemeToggle from "@/src/components/ui/theme-toggle";
 import { MORE_SHEET_ID } from "@/src/components/dashboard/layout/more-sheet";
+import { DASHBOARD_PROFILE_PATH } from "@/src/lib/constants/dashboard.constants";
 import { BLOG_NAME } from "@/src/lib/constants/initial.constants";
 import {
   getDashboardMoreSheetServerSnapshot,
@@ -15,6 +18,8 @@ import {
   setDashboardMoreSheetOpen,
   subscribeDashboardMoreSheet,
 } from "@/src/lib/utils/dashboard-more-sheet.utils";
+
+const PROFILE_LABEL = "تنظیمات پروفایل";
 
 type MobileShellProps = {
   userName: string;
@@ -34,19 +39,20 @@ export default function MobileShell({
   );
 
   return (
-    <header className="sticky top-0 z-30 flex min-h-topbar items-center justify-between gap-2 border-b border-border bg-surface px-5 pt-[env(safe-area-inset-top)] lg:hidden">
+    <header className="sticky top-0 z-30 flex min-h-topbar items-center justify-between gap-2 border-b border-border bg-surface px-5 pt-safe lg:hidden">
       <div className="flex min-w-0 items-center gap-2">
-        <button
-          type="button"
-          aria-label="باز کردن منوی پیشخوان"
+        <IconButton
+          label="باز کردن منوی پیشخوان"
+          variant="outline"
+          size="icon"
           aria-haspopup="dialog"
           aria-expanded={sheetOpen}
           aria-controls={MORE_SHEET_ID}
           onClick={() => setDashboardMoreSheetOpen(true)}
-          className="focus-ring motion-fast grid size-11 shrink-0 place-items-center rounded-control border border-border bg-surface text-foreground hover:border-primary hover:text-primary"
+          className="shrink-0"
         >
-          <Icon name="menu" className="size-5" />
-        </button>
+          <Icon name="menu" />
+        </IconButton>
         <Link
           href="/"
           className="focus-ring motion-fast inline-flex min-h-11 min-w-0 items-center gap-2 rounded-control px-1 text-foreground hover:text-primary"
@@ -61,13 +67,14 @@ export default function MobileShell({
       <div className="flex shrink-0 items-center gap-1">
         {notifications}
         <ThemeToggle />
-        <Link
-          href="/dashboard/settings/profile"
-          aria-label="تنظیمات پروفایل"
-          className="focus-ring motion-fast inline-flex size-11 items-center justify-center rounded-control border border-border bg-surface hover:border-primary"
+        <ButtonLink
+          href={DASHBOARD_PROFILE_PATH}
+          variant="outline"
+          size="icon"
+          aria-label={PROFILE_LABEL}
         >
           <Avatar name={userName} src={userImage} size="sm" />
-        </Link>
+        </ButtonLink>
       </div>
     </header>
   );

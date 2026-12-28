@@ -1,7 +1,11 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+
+import { ButtonLink } from "@/src/components/common/Button";
 import Avatar from "@/src/components/ui/avatar";
 import ThemeToggle from "@/src/components/ui/theme-toggle";
+import { DASHBOARD_PROFILE_PATH } from "@/src/lib/constants/dashboard.constants";
+
+const PROFILE_LABEL = "تنظیمات پروفایل";
 
 type TopbarProps = {
   userName: string;
@@ -19,13 +23,14 @@ export default function Topbar({
       <div className="flex items-center gap-2">
         {notifications}
         <ThemeToggle />
-        <Link
-          href="/dashboard/settings/profile"
-          aria-label="تنظیمات پروفایل"
-          className="focus-ring motion-fast inline-flex size-10 items-center justify-center rounded-control border border-border bg-surface hover:border-primary"
+        <ButtonLink
+          href={DASHBOARD_PROFILE_PATH}
+          variant="outline"
+          size="icon"
+          aria-label={PROFILE_LABEL}
         >
           <Avatar name={userName} src={userImage} size="sm" />
-        </Link>
+        </ButtonLink>
       </div>
     </header>
   );

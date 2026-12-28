@@ -11,7 +11,10 @@ type IconButtonProps = Omit<
   size?: "md" | "lg";
 };
 
-const sizes = { md: "size-9", lg: "size-11" };
+const sizes = {
+  md: "size-control-sm max-lg:size-control-touch",
+  lg: "size-control-touch",
+};
 
 export default function IconButton({
   icon,
@@ -32,7 +35,7 @@ export default function IconButton({
       )}
       {...props}
     >
-      <Icon name={icon} className="size-5" />
+      <Icon name={icon} className="size-icon-md" />
     </button>
   );
 }

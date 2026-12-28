@@ -17,7 +17,7 @@ type SidebarProps = {
 };
 
 const SIDE_LINK_CLASS =
-  "focus-ring motion-fast flex h-11 items-center gap-3 rounded-control px-3 text-label-md text-muted-foreground hover:bg-surface-muted hover:text-foreground";
+  "focus-ring motion-fast flex h-9 items-center gap-3 rounded-control px-3 text-label-md text-muted-foreground hover:bg-surface-muted hover:text-foreground";
 
 export default function Sidebar({ nav, user, role }: SidebarProps) {
   return (
