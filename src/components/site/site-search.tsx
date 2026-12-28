@@ -18,34 +18,57 @@ import {
 
 const TRIGGER_LABEL = "جستجو در مقاله‌ها";
 
+// Matches Tailwind's md breakpoint, where the desktop header trigger takes over.
+const DESKTOP_MEDIA_QUERY = "(min-width: 48rem)";
+
+type TriggerSource = "mobile" | "desktop";
 
 type SearchTriggerProps = {
-  onClick?: () => void;
+  onClick?: (source: TriggerSource) => void;
   buttonRef?: React.Ref<HTMLButtonElement>;
+  mobileButtonRef?: React.Ref<HTMLButtonElement>;
   /** True while the dialog is open. */
   expanded?: boolean;
 };
 
-/** The header button. It renders the same way in the prerendered fallback. */
+/**
+ * The header search entry. It renders the same way in the prerendered fallback.
+ * Below md and from md up it opens the same search dialog, so each viewport
+ * width shows exactly one search button.
+ */
 export function SearchTrigger({
   onClick,
   buttonRef,
+  mobileButtonRef,
   expanded = false,
 }: SearchTriggerProps) {
   return (
-    // Below md the bottom nav carries the search action, so the trigger stays hidden.
-    <IconButton
-      ref={buttonRef}
-      label={TRIGGER_LABEL}
-      variant="outline"
-      size="icon"
-      aria-haspopup="dialog"
-      aria-expanded={expanded}
-      onClick={onClick}
-      className="hidden shrink-0 md:grid"
-    >
-      <SearchIcon />
-    </IconButton>
+    <>
+      <IconButton
+        ref={mobileButtonRef}
+        label={TRIGGER_LABEL}
+        variant="outline"
+        size="icon"
+        aria-haspopup="dialog"
+        aria-expanded={expanded}
+        onClick={() => onClick?.("mobile")}
+        className="shrink-0 md:hidden"
+      >
+        <SearchIcon />
+      </IconButton>
+      <IconButton
+        ref={buttonRef}
+        label={TRIGGER_LABEL}
+        variant="outline"
+        size="icon"
+        aria-haspopup="dialog"
+        aria-expanded={expanded}
+        onClick={() => onClick?.("desktop")}
+        className="hidden shrink-0 md:grid"
+      >
+        <SearchIcon />
+      </IconButton>
+    </>
   );
 }
 
@@ -59,6 +82,8 @@ export default function SiteSearch({ tags, categories }: SiteSearchProps) {
   const pathname = usePathname();
   const search = useSearchParams().toString();
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const mobileButtonRef = useRef<HTMLButtonElement>(null);
+  const lastTrigger = useRef<TriggerSource>("desktop");
   const wasOpen = useRef(false);
 
   // The dialog belongs to the page it was opened on, so any route or query
@@ -72,6 +97,9 @@ export default function SiteSearch({ tags, categories }: SiteSearchProps) {
     function handleShortcut(event: KeyboardEvent) {
       if (!isSearchShortcut(event)) return;
       event.preventDefault();
+      lastTrigger.current = window.matchMedia(DESKTOP_MEDIA_QUERY).matches
+        ? "desktop"
+        : "mobile";
       setOpenRoute(routeKey);
     }
 
@@ -79,11 +107,22 @@ export default function SiteSearch({ tags, categories }: SiteSearchProps) {
     return () => window.removeEventListener("keydown", handleShortcut);
   }, [routeKey]);
 
-  // Closing hands the keyboard back to the button that opened the dialog.
+  // Closing hands the keyboard back to the trigger that opened the dialog.
   useEffect(() => {
-    if (wasOpen.current && !isOpen) buttonRef.current?.focus();
+    if (wasOpen.current && !isOpen) {
+      const target =
+        lastTrigger.current === "mobile"
+          ? mobileButtonRef.current
+          : buttonRef.current;
+      target?.focus();
+    }
     wasOpen.current = isOpen;
   }, [isOpen]);
+
+  function handleTriggerClick(source: TriggerSource) {
+    lastTrigger.current = source;
+    setOpenRoute(routeKey);
+  }
 
   function handleNavigate(query: string) {
     setOpenRoute(null);
@@ -94,8 +133,9 @@ export default function SiteSearch({ tags, categories }: SiteSearchProps) {
     <>
       <SearchTrigger
         buttonRef={buttonRef}
+        mobileButtonRef={mobileButtonRef}
         expanded={isOpen}
-        onClick={() => setOpenRoute(routeKey)}
+        onClick={handleTriggerClick}
       />
       <SearchDialog
         open={isOpen}

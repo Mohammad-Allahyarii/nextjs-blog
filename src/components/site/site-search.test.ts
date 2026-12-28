@@ -37,12 +37,16 @@ function render(props: Partial<SearchProps> = {}): string {
   );
 }
 
+function triggers(html: string): string[] {
+  return Array.from(html.matchAll(/<button[^>]*>/g), (match) => match[0]);
+}
+
 function trigger(html: string): string {
-  const match = html.match(/<button[^>]*>/);
+  const match = triggers(html)[0];
 
-  if (match === null) throw new Error("no trigger button");
+  if (match === undefined) throw new Error("no trigger button");
 
-  return match[0];
+  return match;
 }
 
 describe("SiteSearch", () => {
@@ -66,11 +70,24 @@ describe("SiteSearch", () => {
     expect(attrs).toContain("focus-ring");
   });
 
-  it("hides the header trigger below md, where the bottom bar has search", () => {
-    const attrs = trigger(render());
+  it("shows a dialog trigger below md only", () => {
+    const html = render();
+    const [mobile, desktop] = triggers(html);
 
-    expect(attrs).toContain("hidden");
-    expect(attrs).toContain("md:grid");
+    expect(mobile).toContain("md:hidden");
+    expect(mobile).toContain('aria-label="جستجو در مقاله‌ها"');
+    expect(mobile).toContain('aria-haspopup="dialog"');
+    expect(mobile).toContain("max-lg:size-control-touch");
+    expect(mobile).toContain("focus-ring");
+    expect(desktop).toContain("hidden shrink-0 md:grid");
+  });
+
+  it("renders both header triggers as dialog buttons, not links", () => {
+    const html = render();
+
+    expect(triggers(html)).toHaveLength(2);
+    expect(html).not.toContain("<a");
+    expect(html).not.toContain('href="/search"');
   });
 
   it("keeps the dialog closed at first", () => {
