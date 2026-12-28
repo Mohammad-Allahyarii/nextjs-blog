@@ -6,6 +6,7 @@ import { useOptimistic, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { setPostLikeAction } from "@/src/app/(site)/blog/actions";
+import { Button } from "@/src/components/common/Button";
 import HeartIcon from "@/src/components/icons/heart-icon";
 import { toPersianDigits } from "@/src/lib/utils/digits.utils";
 import { buildAuthLoginPath } from "@/src/lib/utils/callback-path.utils";
@@ -96,19 +97,21 @@ export default function LikeButton({
   }
 
   return (
-    <button
+    <Button
       type="button"
+      variant="outline"
+      size="md"
       aria-pressed={shown.liked}
       aria-label={shown.liked ? "برداشتن پسند از این مقاله" : "پسندیدن این مقاله"}
       aria-busy={pending || undefined}
       onClick={handleClick}
       className={cn(
-        "inline-flex h-11 items-center justify-center gap-2 rounded-control border border-border bg-surface px-4 text-label-md tabular-nums motion-fast hover:border-primary hover:text-primary focus-ring sm:h-10",
+        "tabular-nums",
         shown.liked ? "text-primary" : "text-muted-foreground",
       )}
     >
-      <HeartIcon filled={shown.liked} className="size-5" />
+      <HeartIcon filled={shown.liked} />
       <span>{toPersianDigits(String(shown.count))}</span>
-    </button>
+    </Button>
   );
 }

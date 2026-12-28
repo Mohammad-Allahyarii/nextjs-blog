@@ -2,6 +2,7 @@
 
 import { toast } from "sonner";
 
+import { Button } from "@/src/components/common/Button";
 import Icon from "@/src/components/icons/icon";
 
 const COPY_LABEL = "کپی پیوند";
@@ -10,10 +11,6 @@ const COPIED_MESSAGE = "لینک کپی شد";
 const COPY_FAILED_MESSAGE = "کپی انجام نشد";
 // One fixed id, so a new click replaces the previous toast instead of stacking.
 const FEEDBACK_TOAST_ID = "post-link-copy";
-
-// The same outlined look as the like button next to it.
-const ACTION_BUTTON =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-control border border-border bg-surface px-4 text-label-md text-muted-foreground motion-fast hover:border-primary hover:text-primary focus-ring sm:h-10";
 
 /** The old selection method, for a browser without the async clipboard API. */
 function legacyCopy(text: string): boolean {
@@ -95,23 +92,27 @@ export default function PostShareActions({ title }: PostShareActionsProps) {
 
   return (
     <div className="flex items-center gap-2">
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="md"
         onClick={handleCopy}
-        className={`${ACTION_BUTTON} hidden sm:inline-flex`}
+        className="hidden text-muted-foreground sm:inline-flex"
       >
-        <Icon name="link" className="size-5" />
+        <Icon name="link" />
         {COPY_LABEL}
-      </button>
+      </Button>
 
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="md"
         onClick={handleShare}
-        className={ACTION_BUTTON}
+        className="text-muted-foreground"
       >
-        <Icon name="share" className="size-5" />
+        <Icon name="share" />
         {SHARE_LABEL}
-      </button>
+      </Button>
     </div>
   );
 }
