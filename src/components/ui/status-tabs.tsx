@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 
+import Badge from "@/src/components/ui/badge";
 import { toPersianDigits } from "@/src/lib/utils/digits.utils";
 import { cn } from "@/src/lib/utils/ui.utils";
 
@@ -73,16 +74,12 @@ export default function StatusTabs({
         >
           {item.label}
           {typeof item.count === "number" ? (
-            <span
-              className={cn(
-                "inline-flex min-w-6 items-center justify-center rounded-chip px-2 py-0.5 text-label-sm tabular-nums",
-                item.active
-                  ? "bg-primary-soft text-primary-soft-foreground"
-                  : "bg-surface-muted text-subtle-foreground",
-              )}
+            <Badge
+              variant={item.active ? "info" : "neutral"}
+              className="min-w-6 justify-center tabular-nums"
             >
               {toPersianDigits(String(item.count))}
-            </span>
+            </Badge>
           ) : null}
         </Link>
       ))}

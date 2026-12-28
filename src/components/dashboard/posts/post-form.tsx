@@ -27,6 +27,7 @@ import TagPicker from "@/src/components/dashboard/posts/tag-picker";
 import { useDraftAutosave } from "@/src/components/dashboard/posts/use-draft-autosave";
 import { useUnsavedChangesGuard } from "@/src/components/dashboard/posts/use-unsaved-changes-guard";
 import AlertIcon from "@/src/components/icons/alert-icon";
+import Badge from "@/src/components/ui/badge";
 import Select, { type SelectOption } from "@/src/components/ui/select";
 import Textarea from "@/src/components/ui/textarea";
 import { useToast } from "@/src/components/ui/toast";
@@ -405,9 +406,9 @@ export default function PostForm(props: PostFormProps) {
               </ul>
             </div>
           </div>
-          <span className="shrink-0 self-start rounded-chip border border-danger bg-surface px-2.5 py-0.5 text-label-sm text-danger">
+          <Badge variant="danger" className="shrink-0 self-start">
             {toPersianDigits(String(summaryErrors.length))} {ERROR_SUMMARY_COUNT}
-          </span>
+          </Badge>
         </div>
       ) : null}
 

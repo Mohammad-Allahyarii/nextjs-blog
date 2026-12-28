@@ -7,6 +7,7 @@ import StatusArt, { type StatusArtKind } from "@/src/components/common/status-ar
 import HouseIcon from "@/src/components/icons/house-icon";
 import RefreshIcon from "@/src/components/icons/refresh-icon";
 import SearchIcon from "@/src/components/icons/search-icon";
+import Badge from "@/src/components/ui/badge";
 import { BLOG_PATH, SEARCH_PATH } from "@/src/lib/constants/blog-routes.constants";
 import { BLOG_NAME } from "@/src/lib/constants/initial.constants";
 import { cn } from "@/src/lib/utils/ui.utils";
@@ -189,9 +190,9 @@ export default function StatusPage({
     >
       {art ? <StatusArt kind={art} /> : null}
 
-      <span className="rounded-chip bg-primary-soft px-3 py-1 text-label-md tabular-nums text-primary-soft-foreground">
+      <Badge variant="info" className="tabular-nums">
         {code}
-      </span>
+      </Badge>
 
       <div className="flex max-w-md flex-col gap-2">
         <h1

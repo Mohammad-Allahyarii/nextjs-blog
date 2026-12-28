@@ -52,11 +52,8 @@ function TagList({ tags }: { tags: StaffPostDetailData["tags"] }) {
   return (
     <ul className="flex flex-wrap gap-1.5">
       {tags.map((tag) => (
-        <li
-          key={tag.id}
-          className="inline-flex items-center rounded-chip bg-surface-muted px-2.5 py-0.5 text-label-sm text-muted-foreground"
-        >
-          {tag.name}
+        <li key={tag.id}>
+          <Badge>{tag.name}</Badge>
         </li>
       ))}
     </ul>
