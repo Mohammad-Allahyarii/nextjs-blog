@@ -141,20 +141,20 @@ export default function AuditLogToolbar({
       />
 
       {chips.length > 0 ? (
-        <ul className="flex flex-wrap items-center gap-2">
+        <ul className="flex flex-wrap items-center gap-2 max-lg:gap-4">
           {chips.map((chip) => (
             <li key={chip.key}>
               <Badge variant="neutral">
                 <span className="truncate">
                   {chip.label}:{" "}
-                  <span dir="ltr" className="text-label">
+                  <span dir="ltr" className="text-label-sm">
                     {chip.value}
                   </span>
                 </span>
                 <Link
                   href={chip.removeHref}
                   aria-label={`حذف فیلتر ${chip.label}`}
-                  className="focus-ring motion-fast -me-0.5 rounded-chip p-0.5 text-muted-foreground hover:text-foreground"
+                  className="focus-ring motion-fast relative -me-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-chip p-0.5 text-muted-foreground hover:text-foreground max-lg:after:absolute max-lg:after:-inset-2.5 max-lg:after:content-['']"
                 >
                   <CloseIcon className="size-3" />
                 </Link>

@@ -31,7 +31,7 @@ function InfoRow({
 }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <dt className="text-label text-subtle-foreground">{label}</dt>
+      <dt className="text-label-sm text-subtle-foreground">{label}</dt>
       <dd className="text-body-sm text-foreground" dir={ltr ? "ltr" : undefined}>
         {value}
       </dd>
@@ -56,7 +56,7 @@ export default function UserDetailView({
 
   return (
     <div className={cn("flex flex-col gap-grid", className)}>
-      <Card>
+      <Card padding="compact">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <Avatar name={user.name} src={user.image} size="lg" />
           <div className="flex flex-col gap-2 text-start">
@@ -75,7 +75,7 @@ export default function UserDetailView({
         </div>
       </Card>
 
-      <Card title="اطلاعات حساب">
+      <Card title="اطلاعات حساب" padding="compact">
         <dl className="grid gap-4 sm:grid-cols-2">
           <InfoRow label="شناسه" value={user.id} ltr />
           <InfoRow label="ایمیل" value={user.email} ltr />
@@ -85,7 +85,7 @@ export default function UserDetailView({
       </Card>
 
       {user.banned ? (
-        <Card title="وضعیت بن">
+        <Card title="وضعیت بن" padding="compact">
           <dl className="grid gap-4 sm:grid-cols-2">
             <InfoRow label="دلیل" value={user.banReason ?? "بدون توضیح"} />
             <InfoRow
@@ -97,7 +97,7 @@ export default function UserDetailView({
       ) : null}
 
       {actions && hasAnyAction ? (
-        <Card title="عملیات">
+        <Card title="عملیات" padding="compact">
           <div className="flex flex-wrap items-center gap-2">
             {actions.canBan ? (
               <Button
