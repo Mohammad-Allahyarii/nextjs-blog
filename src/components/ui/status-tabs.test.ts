@@ -51,6 +51,9 @@ describe("StatusTabs", () => {
     expect(html).toContain("<nav");
     expect(html).toContain('aria-label="وضعیت دیدگاه‌ها"');
     expect(html).toContain("no-scrollbar");
+    expect(html).toContain("min-h-control-touch");
+    expect(html).toContain("py-4");
+    expect(html).not.toContain("h-11");
     expect(html.match(/<a /g)).toHaveLength(3);
   });
 

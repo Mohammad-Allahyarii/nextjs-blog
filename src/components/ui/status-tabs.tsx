@@ -66,7 +66,7 @@ export default function StatusTabs({
           href={item.href}
           aria-current={item.active ? "page" : undefined}
           className={cn(
-            "focus-ring inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-1 text-label-md motion-fast",
+            "focus-ring inline-flex min-h-control-touch shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-1 py-4 text-label-md motion-fast",
             item.active
               ? "border-primary text-primary"
               : "border-transparent text-muted-foreground hover:border-border-strong hover:text-foreground",

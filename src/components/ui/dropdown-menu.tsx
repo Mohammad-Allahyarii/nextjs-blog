@@ -99,7 +99,7 @@ type DropdownMenuItemProps = DropdownMenuItemBase &
   );
 
 const itemStyles =
-  "flex w-full items-center gap-2 rounded-control px-3 py-2 text-start text-body-sm motion-fast focus-ring disabled:pointer-events-none disabled:opacity-50";
+  "flex min-h-control-touch w-full items-center gap-2 rounded-control px-3 py-2 text-start text-body-sm motion-fast focus-ring disabled:pointer-events-none disabled:opacity-50 lg:min-h-control-sm";
 
 function closeMenu(element: HTMLElement) {
   const popover = element.closest("[popover]");

@@ -21,7 +21,7 @@ export type SelectProps = NativeSelectProps & {
 // Heights match Input md: compact at lg, 44 touch below.
 const sizeStyles: Record<InputSize, string> = {
   sm: "h-control-sm max-lg:h-control-touch ps-3.5 pe-9 text-body-sm max-lg:text-body-lg",
-  md: "h-control-md max-lg:h-control-touch ps-4 pe-10 text-body-md max-lg:text-body-lg",
+  md: "h-control-md max-lg:h-control-touch ps-3.5 pe-10 text-label-md max-lg:text-body-lg",
   lg: "h-control-touch ps-4 pe-10 text-body-md max-lg:text-body-lg",
 };
 
