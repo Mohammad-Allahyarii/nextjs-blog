@@ -18,7 +18,7 @@ export default function PostsContentSkeleton() {
       <div className="border-b border-border px-card">
         <div className="no-scrollbar flex w-full max-w-full gap-6 overflow-x-auto md:w-fit">
           {TABS.map((key) => (
-            <Skeleton key={key} className="h-11 w-16 shrink-0 rounded-none" />
+            <Skeleton key={key} className="h-control-touch w-16 shrink-0 rounded-none" />
           ))}
         </div>
       </div>

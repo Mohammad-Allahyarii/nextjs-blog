@@ -12,7 +12,7 @@ export default function StaffPostDetailSkeleton() {
     <div aria-busy="true" className="flex flex-col gap-section-dashboard">
       <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <Skeleton className="h-11 w-2/3 max-w-full md:h-12" />
-        <Skeleton className="h-11 w-36 shrink-0" />
+        <Skeleton className="h-control-md w-36 shrink-0 max-lg:h-control-touch" />
       </div>
 
       <div className="flex flex-col gap-grid">
@@ -44,7 +44,7 @@ export default function StaffPostDetailSkeleton() {
           </div>
         </div>
 
-        <div className="rounded-card border border-border bg-surface p-card shadow-card">
+        <div className="rounded-card border border-border bg-surface p-card-compact shadow-card">
           <div className="grid gap-4 sm:grid-cols-2">
             {METADATA_ROWS.map((key) => (
               <div key={key} className="flex flex-col gap-0.5">

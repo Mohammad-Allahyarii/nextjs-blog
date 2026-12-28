@@ -37,9 +37,9 @@ function StaffPostIdentity({ item }: { item: StaffPostListItem }) {
       <Link
         href={getStaffPostPath(item.id)}
         title={item.title}
-        className="focus-ring motion-fast line-clamp-2 rounded-control text-label-md text-foreground hover:text-primary"
+        className="focus-ring motion-fast inline-flex min-h-control-touch w-full items-center rounded-control text-label-md text-foreground hover:text-primary lg:min-h-0"
       >
-        {item.title}
+        <span className="line-clamp-2 min-w-0">{item.title}</span>
       </Link>
       <span
         dir="ltr"

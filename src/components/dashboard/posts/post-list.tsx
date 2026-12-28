@@ -29,9 +29,9 @@ function PostIdentity({ item }: { item: PostListItem }) {
     <div className="flex min-w-0 flex-col gap-0.5">
       <Link
         href={getEditPostPath(item.id)}
-        className="focus-ring motion-fast truncate rounded-control text-label-md text-foreground hover:text-primary"
+        className="focus-ring motion-fast inline-flex min-h-control-touch max-w-full items-center rounded-control text-label-md text-foreground hover:text-primary lg:min-h-0"
       >
-        {item.title}
+        <span className="truncate">{item.title}</span>
       </Link>
       <span
         dir="ltr"

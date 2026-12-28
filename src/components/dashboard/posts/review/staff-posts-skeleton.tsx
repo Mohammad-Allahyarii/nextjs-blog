@@ -27,7 +27,7 @@ export default function StaffPostsSkeleton() {
       <div className="border-b border-border px-card">
         <div className="no-scrollbar flex w-full max-w-full gap-6 overflow-x-auto md:w-fit">
           {TABS.map((key) => (
-            <Skeleton key={key} className="h-11 w-16 shrink-0 rounded-none" />
+            <Skeleton key={key} className="h-control-touch w-16 shrink-0 rounded-none" />
           ))}
         </div>
       </div>
@@ -91,8 +91,8 @@ export default function StaffPostsSkeleton() {
                 </TableCell>
                 <TableCell>
                   <div className="flex flex-nowrap items-center justify-end gap-2">
-                    <Skeleton className="h-9 w-16 shrink-0" />
-                    <Skeleton className="h-9 w-32 shrink-0" />
+                    <Skeleton className="h-control-sm w-16 shrink-0 max-lg:h-control-touch" />
+                    <Skeleton className="h-control-sm w-32 shrink-0 max-lg:h-control-touch" />
                   </div>
                 </TableCell>
               </TableRow>
@@ -122,8 +122,8 @@ export default function StaffPostsSkeleton() {
               </div>
 
               <div className="flex items-center gap-2">
-                <Skeleton className="h-9 flex-1" />
-                <Skeleton className="h-9 flex-1" />
+                <Skeleton className="h-control-sm flex-1 max-lg:h-control-touch" />
+                <Skeleton className="h-control-sm flex-1 max-lg:h-control-touch" />
               </div>
             </div>
           </li>

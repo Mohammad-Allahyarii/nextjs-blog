@@ -65,7 +65,7 @@ function ApprovePostForm({ postId }: ApprovePostFormProps) {
 function DecisionHeader({ status }: { status: PostStatus }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="text-title-md text-foreground">{DECISION_TITLE}</h2>
+      <h2 className="text-title-lg text-foreground">{DECISION_TITLE}</h2>
       <span className="text-label-sm text-subtle-foreground">
         {POST_STATUS_LABELS[status]}
       </span>
