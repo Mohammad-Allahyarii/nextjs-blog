@@ -50,10 +50,14 @@ function buildRangeText(
   return itemLabel === undefined ? range : `${range} ${itemLabel}`;
 }
 
+// 44px touch targets below lg; compact 36px controls from lg up. Chevrons
+// follow the reading direction through ChevronIcon.
 const itemBase =
-  "inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-control border px-3 text-label-md motion-fast focus-ring sm:h-10 sm:min-w-10";
+  "inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-control border px-4 text-label-sm motion-fast focus-ring lg:h-9 lg:min-w-9";
+const pageBase =
+  "inline-flex size-11 shrink-0 items-center justify-center rounded-control border text-label-sm tabular-nums motion-fast focus-ring lg:size-9";
 const itemIdle =
-  "border-border bg-surface text-muted-foreground hover:border-border-strong hover:bg-surface-muted hover:text-foreground";
+  "border-border bg-surface text-foreground hover:border-border-strong hover:bg-surface-muted hover:text-primary";
 const itemActive = "border-primary bg-primary font-medium text-on-primary";
 const itemDisabled =
   "cursor-not-allowed border-border bg-surface text-subtle-foreground opacity-60";
@@ -86,19 +90,19 @@ export default function Pagination({
       )}
     >
       {range !== null ? (
-        <p className="text-label-md text-subtle-foreground tabular-nums">
+        <p className="text-body-sm text-subtle-foreground tabular-nums">
           {range}
         </p>
       ) : null}
 
-      <ul className="flex flex-wrap items-center justify-center gap-1.5">
+      <ul className="flex flex-wrap items-center justify-center gap-2">
         <li>
           {hasPrevious ? (
             <Link
               href={getHref(page - 1)}
               className={cn(itemBase, itemIdle)}
             >
-              <ChevronIcon direction="start" className="size-4" />
+              <ChevronIcon direction="start" className="size-icon-md" />
               <span className="hidden sm:inline">قبلی</span>
             </Link>
           ) : (
@@ -106,7 +110,7 @@ export default function Pagination({
               aria-disabled="true"
               className={cn(itemBase, itemDisabled)}
             >
-              <ChevronIcon direction="start" className="size-4" />
+              <ChevronIcon direction="start" className="size-icon-md" />
               <span className="hidden sm:inline">قبلی</span>
             </span>
           )}
@@ -115,7 +119,7 @@ export default function Pagination({
         {items.map((item, index) =>
           item === "ellipsis" ? (
             <li key={`ellipsis-${index}`} aria-hidden="true">
-              <span className="inline-flex h-11 min-w-8 items-center justify-center text-label-md text-subtle-foreground sm:h-10">
+              <span className="inline-flex h-11 min-w-8 items-center justify-center text-label-sm text-subtle-foreground lg:h-9">
                 …
               </span>
             </li>
@@ -125,8 +129,7 @@ export default function Pagination({
                 href={getHref(item)}
                 aria-current={item === page ? "page" : undefined}
                 className={cn(
-                  itemBase,
-                  "px-3 tabular-nums",
+                  pageBase,
                   item === page ? itemActive : itemIdle,
                 )}
               >
@@ -140,7 +143,7 @@ export default function Pagination({
           {hasNext ? (
             <Link href={getHref(page + 1)} className={cn(itemBase, itemIdle)}>
               <span className="hidden sm:inline">بعدی</span>
-              <ChevronIcon direction="end" className="size-4" />
+              <ChevronIcon direction="end" className="size-icon-md" />
             </Link>
           ) : (
             <span
@@ -148,7 +151,7 @@ export default function Pagination({
               className={cn(itemBase, itemDisabled)}
             >
               <span className="hidden sm:inline">بعدی</span>
-              <ChevronIcon direction="end" className="size-4" />
+              <ChevronIcon direction="end" className="size-icon-md" />
             </span>
           )}
         </li>
