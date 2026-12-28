@@ -8,8 +8,12 @@ import HouseIcon from "@/src/components/icons/house-icon";
 import RefreshIcon from "@/src/components/icons/refresh-icon";
 import SearchIcon from "@/src/components/icons/search-icon";
 import Badge from "@/src/components/ui/badge";
-import { BLOG_PATH, SEARCH_PATH } from "@/src/lib/constants/blog-routes.constants";
-import { BLOG_NAME } from "@/src/lib/constants/initial.constants";
+import {
+  BLOG_PATH,
+  CATEGORIES_PATH,
+  SEARCH_PATH,
+} from "@/src/lib/constants/blog-routes.constants";
+import { SITE_NAME } from "@/src/lib/constants/site.constants";
 import { cn } from "@/src/lib/utils/ui.utils";
 
 export type StatusAction = {
@@ -44,11 +48,14 @@ const HEADER_LINKS = [
 const FOOTER_LINKS = [
   { label: "خانه", href: "/" },
   { label: "مقالات", href: BLOG_PATH },
-  { label: "دسته‌بندی‌ها", href: "/categories" },
+  { label: "دسته‌بندی‌ها", href: CATEGORIES_PATH },
 ] as const;
 
 const NAV_LINK_CLASS =
-  "focus-ring motion-fast rounded-control text-label-lg text-muted-foreground hover:text-foreground";
+  "focus-ring motion-fast inline-flex min-h-control-touch items-center rounded-control text-label-lg text-muted-foreground hover:text-foreground lg:min-h-control-sm";
+
+const FOOTER_LINK_CLASS =
+  "focus-ring motion-fast inline-flex min-h-control-touch items-center rounded-control text-label-md text-muted-foreground hover:text-primary lg:min-h-control-sm";
 
 const ACTION_LINK_CLASS = "w-full sm:w-auto";
 
@@ -65,7 +72,7 @@ function StatusSearchForm() {
         name="q"
         type="search"
         variant="notebook"
-        label={`جستجو در ${BLOG_NAME}`}
+        label={`جستجو در ${SITE_NAME}`}
         hideLabel
         placeholder="جستجو در نوشته‌ها..."
         startAdornment={<SearchIcon className="size-5" />}
@@ -116,17 +123,17 @@ export function StatusLayout({
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <header className="border-b border-border bg-surface-notebook">
-        <div className="mx-auto flex w-full max-w-canvas items-center justify-between gap-4 px-gutter py-2">
+        <div className="mx-auto flex h-16 w-full max-w-canvas items-center justify-between gap-4 px-gutter">
           <StatusLink
             href="/"
             plainLinks={plainLinks}
-            className="focus-ring motion-fast inline-flex min-h-11 items-center gap-2 rounded-control text-title-lg text-foreground hover:text-primary"
+            className="focus-ring motion-fast inline-flex min-h-control-touch items-center gap-2 rounded-control text-title-lg text-foreground hover:text-primary lg:min-h-control-sm"
           >
             <span
               aria-hidden="true"
               className="size-2.5 shrink-0 rounded-chip bg-primary"
             />
-            <span>{BLOG_NAME}</span>
+            <span>{SITE_NAME}</span>
           </StatusLink>
           <nav aria-label="ناوبری اصلی" className="flex items-center gap-4">
             {HEADER_LINKS.map((link) => (
@@ -150,7 +157,7 @@ export function StatusLayout({
       <footer className="border-t border-border bg-surface-notebook">
         <div className="mx-auto flex w-full max-w-canvas flex-col gap-4 px-gutter py-6 md:flex-row md:items-center md:justify-between">
           <p className="text-body-sm text-subtle-foreground">
-            © {BLOG_NAME}. تمامی حقوق محفوظ است.
+            © {SITE_NAME}. تمامی حقوق محفوظ است.
           </p>
           <nav aria-label="پیوندهای پانوشت" className="flex flex-wrap items-center gap-4">
             {FOOTER_LINKS.map((link) => (
@@ -158,7 +165,7 @@ export function StatusLayout({
                 key={link.href}
                 href={link.href}
                 plainLinks={plainLinks}
-                className="focus-ring motion-fast rounded-control text-label-md text-muted-foreground hover:text-primary"
+                className={FOOTER_LINK_CLASS}
               >
                 {link.label}
               </StatusLink>

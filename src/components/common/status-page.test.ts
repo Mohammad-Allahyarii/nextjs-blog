@@ -61,6 +61,22 @@ describe("StatusPage", () => {
     expect(html.match(/<h1/g)).toHaveLength(1);
   });
 
+  it("keeps the shell navigation touch sized below lg and compact at lg", () => {
+    const html = renderToStaticMarkup(
+      createElement(StatusPage, {
+        art: "404",
+        code: "خطای ۴۰۴",
+        title: "این صفحه از دفترچه جا افتاده است",
+        description: "نشانی مورد نظر پیدا نشد.",
+      }),
+    );
+
+    expect(html).toContain("h-16");
+    expect(html).toContain("min-h-control-touch");
+    expect(html).toContain("lg:min-h-control-sm");
+    expect(html).toContain('href="/categories"');
+  });
+
   it("keeps the art hidden from screen readers", () => {
     const html = renderToStaticMarkup(
       createElement(StatusPage, {
