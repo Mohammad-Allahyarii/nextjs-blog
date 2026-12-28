@@ -36,7 +36,7 @@ export default function ArticleHeader({
     ) : null;
 
   return (
-    <header className="mx-auto flex w-full max-w-reading flex-col gap-4 md:gap-6">
+    <header className="flex w-full flex-col gap-4 font-sans md:gap-6">
       {categoryLink !== null ? (
         <div className="flex items-center">{categoryLink}</div>
       ) : null}

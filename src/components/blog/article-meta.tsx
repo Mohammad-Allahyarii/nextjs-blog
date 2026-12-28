@@ -31,7 +31,11 @@ export default function ArticleMeta({
 
   return (
     <div className="flex items-center gap-3 md:gap-4">
-      <Avatar name={authorName} size="md" className="size-11 md:size-12" />
+      <Avatar
+        name={authorName}
+        size="md"
+        className="size-control-touch lg:size-control-md"
+      />
       <div className="flex flex-col gap-0.5">
         <span className="text-title-md text-foreground">{authorName}</span>
         {details}

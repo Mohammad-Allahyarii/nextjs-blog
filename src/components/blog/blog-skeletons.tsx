@@ -45,7 +45,10 @@ export function CategoryPageSkeleton() {
       <div className="flex flex-wrap items-center gap-2 border-b border-border pb-4">
         <Skeleton className="h-5 w-28" />
         {TAG_PLACEHOLDERS.concat([3, 4, 5]).map((key) => (
-          <Skeleton key={key} className="h-11 w-24 rounded-chip md:h-9" />
+          <Skeleton
+            key={key}
+            className="h-control-touch w-24 rounded-chip lg:h-control-sm"
+          />
         ))}
       </div>
 
@@ -130,49 +133,58 @@ export function SearchPageSkeleton() {
   );
 }
 
-// Mirrors the article page: header with lead and meta row, wide cover, body,
-// tags and the related section, all at the same widths as the real blocks.
+// Mirrors the article page: header and cover in the reading column, the sticky
+// table of contents beside it, body lines in the same column and the tag row.
 export function BlogPostSkeleton() {
   return (
     <div aria-busy="true" className="flex flex-col gap-section">
-      <header className="mx-auto flex w-full max-w-reading flex-col gap-4 md:gap-6">
-        <Skeleton className="h-9 w-24 rounded-chip" />
-        <div className="flex flex-col gap-3">
-          <Skeleton className="h-8 w-full md:h-12" />
-          <Skeleton className="h-8 w-2/3 md:h-12" />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-5 w-full" />
-          <Skeleton className="h-5 w-3/4" />
-        </div>
-        <div className="flex flex-col gap-4 border-t border-border pt-4 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-center gap-3">
-            <Skeleton className="size-11 shrink-0 rounded-chip md:size-12" />
-            <div className="flex flex-col gap-1">
-              <Skeleton className="h-5 w-28" />
-              <Skeleton className="h-4 w-32" />
+      <div className="grid grid-cols-1 gap-x-grid gap-y-section lg:grid-cols-12 lg:items-start">
+        <div className="mx-auto flex w-full min-w-0 max-w-article flex-col gap-section lg:col-span-7 lg:col-start-3 lg:row-start-1">
+          <header className="flex w-full flex-col gap-4 md:gap-6">
+            <Skeleton className="h-9 w-24 rounded-chip" />
+            <div className="flex flex-col gap-3">
+              <Skeleton className="h-8 w-full md:h-12" />
+              <Skeleton className="h-8 w-2/3 md:h-12" />
             </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Skeleton className="h-11 w-16 sm:h-10" />
-            <Skeleton className="h-11 w-28 sm:h-10" />
-          </div>
+            <div className="flex flex-col gap-2">
+              <Skeleton className="h-5 w-full" />
+              <Skeleton className="h-5 w-3/4" />
+            </div>
+            <div className="flex flex-col gap-4 border-t border-border pt-4 md:flex-row md:items-center md:justify-between">
+              <div className="flex items-center gap-3">
+                <Skeleton className="size-control-touch shrink-0 rounded-chip lg:size-control-md" />
+                <div className="flex flex-col gap-1">
+                  <Skeleton className="h-5 w-28" />
+                  <Skeleton className="h-4 w-32" />
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-control-touch w-16 lg:h-control-md" />
+                <Skeleton className="h-control-touch w-28 lg:h-control-md" />
+              </div>
+            </div>
+          </header>
+
+          <Skeleton className="aspect-video w-full rounded-card" />
         </div>
-      </header>
 
-      <Skeleton className="mx-auto aspect-video w-full max-w-5xl rounded-card" />
+        <Skeleton className="hidden min-h-64 rounded-card lg:col-span-3 lg:col-start-10 lg:row-span-2 lg:row-start-1 lg:block" />
 
-      <div className="mx-auto flex w-full max-w-reading flex-col gap-3">
-        {PARAGRAPH_LINES.map((width, index) => (
-          <Skeleton key={index} className={`h-6 ${width}`} />
-        ))}
+        <div className="mx-auto flex w-full min-w-0 max-w-article flex-col gap-3 lg:col-span-7 lg:col-start-3 lg:row-start-2">
+          {PARAGRAPH_LINES.map((width, index) => (
+            <Skeleton key={index} className={`h-6 ${width}`} />
+          ))}
+        </div>
       </div>
 
       <section className="mx-auto flex w-full max-w-reading flex-col gap-3 border-t border-border pt-6">
         <Skeleton className="h-6 w-16" />
         <div className="flex flex-wrap gap-2">
           {TAG_PLACEHOLDERS.map((key) => (
-            <Skeleton key={key} className="h-11 w-20 rounded-chip md:h-9" />
+            <Skeleton
+              key={key}
+              className="h-control-touch w-20 rounded-chip lg:h-control-sm"
+            />
           ))}
         </div>
       </section>

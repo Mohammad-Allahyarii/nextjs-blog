@@ -69,7 +69,7 @@ export default function ArticleToc({ headings }: ArticleTocProps) {
   return (
     <aside
       aria-label={TOC_TITLE}
-      className="overflow-hidden rounded-card border border-border bg-surface shadow-card lg:sticky lg:top-24 lg:col-span-3 lg:col-start-10 lg:row-start-1"
+      className="overflow-hidden rounded-card border border-border bg-surface shadow-card lg:sticky lg:top-24 lg:col-span-3 lg:col-start-10 lg:row-span-2 lg:row-start-1"
     >
       <div className="lg:flex lg:flex-col lg:gap-3 lg:p-card">
         <button

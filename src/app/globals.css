@@ -273,6 +273,7 @@
   /* Containers: max-w-canvas / max-w-reading / max-w-auth */
   --container-canvas: 1200px; /* Stitch 1200px content container */
   --container-reading: 720px; /* unchanged by this task */
+  --container-article: 66ch; /* article reading column, measured in the article font and size */
   --container-auth: 420px; /* unchanged by this task */
   --container-dashboard: 1160px; /* Stitch dashboard lists and overview */
   --container-settings: 960px; /* Stitch site settings panel */

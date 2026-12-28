@@ -22,7 +22,7 @@ export default function ArticleCover({
   }
 
   return (
-    <figure className="mx-auto w-full max-w-5xl">
+    <figure className="w-full">
       <div className="aspect-video w-full overflow-hidden rounded-card border border-border bg-surface-muted shadow-card">
         {/* The URL is already an optimized Cloudinary delivery URL, so next/image is not needed. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -34,6 +34,11 @@ type BlogPostPageProps = {
   params: Promise<{ slug: string }>;
 };
 
+// Header, cover and body share one column. The column carries the article font
+// and size so `ch` in max-w-article resolves against the article typography.
+const ARTICLE_COLUMN =
+  "mx-auto w-full min-w-0 max-w-article font-article text-body-article";
+
 export default function BlogPostPage({ params }: BlogPostPageProps) {
   return (
     <div className="mx-auto w-full max-w-canvas px-gutter py-section">
@@ -83,31 +88,40 @@ async function BlogPostContent({ params }: BlogPostPageProps) {
       <ReadingProgress />
 
       <article className="flex flex-col gap-section">
-        <ArticleHeader
-          title={post.title}
-          excerpt={post.excerpt}
-          categoryName={post.categoryName}
-          categorySlug={post.categorySlug}
-          authorName={post.authorName}
-          publishedAt={post.publishedAt}
-          readingTimeMinutes={post.readingTimeMinutes}
-          actions={<ArticleActions postId={post.id} title={post.title} />}
-        />
-
-        <ArticleCover
-          coverImage={post.coverImage}
-          cloudName={cloudName}
-          alt={post.title}
-        />
-
         {/* In RTL the grid starts at the right: the spacer balances the sticky
-            table of contents on the inline-end side, so the reading column sits
-            in the middle. On mobile the table of contents comes first. */}
-        <div className="grid grid-cols-1 gap-grid lg:grid-cols-12 lg:items-start">
+            table of contents on the inline-end side. Header, cover and body use
+            the same grid column and width, so they stay aligned in one column.
+            On mobile the table of contents sits between the cover and the body. */}
+        <div className="grid grid-cols-1 gap-x-grid gap-y-section lg:grid-cols-12 lg:items-start">
+          <div
+            className={`${ARTICLE_COLUMN} flex flex-col gap-section lg:col-span-7 lg:col-start-3 lg:row-start-1`}
+          >
+            <ArticleHeader
+              title={post.title}
+              excerpt={post.excerpt}
+              categoryName={post.categoryName}
+              categorySlug={post.categorySlug}
+              authorName={post.authorName}
+              publishedAt={post.publishedAt}
+              readingTimeMinutes={post.readingTimeMinutes}
+              actions={<ArticleActions postId={post.id} title={post.title} />}
+            />
+
+            <ArticleCover
+              coverImage={post.coverImage}
+              cloudName={cloudName}
+              alt={post.title}
+            />
+          </div>
+
           <ArticleToc headings={headings} />
-          <div className="lg:col-span-7 lg:col-start-3 lg:row-start-1">
+
+          <div
+            className={`${ARTICLE_COLUMN} lg:col-span-7 lg:col-start-3 lg:row-start-2`}
+          >
             <ArticleBody source={post.content} cloudName={cloudName} />
           </div>
+
           <div
             aria-hidden="true"
             className="hidden lg:col-span-2 lg:col-start-1 lg:row-start-1 lg:block"
