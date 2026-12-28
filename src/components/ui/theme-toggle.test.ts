@@ -13,8 +13,10 @@ vi.mock("next-themes", () => ({
   useTheme: () => ({ theme: "dark", setTheme: () => {} }),
 }));
 
-function renderToggle(): string {
-  return renderToStaticMarkup(createElement(ThemeToggle));
+function renderToggle(menuItemClassName?: string): string {
+  return renderToStaticMarkup(
+    createElement(ThemeToggle, { menuItemClassName }),
+  );
 }
 
 function triggerTag(html: string): string {
@@ -81,6 +83,27 @@ describe("ThemeToggle menu", () => {
 
     expect(html).toContain("end-0");
     expect(html).toContain("max-w-[calc(100vw-1rem)]");
+  });
+
+  it("keeps the default item size and accepts a caller size class", () => {
+    const defaultHtml = renderToggle();
+    const defaultItems =
+      defaultHtml.match(/<button[^>]*role="menuitemradio"[^>]*>/g) ?? [];
+
+    expect(defaultItems).toHaveLength(3);
+    for (const item of defaultItems) {
+      expect(item).not.toContain("min-h-control-touch");
+    }
+
+    const sizedHtml = renderToggle("min-h-control-touch lg:min-h-control-sm");
+    const sizedItems =
+      sizedHtml.match(/<button[^>]*role="menuitemradio"[^>]*>/g) ?? [];
+
+    expect(sizedItems).toHaveLength(3);
+    for (const item of sizedItems) {
+      expect(item).toContain("min-h-control-touch");
+      expect(item).toContain("lg:min-h-control-sm");
+    }
   });
 });
 

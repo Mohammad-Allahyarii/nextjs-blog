@@ -12,7 +12,10 @@ import {
 import IconButton from "@/src/components/common/IconButton";
 import ChevronIcon from "@/src/components/icons/chevron-icon";
 import SiteNavLink from "@/src/components/site/site-nav-link";
-import { getCategoryPath } from "@/src/lib/constants/blog-routes.constants";
+import {
+  CATEGORIES_PATH,
+  getCategoryPath,
+} from "@/src/lib/constants/blog-routes.constants";
 import type {
   SiteNavCategory,
   SiteNavItem,
@@ -29,7 +32,7 @@ const ALL_CATEGORIES_LABEL = "همه‌ی دسته‌ها";
 const HOVER_CLOSE_DELAY_MS = 150;
 
 const CATEGORY_LINK_CLASS =
-  "focus-ring motion-fast flex w-full items-center rounded-control px-3 py-2 text-body-sm";
+  "focus-ring motion-fast flex min-h-control-touch w-full items-center rounded-control px-3 text-body-sm lg:min-h-control-sm";
 const CATEGORY_LINK_ACTIVE = "bg-primary-soft text-primary-soft-foreground";
 const CATEGORY_LINK_IDLE =
   "text-muted-foreground hover:bg-surface-muted hover:text-foreground";
@@ -169,11 +172,12 @@ export default function SiteCategoriesMenu({
       <IconButton
         ref={buttonRef}
         label={isOpen ? CLOSE_LABEL : OPEN_LABEL}
+        variant="outline"
         size="icon-sm"
         aria-expanded={isOpen}
         aria-controls={PANEL_ID}
         onClick={handleToggle}
-        className="shrink-0"
+        className="shrink-0 lg:size-control-sm"
       >
         <ChevronIcon direction={isOpen ? "up" : "down"} />
       </IconButton>
@@ -210,7 +214,7 @@ export default function SiteCategoriesMenu({
 
           <li className="mt-1 border-t border-border pt-1">
             <Link
-              href="/categories"
+              href={CATEGORIES_PATH}
               onClick={close}
               className={cn(CATEGORY_LINK_CLASS, CATEGORY_LINK_IDLE)}
             >

@@ -101,7 +101,12 @@ export function ThemeIcon({ theme, className }: ThemeIconProps) {
   );
 }
 
-export default function ThemeToggle() {
+type ThemeToggleProps = {
+  /** Extra classes for each menu item, for callers with a touch size rule. */
+  menuItemClassName?: string;
+};
+
+export default function ThemeToggle({ menuItemClassName }: ThemeToggleProps) {
   const { theme, setTheme } = useTheme();
   const hydrated = useSyncExternalStore(
     subscribeToHydration,
@@ -229,6 +234,7 @@ export default function ThemeToggle() {
               onKeyDown={(event) => handleItemKeyDown(event, index)}
               className={cn(
                 "focus-ring motion-fast flex w-full items-center gap-2 rounded-control px-3 py-2 text-start text-label-md",
+                menuItemClassName,
                 selected
                   ? "bg-primary-soft text-primary-soft-foreground"
                   : "text-foreground hover:bg-surface-muted",

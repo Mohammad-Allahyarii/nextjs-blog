@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-
 import { ButtonLink } from "@/src/components/common/Button";
 import Avatar from "@/src/components/ui/avatar";
 import Skeleton from "@/src/components/ui/skeleton";
@@ -9,7 +7,7 @@ import { authClient } from "@/src/lib/auth-client";
 
 // The box keeps one width for every state, so the header never shifts when the
 // session arrives. The skeleton fills the same box, hence the same size.
-const STATE_BOX = "flex h-11 min-w-max items-center justify-end";
+const STATE_BOX = "flex h-control-touch min-w-max items-center justify-end";
 
 const LOGIN_LABEL = "ورود / ثبت‌نام";
 
@@ -42,13 +40,14 @@ export default function HeaderUserMenu() {
 
   return (
     <div className={STATE_BOX}>
-      <Link
+      <ButtonLink
         href="/dashboard"
+        variant="outline"
+        size="icon"
         aria-label={`داشبورد ${user.name}`}
-        className="focus-ring motion-fast inline-flex size-11 items-center justify-center rounded-chip"
       >
         <Avatar name={user.name} src={user.image} size="sm" />
-      </Link>
+      </ButtonLink>
     </div>
   );
 }

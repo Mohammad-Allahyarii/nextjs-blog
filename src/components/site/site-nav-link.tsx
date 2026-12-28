@@ -14,9 +14,10 @@ const ARIA_CURRENT: Record<Exclude<NavActiveState, null>, "page" | "true"> = {
 
 // The header nav links share one underline style: the active link carries a
 // primary rule under the label, the idle link a transparent rule of the same
-// width so the row never jumps.
+// width so the row never jumps. Links are compact at lg and up, and keep a
+// 44px touch target below lg.
 export const NAV_LINK_BASE =
-  "focus-ring motion-fast inline-block border-b-2 px-1 py-1 text-label-lg";
+  "focus-ring motion-fast inline-flex items-center border-b-2 px-1 text-label-lg max-lg:min-h-control-touch lg:h-control-sm";
 export const NAV_LINK_ACTIVE = "border-primary text-primary";
 export const NAV_LINK_IDLE =
   "border-transparent text-muted-foreground hover:text-foreground";
@@ -25,17 +26,9 @@ type SiteNavLinkProps = {
   item: SiteNavItem;
   /** null during prerendering, when the pathname is not known yet. */
   pathname: string | null;
-  /** The mobile panel stacks full-width rows; the desktop nav keeps them inline. */
-  block?: boolean;
-  onNavigate?: () => void;
 };
 
-export default function SiteNavLink({
-  item,
-  pathname,
-  block = false,
-  onNavigate,
-}: SiteNavLinkProps) {
+export default function SiteNavLink({ item, pathname }: SiteNavLinkProps) {
   const active =
     pathname === null ? null : getNavActiveState(pathname, item.href);
 
@@ -43,10 +36,8 @@ export default function SiteNavLink({
     <Link
       href={item.href}
       aria-current={active === null ? undefined : ARIA_CURRENT[active]}
-      onClick={onNavigate}
       className={cn(
         NAV_LINK_BASE,
-        block ? "flex w-full items-center" : "inline-flex items-center",
         active === null ? NAV_LINK_IDLE : NAV_LINK_ACTIVE,
       )}
     >

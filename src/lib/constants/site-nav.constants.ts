@@ -1,4 +1,7 @@
-import { BLOG_PATH } from "@/src/lib/constants/blog-routes.constants";
+import {
+  BLOG_PATH,
+  CATEGORIES_PATH,
+} from "@/src/lib/constants/blog-routes.constants";
 
 export type SiteNavItem = {
   readonly label: string;
@@ -14,11 +17,11 @@ export type SiteNavCategory = {
 };
 
 /**
- * One list for the desktop nav and the mobile menu, so the two never drift.
- * The order is the order a reader sees on the page.
+ * One list for the public header nav, so the links never drift. The order is
+ * the order a reader sees on the page.
  */
 export const SITE_NAV_ITEMS: readonly SiteNavItem[] = [
   { label: "خانه", href: "/" },
   { label: "مقالات", href: BLOG_PATH },
-  { label: "دسته‌بندی‌ها", href: "/categories", menu: "categories" },
+  { label: "دسته‌بندی‌ها", href: CATEGORIES_PATH, menu: "categories" },
 ];

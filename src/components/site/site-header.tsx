@@ -47,7 +47,7 @@ export default async function SiteHeader() {
         <div className="flex items-center gap-6 md:gap-10">
           <Link
             href="/"
-            className="focus-ring motion-fast inline-flex min-h-11 items-center gap-2 rounded-control text-title-lg text-foreground hover:text-primary"
+            className="focus-ring motion-fast inline-flex min-h-control-touch items-center gap-2 rounded-control text-title-lg text-foreground hover:text-primary lg:min-h-control-sm"
           >
             <span
               aria-hidden="true"
@@ -70,7 +70,7 @@ export default async function SiteHeader() {
           <Suspense fallback={<SearchTrigger />}>
             <SiteSearch tags={searchTags} categories={searchCategories} />
           </Suspense>
-          <ThemeToggle />
+          <ThemeToggle menuItemClassName="min-h-control-touch lg:min-h-control-sm" />
           <HeaderUserMenu />
         </div>
       </div>
