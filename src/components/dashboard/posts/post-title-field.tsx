@@ -31,7 +31,7 @@ export default function PostTitleField({
         defaultValue={defaultValue}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
-        className="w-full min-w-0 border-0 bg-transparent p-0 text-headline-md text-foreground motion-fast placeholder:text-subtle-foreground focus-visible:outline-none md:text-headline-lg"
+        className="w-full min-w-0 border-0 bg-transparent p-0 text-headline-lg text-foreground motion-fast placeholder:text-subtle-foreground focus-visible:outline-none"
       />
 
       {error ? <FormError id={errorId}>{error}</FormError> : null}

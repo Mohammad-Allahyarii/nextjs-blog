@@ -61,7 +61,7 @@ export default function PostFormActionBar({
         <div className="flex min-w-0 items-center gap-1.5 text-label-md">
           <Link
             href={POSTS_PATH}
-            className="focus-ring motion-fast inline-flex min-h-9 shrink-0 items-center gap-1 rounded-control px-2 text-muted-foreground hover:bg-surface-muted hover:text-foreground"
+            className="focus-ring motion-fast inline-flex min-h-control-touch shrink-0 items-center gap-1 rounded-control px-2 text-muted-foreground hover:bg-surface-muted hover:text-foreground lg:min-h-control-sm"
           >
             <ChevronIcon direction="start" className="size-4 shrink-0" />
             <span className="truncate">{BREADCRUMB_ROOT_LABEL}</span>

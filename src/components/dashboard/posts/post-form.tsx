@@ -457,7 +457,7 @@ export default function PostForm(props: PostFormProps) {
               <span className="text-label-md text-foreground">
                 {STATUS_LABEL}
               </span>
-              <div className="flex min-h-11 items-center rounded-control bg-surface-muted px-3.5">
+              <div className="flex min-h-control-touch items-center rounded-control bg-surface-muted px-3.5">
                 {post ? (
                   <PostStatusBadge status={post.status} />
                 ) : (

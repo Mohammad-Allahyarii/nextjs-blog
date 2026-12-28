@@ -435,7 +435,7 @@ export default function TagPicker({
                         commit([row.name]);
                       }}
                       className={cn(
-                        "cursor-pointer rounded-control px-3 py-2 text-body-sm text-foreground motion-fast hover:bg-surface-muted",
+                        "flex min-h-control-touch cursor-pointer items-center rounded-control px-3 py-2 text-body-sm text-foreground motion-fast hover:bg-surface-muted lg:min-h-control-sm",
                         index === activeIndex && "bg-surface-muted",
                       )}
                     >

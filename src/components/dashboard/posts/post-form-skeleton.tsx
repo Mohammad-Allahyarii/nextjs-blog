@@ -27,7 +27,7 @@ export default function PostFormSkeleton() {
       <div className="grid min-w-0 grid-cols-1 gap-grid lg:grid-cols-12 lg:items-start">
         <div className="flex min-w-0 flex-col rounded-card border border-border bg-surface lg:col-span-8">
           <div className="rounded-t-card border-b border-rule-line bg-surface-notebook px-4 pb-4 pt-4 md:px-featured">
-            <Skeleton className="h-10 w-2/3 max-w-full md:h-12" />
+            <Skeleton className="h-10 w-2/3 max-w-full" />
           </div>
 
           <div className="no-scrollbar editor-toolbar-sticky sticky z-10 flex items-center gap-2 overflow-x-auto border-b border-border bg-surface px-3 py-2 md:px-card">
@@ -57,7 +57,7 @@ export default function PostFormSkeleton() {
           <div className={SIDE_CARD_CLASSES}>
             <div className="flex flex-col gap-1.5">
               <Skeleton className="h-5 w-20" />
-              <Skeleton className="h-11 w-full" />
+              <Skeleton className="h-control-touch w-full" />
             </div>
             {PUBLICATION_FIELDS.map((key) => (
               <div key={key} className="flex flex-col gap-1.5 border-t border-rule-line pt-3">
