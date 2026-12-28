@@ -79,19 +79,19 @@ describe("SiteBottomNav", () => {
 
     const positions = labelPositions(html, [
       "خانه",
-      "دسته‌ها",
+      "مقالات",
       "بنویس",
-      "جستجو",
+      "دسته‌ها",
       "حساب",
     ]);
     expect(positions.every((position) => position >= 0)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
 
     expect(html).toContain('href="/"');
+    expect(html).toContain('href="/blog"');
     expect(html).toContain('href="/categories"');
-    expect(html).toContain('href="/search"');
-    expect(html).not.toContain("مقالات");
-    expect(html).not.toContain('href="/blog"');
+    expect(html).not.toContain('href="/search"');
+    expect(html).not.toContain("جستجو");
   });
 
   it("sends a guest to the login page for the write action", () => {
@@ -163,11 +163,11 @@ describe("SiteBottomNav", () => {
     expect(html).not.toContain(GUEST_HOME_LOGIN_HREF);
   });
 
-  it("links the search action to the search page", () => {
+  it("links the articles action to the blog", () => {
     const html = render();
 
-    expect(linkTag(html, "/search")).not.toBe("");
-    expect(html).toContain("جستجو");
+    expect(linkTag(html, "/blog")).not.toBe("");
+    expect(html).toContain("مقالات");
     expect(html).not.toContain('aria-haspopup="dialog"');
   });
 });
@@ -188,12 +188,22 @@ describe("SiteBottomNav active state", () => {
     expect(linkTag(render(), "/categories")).toContain('aria-current="true"');
   });
 
-  it("marks the search link on the search page", () => {
-    state.pathname = "/search";
+  it("marks the articles link on the blog and its child routes", () => {
+    state.pathname = "/blog";
+    expect(linkTag(render(), "/blog")).toContain('aria-current="page"');
+
+    state.pathname = "/blog/hello";
+    expect(linkTag(render(), "/blog")).toContain('aria-current="true"');
+    expect(linkTag(render(), "/")).not.toContain("aria-current");
+  });
+
+  it("marks the categories link on category child routes only", () => {
+    state.pathname = "/categories/react";
 
     const html = render();
 
-    expect(linkTag(html, "/search")).toContain('aria-current="page"');
+    expect(linkTag(html, "/categories")).toContain('aria-current="true"');
+    expect(linkTag(html, "/blog")).not.toContain("aria-current");
   });
 
   it("marks the write action and hides the pill on the editor page", () => {
@@ -212,10 +222,11 @@ describe("SiteBottomNavFallback", () => {
     const html = renderToStaticMarkup(createElement(SiteBottomNavFallback));
 
     expect(html).toContain("خانه");
-    expect(html).toContain("دسته‌ها");
+    expect(html).toContain("مقالات");
     expect(html).toContain("بنویس");
-    expect(html).toContain("جستجو");
+    expect(html).toContain("دسته‌ها");
     expect(html).toContain("حساب");
+    expect(html).not.toContain("جستجو");
     expect(html).toContain(`href="${NEW_POST_PATH}"`);
     expect(html).toContain(`href="${DASHBOARD_PROFILE_PATH}"`);
     expect(html).not.toContain("aria-current");

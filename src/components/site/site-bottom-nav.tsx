@@ -4,7 +4,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 import HouseIcon from "@/src/components/icons/house-icon";
 import LayoutGridIcon from "@/src/components/icons/layout-grid-icon";
-import SearchIcon from "@/src/components/icons/search-icon";
+import NewspaperIcon from "@/src/components/icons/newspaper-icon";
 import SquarePenIcon from "@/src/components/icons/square-pen-icon";
 import UserIcon from "@/src/components/icons/user-icon";
 import BottomNav, {
@@ -12,8 +12,8 @@ import BottomNav, {
 } from "@/src/components/ui/bottom-nav";
 import { authClient } from "@/src/lib/auth-client";
 import {
+  BLOG_PATH,
   CATEGORIES_PATH,
-  SEARCH_PATH,
 } from "@/src/lib/constants/blog-routes.constants";
 import { DASHBOARD_PROFILE_PATH } from "@/src/lib/constants/dashboard.constants";
 import { NEW_POST_PATH } from "@/src/lib/constants/post-routes.constants";
@@ -27,11 +27,11 @@ const NAV_LABEL = "ناوبری پایین";
 const NAV_CLASS = "md:hidden";
 const ACCOUNT_LABEL = "حساب";
 
-const SEARCH_ITEM: BottomNavItem = {
-  key: "search",
-  label: "جستجو",
-  href: SEARCH_PATH,
-  icon: SearchIcon,
+const BLOG_ITEM: BottomNavItem = {
+  key: "blog",
+  label: "مقالات",
+  href: BLOG_PATH,
+  icon: NewspaperIcon,
 };
 
 function withActiveState(
@@ -69,6 +69,15 @@ export default function SiteBottomNav() {
       { key: "home", label: "خانه", href: "/", icon: HouseIcon },
       getNavActiveState(pathname, "/"),
     ),
+    withActiveState(BLOG_ITEM, getNavActiveState(pathname, BLOG_PATH)),
+    {
+      key: "write",
+      label: "بنویس",
+      href: writeHref,
+      icon: SquarePenIcon,
+      primary: true,
+      active: pathname === NEW_POST_PATH,
+    },
     withActiveState(
       {
         key: "categories",
@@ -78,15 +87,6 @@ export default function SiteBottomNav() {
       },
       getNavActiveState(pathname, CATEGORIES_PATH),
     ),
-    {
-      key: "write",
-      label: "بنویس",
-      href: writeHref,
-      icon: SquarePenIcon,
-      primary: true,
-      active: pathname === NEW_POST_PATH,
-    },
-    withActiveState(SEARCH_ITEM, getNavActiveState(pathname, SEARCH_PATH)),
     {
       key: "account",
       label: ACCOUNT_LABEL,
@@ -113,12 +113,7 @@ export function SiteBottomNavFallback() {
       className={NAV_CLASS}
       items={[
         { key: "home", label: "خانه", href: "/", icon: HouseIcon },
-        {
-          key: "categories",
-          label: "دسته‌ها",
-          href: CATEGORIES_PATH,
-          icon: LayoutGridIcon,
-        },
+        BLOG_ITEM,
         {
           key: "write",
           label: "بنویس",
@@ -126,7 +121,12 @@ export function SiteBottomNavFallback() {
           icon: SquarePenIcon,
           primary: true,
         },
-        SEARCH_ITEM,
+        {
+          key: "categories",
+          label: "دسته‌ها",
+          href: CATEGORIES_PATH,
+          icon: LayoutGridIcon,
+        },
         {
           key: "account",
           label: ACCOUNT_LABEL,
