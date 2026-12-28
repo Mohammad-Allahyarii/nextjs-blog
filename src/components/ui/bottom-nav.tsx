@@ -35,16 +35,18 @@ type BottomNavProps = {
   items: readonly BottomNavItem[];
   /** Changes on every route change, so the bar comes back into view. */
   routeKey?: string;
+  /** Public pages hide the bar while scrolling down; the dashboard keeps it. */
+  hideOnScroll?: boolean;
   className?: string;
 };
 
 // Floating solid bar: 20px inset from each inline edge, 20px plus the safe area
 // from the bottom, 68px tall with 6px padding, one border and the hover shadow.
 const BAR_CLASS =
-  "fixed start-5 end-5 bottom-[calc(20px+env(safe-area-inset-bottom))] z-40 h-17 rounded-card border border-border bg-surface p-1.5 shadow-card-hover transition-[translate,opacity] duration-300 ease-out data-[hidden=true]:pointer-events-none data-[hidden=true]:translate-y-[calc(100%+24px)] data-[hidden=true]:opacity-0";
+  "fixed start-5 end-5 bottom-[calc(20px+env(safe-area-inset-bottom))] z-40 h-bottom-bar rounded-card border border-border bg-surface p-1.5 shadow-card-hover transition-[translate,opacity] duration-300 ease-out data-[hidden=true]:pointer-events-none data-[hidden=true]:translate-y-[calc(100%+24px)] data-[hidden=true]:opacity-0";
 
 const ITEM_CLASS =
-  "focus-ring motion-fast relative z-10 flex h-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-control px-1 active:scale-[0.92]";
+  "focus-ring motion-fast relative z-10 flex h-full min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-control px-1 active:scale-[0.92]";
 
 const PRIMARY_CLASS =
   "focus-ring motion-fast relative z-10 grid size-13.5 place-items-center justify-self-center rounded-chip bg-primary text-on-primary active:scale-[0.92]";
@@ -65,6 +67,7 @@ export default function BottomNav({
   label,
   items,
   routeKey,
+  hideOnScroll = true,
   className,
 }: BottomNavProps) {
   const barRef = useRef<HTMLElement>(null);
@@ -83,6 +86,8 @@ export default function BottomNav({
   // Hide while the page moves down, show while it moves up, and always show at
   // the top or the end of the page where the bar has nowhere to hide for.
   useEffect(() => {
+    if (!hideOnScroll) return;
+
     lastScrollY.current = window.scrollY;
     accumulatedDelta.current = 0;
 
@@ -124,7 +129,7 @@ export default function BottomNav({
 
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [routeKey]);
+  }, [routeKey, hideOnScroll]);
 
   useEffect(() => {
     function handleFocusIn(event: FocusEvent) {
@@ -153,7 +158,7 @@ export default function BottomNav({
   }, []);
 
   const hiddenByScroll =
-    scrollState.routeKey === routeKey && scrollState.hidden;
+    hideOnScroll && scrollState.routeKey === routeKey && scrollState.hidden;
   const isHidden = editing || (hiddenByScroll && !focusedInside);
 
   // The center action has no pill: its own ring marks the active state.

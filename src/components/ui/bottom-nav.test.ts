@@ -69,7 +69,7 @@ describe("BottomNav shell", () => {
     expect(html).toContain("start-5");
     expect(html).toContain("end-5");
     expect(html).toContain("bottom-[calc(20px+env(safe-area-inset-bottom))]");
-    expect(html).toContain("h-17");
+    expect(html).toContain("h-bottom-bar");
     expect(html).toContain("p-1.5");
     expect(html).toContain("rounded-card");
     expect(html).toContain("border-border");
@@ -78,6 +78,13 @@ describe("BottomNav shell", () => {
     expect(html).not.toContain("backdrop-blur");
     expect(html).not.toContain("color-mix");
     expect(html).toContain("z-40");
+  });
+
+  it("keeps every item at least a 44px touch target", () => {
+    const html = render();
+
+    expect(html).toContain("min-h-11");
+    expect(html).toContain("min-w-11");
   });
 
   it("splits the row into equal columns", () => {

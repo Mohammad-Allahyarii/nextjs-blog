@@ -8,7 +8,7 @@ export default function BottomNavSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed start-5 end-5 bottom-[calc(20px+env(safe-area-inset-bottom))] z-40 h-17 rounded-card border border-border bg-surface p-1.5 shadow-card-hover lg:hidden"
+      className="pointer-events-none fixed start-5 end-5 bottom-[calc(20px+env(safe-area-inset-bottom))] z-40 h-bottom-bar rounded-card border border-border bg-surface p-1.5 shadow-card-hover lg:hidden"
     >
       <div className="grid h-full grid-cols-5 items-center">
         {PLACEHOLDERS.map((key, index) =>

@@ -46,7 +46,7 @@ const COMMENTS: NavItem = {
 
 const MORE_GROUPS: NavGroup[] = [
   {
-    label: "حساب کاربری",
+    label: "حساب",
     items: [
       {
         label: "تنظیمات پروفایل",
@@ -56,7 +56,7 @@ const MORE_GROUPS: NavGroup[] = [
     ],
   },
   {
-    label: "مدیریت کلان",
+    label: "مدیریت",
     permission: { adminPanel: ["access"] },
     items: [
       {
@@ -78,13 +78,14 @@ function render(
     posts?: NavItem | null;
     comments?: NavItem | null;
     badgeCounts?: NavBadgeCounts;
+    moreGroups?: NavGroup[];
   } = {},
 ): string {
   return renderToStaticMarkup(
     createElement(BottomNav, {
       posts: overrides.posts === undefined ? POSTS : overrides.posts,
       comments: overrides.comments === undefined ? COMMENTS : overrides.comments,
-      moreGroups: MORE_GROUPS,
+      moreGroups: overrides.moreGroups ?? MORE_GROUPS,
       badgeCounts: overrides.badgeCounts ?? {},
       userCard: createElement("div", {}, "کارت کاربر"),
     }),
@@ -116,6 +117,9 @@ describe("Dashboard bottom nav", () => {
     expect(html).toContain('href="/dashboard"');
     expect(html).toContain('href="/dashboard/posts"');
     expect(html).toContain('href="/dashboard/comments"');
+    expect(html).toContain("h-bottom-bar");
+    expect(html).toContain("min-h-11");
+    expect(html).toContain("min-w-11");
   });
 
   it("marks the dashboard home only on its own page", () => {
@@ -201,24 +205,35 @@ describe("Dashboard more sheet", () => {
     expect(sheet).toContain('id="dashboard-more-sheet"');
     expect(sheet).toContain('aria-label="بیشتر"');
     expect(sheet).not.toContain("aria-labelledby=");
-    expect(sheet).toContain("مدیریت کلان");
+    expect(sheet).toContain("مدیریت");
     expect(sheet).toContain("نمای کلی");
     expect(sheet).toContain("کارت کاربر");
-    expect(sheet).not.toContain("حساب کاربری");
+    expect(sheet).toContain("حساب");
+    expect(sheet).toContain("تنظیمات پروفایل");
   });
 
-  it("does not repeat the bar links inside the sheet", () => {
+  it("shows the profile settings tile but does not repeat the bar links", () => {
     const html = render();
     const sheet = html.slice(html.indexOf("<dialog"));
 
-    expect(sheet).not.toContain("تنظیمات پروفایل");
-    expect(sheet).not.toContain('href="/dashboard/settings/profile"');
-    expect(sheet).toContain("مدیریت کلان");
+    expect(sheet).toContain("تنظیمات پروفایل");
+    expect(sheet).toContain('href="/dashboard/settings/profile"');
+    expect(sheet).toContain("مدیریت");
     expect(sheet).not.toContain("پست‌های من");
     expect(sheet).not.toContain("نظرات");
     expect(sheet).not.toContain(`href="/dashboard/posts"`);
     expect(sheet).not.toContain(`href="${NEW_POST_PATH}"`);
     expect(sheet).not.toContain('href="/dashboard/comments"');
+  });
+
+  it("keeps the sheet non-empty for a plain user", () => {
+    const html = render({ moreGroups: [MORE_GROUPS[0]] });
+    const sheet = html.slice(html.indexOf("<dialog"));
+
+    expect(sheet).toContain("حساب");
+    expect(sheet).toContain("تنظیمات پروفایل");
+    expect(sheet).toContain('href="/dashboard/settings/profile"');
+    expect(sheet).toContain("grid grid-cols-3");
   });
 
   it("uses the bottom sheet with a three-column tile grid and scrolls inside", () => {
