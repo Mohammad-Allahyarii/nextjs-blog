@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function ProfileSettingsPage() {
   return (
-    <div className="mx-auto flex w-full max-w-profile flex-col gap-section-dashboard px-gutter-dashboard py-6">
+    <div className="flex w-full flex-col gap-section-dashboard px-gutter-dashboard py-6">
       <PageHeader
         title="تنظیمات پروفایل"
         description="تصویر و نام نمایشی خود را اینجا تغییر دهید."
