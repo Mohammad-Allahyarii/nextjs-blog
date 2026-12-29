@@ -25,6 +25,7 @@ const moderationCommentSelect = {
       name: true,
       firstName: true,
       lastName: true,
+      image: true,
       email: true,
       banned: true,
     },
@@ -72,6 +73,7 @@ const toListItem = (
   author: {
     id: row.author.id,
     name: buildAuthorName(row.author),
+    image: row.author.image,
     email: row.author.email,
     banned: row.author.banned ?? false,
   },

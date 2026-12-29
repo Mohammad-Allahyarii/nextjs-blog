@@ -7,6 +7,7 @@ export type StaffPostListItem = {
   status: PostStatus;
   updatedAt: Date;
   authorName: string;
+  authorImage: string | null;
 };
 
 export type StaffPostListResult = {
@@ -31,6 +32,7 @@ export type StaffPostDetail = {
   updatedAt: Date;
   authorId: string;
   authorName: string;
+  authorImage: string | null;
   reviewerName: string | null;
   categoryName: string | null;
   tags: readonly { id: number; name: string }[];

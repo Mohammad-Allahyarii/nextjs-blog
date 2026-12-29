@@ -76,6 +76,14 @@ describe("ArticleHeader", () => {
     expect(render({ excerpt: "   " })).not.toContain("text-body-md text-muted-foreground");
   });
 
+  it("shows the author image through the shared avatar when one is given", () => {
+    const image = "https://lh3.googleusercontent.com/a/photo";
+    const html = render({ authorImage: image });
+
+    expect(html).toContain(`src="${image}"`);
+    expect(html).toMatch(/referrerPolicy="no-referrer"/i);
+  });
+
   it("renders the actions slot in the meta row", () => {
     const html = render({
       actions: createElement("button", { type: "button" }, "پسندیدن"),

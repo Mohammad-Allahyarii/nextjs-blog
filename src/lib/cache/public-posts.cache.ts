@@ -27,28 +27,54 @@ import type {
   PublicPostListResult,
 } from "@/src/lib/types/public-post.types";
 
+// Bumped when the cached post shape changes, so entries created before the
+// author image field existed are not read after the shape change.
+const POST_CACHE_SHAPE_VERSION = 2;
+
 // Only serializable primitives go in, so every viewer can share one entry. The
 // category slug is part of the arguments, so it is part of the cache key.
-export async function getCachedPublishedPosts(
+async function cachePublishedPosts(
   page: number,
-  categorySlug: string | null = null,
-  tagSlug: string | null = null,
+  categorySlug: string | null,
+  tagSlug: string | null,
+  shapeVersion: number,
 ): Promise<PublicPostListResult> {
   "use cache";
+  void shapeVersion;
   cacheTag(PUBLIC_POSTS_CACHE_TAG);
   cacheLife("hours");
 
   return listPublishedPosts({ page, categorySlug, tagSlug });
 }
 
+export async function getCachedPublishedPosts(
+  page: number,
+  categorySlug: string | null = null,
+  tagSlug: string | null = null,
+): Promise<PublicPostListResult> {
+  return cachePublishedPosts(
+    page,
+    categorySlug,
+    tagSlug,
+    POST_CACHE_SHAPE_VERSION,
+  );
+}
+
 // The admin-picked featured post shares the public-posts tag, so a change to
 // the selection or to the post expires it together with the lists.
-export async function getCachedFeaturedPost(): Promise<PublicPostListItem | null> {
+async function cacheFeaturedPost(
+  shapeVersion: number,
+): Promise<PublicPostListItem | null> {
   "use cache";
+  void shapeVersion;
   cacheTag(PUBLIC_POSTS_CACHE_TAG);
   cacheLife("hours");
 
   return getFeaturedPublishedPost();
+}
+
+export async function getCachedFeaturedPost(): Promise<PublicPostListItem | null> {
+  return cacheFeaturedPost(POST_CACHE_SHAPE_VERSION);
 }
 
 // One short list feeds the blog chips and the category grid, so it is cached as
@@ -73,19 +99,29 @@ export async function getCachedPublicTags(): Promise<PublicTag[]> {
 
 // Likes change often, so this list has no cache tag: it refreshes on time only
 // (five minutes), instead of expiring on every like.
-export async function getCachedMostLikedPosts(
+async function cacheMostLikedPosts(
   limit: number,
+  shapeVersion: number,
 ): Promise<PublicMostLikedPost[]> {
   "use cache";
+  void shapeVersion;
   cacheLife({ stale: 300, revalidate: 300, expire: 3600 });
 
   return getMostLikedPosts(limit);
 }
 
-export async function getCachedPublishedPost(
+export async function getCachedMostLikedPosts(
+  limit: number,
+): Promise<PublicMostLikedPost[]> {
+  return cacheMostLikedPosts(limit, POST_CACHE_SHAPE_VERSION);
+}
+
+async function cachePublishedPost(
   slug: string,
+  shapeVersion: number,
 ): Promise<PublicPostDetail | null> {
   "use cache";
+  void shapeVersion;
   cacheTag(PUBLIC_POSTS_CACHE_TAG);
 
   const post = await getPublishedPostBySlug(slug);
@@ -101,14 +137,22 @@ export async function getCachedPublishedPost(
   return post;
 }
 
+export async function getCachedPublishedPost(
+  slug: string,
+): Promise<PublicPostDetail | null> {
+  return cachePublishedPost(slug, POST_CACHE_SHAPE_VERSION);
+}
+
 // The related list shares the public-posts tag, so post, category and tag
 // writes expire it together with the article it sits under.
-export async function getCachedRelatedPosts(
+async function cacheRelatedPosts(
   postId: number,
   categorySlug: string | null,
   tagIds: readonly number[],
+  shapeVersion: number,
 ): Promise<PublicPostListItem[]> {
   "use cache";
+  void shapeVersion;
   cacheTag(PUBLIC_POSTS_CACHE_TAG);
   cacheLife("hours");
 
@@ -118,6 +162,19 @@ export async function getCachedRelatedPosts(
     tagIds,
     limit: RELATED_POSTS_LIMIT,
   });
+}
+
+export async function getCachedRelatedPosts(
+  postId: number,
+  categorySlug: string | null,
+  tagIds: readonly number[],
+): Promise<PublicPostListItem[]> {
+  return cacheRelatedPosts(
+    postId,
+    categorySlug,
+    tagIds,
+    POST_CACHE_SHAPE_VERSION,
+  );
 }
 
 // The sitemap shares the public-posts tag, so publishing invalidates it too.

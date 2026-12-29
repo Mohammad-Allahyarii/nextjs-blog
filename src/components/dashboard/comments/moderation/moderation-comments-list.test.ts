@@ -52,6 +52,7 @@ function item(
     author: {
       id: `user-${id}`,
       name: `کاربر ${id}`,
+      image: null,
       email: `user${id}@example.com`,
       banned: false,
     },
@@ -133,6 +134,24 @@ describe("ModerationCommentsList row actions", () => {
     expect(
       count(html, /<button[^>]*w-full[^>]*text-danger[^>]*>حذف<\/button>/g),
     ).toBe(2);
+  });
+
+  it("renders the author image through the shared avatar", () => {
+    const image = "https://lh3.googleusercontent.com/a/photo";
+    const html = render([
+      item(1, "PENDING", {
+        author: {
+          id: "user-1",
+          name: "سارا",
+          image,
+          email: "sara@example.com",
+          banned: false,
+        },
+      }),
+    ]);
+
+    expect(html).toContain(`src="${image}"`);
+    expect(html).toMatch(/referrerPolicy="no-referrer"/i);
   });
 });
 

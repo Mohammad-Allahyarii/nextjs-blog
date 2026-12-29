@@ -93,6 +93,16 @@ describe("author comment queries", () => {
     );
   });
 
+  it("selects the author image for the avatar", async () => {
+    await listRecentAuthorComments(USER_ID, 5);
+
+    const select = commentFindManyMock.mock.calls[0]?.[0]?.select as {
+      author?: { select?: Record<string, boolean> };
+    };
+
+    expect(select?.author?.select).toMatchObject({ image: true });
+  });
+
   it("keeps one rule for both queries", async () => {
     await listAuthorComments(USER_ID);
     await listRecentAuthorComments(USER_ID, 5);
@@ -116,7 +126,13 @@ describe("author comment queries", () => {
       id: 9,
       body: "نظر خواننده",
       createdAt: new Date("2026-02-03T04:05:06.000Z"),
-      author: { id: "user_2", name: "سارا", firstName: null, lastName: null },
+      author: {
+        id: "user_2",
+        name: "سارا",
+        firstName: null,
+        lastName: null,
+        image: null,
+      },
       post: { title: "عنوان مقاله", slug: "my-post" },
     };
     commentFindManyMock.mockResolvedValue([row]);

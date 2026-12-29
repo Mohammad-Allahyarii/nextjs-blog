@@ -11,6 +11,7 @@ type ArticleHeaderProps = {
   categoryName: string | null;
   categorySlug: string | null;
   authorName: string | null;
+  authorImage?: string | null;
   publishedAt: Date;
   readingTimeMinutes: number;
   /** Like and share buttons, rendered at the end of the meta row. */
@@ -23,6 +24,7 @@ export default function ArticleHeader({
   categoryName,
   categorySlug,
   authorName,
+  authorImage = null,
   publishedAt,
   readingTimeMinutes,
   actions,
@@ -54,6 +56,7 @@ export default function ArticleHeader({
       <div className="flex flex-col gap-4 border-t border-border pt-4 md:flex-row md:flex-wrap md:items-center md:justify-between">
         <ArticleMeta
           authorName={authorName}
+          authorImage={authorImage}
           publishedAt={publishedAt}
           readingTimeMinutes={readingTimeMinutes}
         />

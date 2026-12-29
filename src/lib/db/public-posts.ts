@@ -35,7 +35,7 @@ const publicPostListSelect = {
   coverImage: true,
   publishedAt: true,
   readingTimeMinutes: true,
-  author: { select: { firstName: true, lastName: true } },
+  author: { select: { firstName: true, lastName: true, image: true } },
   category: { select: { name: true, slug: true } },
 } satisfies Prisma.PostSelect;
 
@@ -82,6 +82,7 @@ function toListItem(row: PublicPostListRow): PublicPostListItem | null {
     coverImage: row.coverImage,
     publishedAt: row.publishedAt,
     authorName: buildAuthorName(row.author),
+    authorImage: row.author.image,
     categoryName: row.category?.name ?? null,
     categorySlug: row.category?.slug ?? null,
     readingTimeMinutes: row.readingTimeMinutes,
@@ -342,7 +343,7 @@ const mostLikedPostSelect = {
   title: true,
   slug: true,
   coverImage: true,
-  author: { select: { firstName: true, lastName: true } },
+  author: { select: { firstName: true, lastName: true, image: true } },
   category: { select: { name: true } },
   _count: { select: { likes: true } },
 } satisfies Prisma.PostSelect;
@@ -358,6 +359,7 @@ function toMostLikedPost(row: MostLikedPostRow): PublicMostLikedPost {
     slug: row.slug,
     coverImage: row.coverImage,
     authorName: buildAuthorName(row.author),
+    authorImage: row.author.image,
     categoryName: row.category?.name ?? null,
     likeCount: row._count.likes,
   };

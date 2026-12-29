@@ -46,6 +46,7 @@ function item(
     status,
     updatedAt: UPDATED_AT,
     authorName: `نویسنده ${id}`,
+    authorImage: null,
     ...overrides,
   };
 }
@@ -88,6 +89,16 @@ describe("StaffPostsList", () => {
     for (const entry of ITEMS) {
       expect(html).toContain(entry.authorName);
     }
+  });
+
+  it("renders the author image through the shared avatar", () => {
+    const image = "https://lh3.googleusercontent.com/a/photo";
+    const html = render([
+      item(1, PostStatus.PENDING, { authorImage: image }),
+    ]);
+
+    expect(html).toContain(`src="${image}"`);
+    expect(html).toMatch(/referrerPolicy="no-referrer"/i);
   });
 
   it("shows the label of every status", () => {

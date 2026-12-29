@@ -83,7 +83,7 @@ export default function StaffPostDetail({
       <article className="min-w-0 overflow-hidden rounded-card border border-border bg-surface shadow-card">
         <header className="flex flex-col gap-3 border-b border-rule-line bg-surface-notebook px-card py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-2.5">
-            <Avatar name={post.authorName} />
+            <Avatar name={post.authorName} src={post.authorImage} />
             <div className="flex min-w-0 flex-col">
               <span className="truncate text-label-md text-foreground">
                 {post.authorName}

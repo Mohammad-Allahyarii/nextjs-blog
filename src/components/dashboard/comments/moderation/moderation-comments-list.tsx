@@ -143,7 +143,7 @@ function AuthorCell({
 }) {
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2.5">
-      <Avatar name={author.name} size="sm" />
+      <Avatar name={author.name} src={author.image} size="sm" />
       <div className="flex min-w-0 flex-col">
         <span className="truncate text-label-md text-foreground">
           {author.name}

@@ -12,6 +12,7 @@ export type ModerationCommentListItem = {
   author: {
     id: string;
     name: string;
+    image: string | null;
     email: string;
     banned: boolean;
   };

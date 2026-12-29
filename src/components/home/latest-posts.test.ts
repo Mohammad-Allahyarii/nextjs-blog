@@ -30,6 +30,7 @@ const POST: PublicPostListItem = {
   coverImage: null,
   publishedAt: new Date("2026-02-01T00:00:00.000Z"),
   authorName: "سارا احمدی",
+  authorImage: null,
   categoryName: "React",
   categorySlug: "react",
   readingTimeMinutes: 5,

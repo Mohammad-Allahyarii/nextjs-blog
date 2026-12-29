@@ -51,10 +51,16 @@ function StaffPostIdentity({ item }: { item: StaffPostListItem }) {
   );
 }
 
-function AuthorCell({ name }: { name: string }) {
+function AuthorCell({
+  name,
+  image,
+}: {
+  name: string;
+  image: string | null;
+}) {
   return (
     <div className="flex min-w-0 items-center gap-2.5">
-      <Avatar name={name} size="sm" />
+      <Avatar name={name} src={image} size="sm" />
       <span className="min-w-0 truncate whitespace-nowrap text-body-sm text-foreground">
         {name}
       </span>
@@ -124,7 +130,7 @@ export default function StaffPostsList({
                   <StaffPostIdentity item={item} />
                 </TableCell>
                 <TableCell>
-                  <AuthorCell name={item.authorName} />
+                  <AuthorCell name={item.authorName} image={item.authorImage} />
                 </TableCell>
                 <TableCell>
                   <StatusBadges
@@ -179,7 +185,7 @@ export default function StaffPostsList({
                 </time>
               </div>
 
-              <AuthorCell name={item.authorName} />
+              <AuthorCell name={item.authorName} image={item.authorImage} />
 
               <div className="flex items-center gap-2">
                 <ReviewLink id={item.id} className="flex-1" />

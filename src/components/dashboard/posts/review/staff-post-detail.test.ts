@@ -28,6 +28,7 @@ function post(
     updatedAt: UPDATED_AT,
     authorId: "user_author",
     authorName: "سارا احمدی",
+    authorImage: null,
     reviewerName: null,
     categoryName: "برنامه‌نویسی",
     tags: [
@@ -58,10 +59,19 @@ describe("StaffPostDetail", () => {
     const html = render();
 
     expect(html).toContain("سارا احمدی");
+    expect(html).not.toContain("<img");
     expect(html).toContain(POST_STATUS_LABELS.PENDING);
     expect(html).toContain("برنامه‌نویسی");
     expect(html).toContain("react");
     expect(html).toContain("next");
+  });
+
+  it("renders the author image through the shared avatar", () => {
+    const image = "https://lh3.googleusercontent.com/a/photo";
+    const html = render({ post: post({ authorImage: image }) });
+
+    expect(html).toContain(`src="${image}"`);
+    expect(html).toMatch(/referrerPolicy="no-referrer"/i);
   });
 
   it("falls back for a missing category and missing tags", () => {

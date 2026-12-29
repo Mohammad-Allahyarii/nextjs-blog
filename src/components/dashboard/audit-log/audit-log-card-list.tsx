@@ -1,5 +1,6 @@
 import AuditLogActionBadge from "@/src/components/dashboard/audit-log/audit-log-action-badge";
 import AuditLogDetails from "@/src/components/dashboard/audit-log/audit-log-details";
+import Avatar from "@/src/components/ui/avatar";
 import { AUDIT_ACTION_CONFIG } from "@/src/lib/constants/audit-log.constants";
 import type { AuditLogListItem } from "@/src/lib/types/audit-log.types";
 import { cn } from "@/src/lib/utils/ui.utils";
@@ -57,7 +58,6 @@ export default function AuditLogCardList({
     <ul className={cn("flex flex-col divide-y divide-rule-line", className)}>
       {items.map((item) => {
         const actorName = item.actor?.name ?? "ناشناس";
-        const actorInitial = actorName[0] ?? "?";
 
         return (
           <li key={item.id}>
@@ -65,19 +65,12 @@ export default function AuditLogCardList({
               {/* Header: avatar + name + role | action chip */}
               <div className="flex min-w-0 items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <div className="relative size-9 shrink-0 overflow-hidden rounded-full bg-surface-notebook">
-                    {item.actor?.image ? (
-                      <img
-                        src={item.actor.image}
-                        alt={item.actor.name}
-                        className="size-full object-cover"
-                      />
-                    ) : (
-                      <span className="absolute inset-0 flex items-center justify-center text-primary">
-                        {actorInitial}
-                      </span>
-                    )}
-                  </div>
+                  <Avatar
+                    name={actorName}
+                    src={item.actor?.image ?? null}
+                    size="sm"
+                    className="size-9"
+                  />
                   <div className="flex min-w-0 flex-col">
                     <span className="truncate text-label-md text-foreground">
                       {actorName}

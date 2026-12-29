@@ -23,7 +23,7 @@ const staffPostListSelect = {
   slug: true,
   status: true,
   updatedAt: true,
-  author: { select: { name: true } },
+  author: { select: { name: true, image: true } },
 } satisfies Prisma.PostSelect;
 
 const staffPostDetailSelect = {
@@ -40,7 +40,7 @@ const staffPostDetailSelect = {
   createdAt: true,
   updatedAt: true,
   authorId: true,
-  author: { select: { name: true } },
+  author: { select: { name: true, image: true } },
   reviewedBy: { select: { name: true } },
   category: { select: { name: true } },
   tags: { select: { id: true, name: true }, orderBy: { name: "asc" } },
@@ -61,6 +61,7 @@ const toStaffPostListItem = (row: StaffPostListRow): StaffPostListItem => ({
   status: row.status,
   updatedAt: row.updatedAt,
   authorName: row.author.name,
+  authorImage: row.author.image,
 });
 
 const toStaffPostDetail = (row: StaffPostDetailRow): StaffPostDetail => ({
@@ -78,6 +79,7 @@ const toStaffPostDetail = (row: StaffPostDetailRow): StaffPostDetail => ({
   updatedAt: row.updatedAt,
   authorId: row.authorId,
   authorName: row.author.name,
+  authorImage: row.author.image,
   reviewerName: row.reviewedBy?.name ?? null,
   categoryName: row.category?.name ?? null,
   tags: row.tags.map((tag) => ({ id: tag.id, name: tag.name })),

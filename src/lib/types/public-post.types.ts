@@ -6,6 +6,7 @@ export type PublicPostListItem = {
   coverImage: string | null;
   publishedAt: Date;
   authorName: string | null;
+  authorImage: string | null;
   categoryName: string | null;
   categorySlug: string | null;
   readingTimeMinutes: number;
@@ -18,6 +19,7 @@ export type PublicMostLikedPost = {
   slug: string;
   coverImage: string | null;
   authorName: string | null;
+  authorImage: string | null;
   categoryName: string | null;
   likeCount: number;
 };

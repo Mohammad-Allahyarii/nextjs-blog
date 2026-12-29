@@ -37,7 +37,7 @@ export default function AuthorCommentList({ items }: AuthorCommentListProps) {
           <li key={item.id}>
             <article className="flex flex-col gap-3 p-4">
               <div className="flex min-w-0 items-center gap-2.5">
-                <Avatar name={displayName} size="sm" />
+                <Avatar name={displayName} src={item.author.image} size="sm" />
                 <div className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-label-md text-foreground">
                     {displayName}

@@ -52,6 +52,24 @@ describe("AuditLogTable", () => {
     expect(html).toContain("ناشناس");
   });
 
+  it("renders the actor image through the shared avatar", () => {
+    const image = "https://lh3.googleusercontent.com/a/photo";
+    const html = render([
+      item({
+        actor: {
+          id: "user_1",
+          name: "سارا",
+          email: "sara@example.com",
+          role: "admin",
+          image,
+        },
+      }),
+    ]);
+
+    expect(html).toContain(`src="${image}"`);
+    expect(html).toMatch(/referrerPolicy="no-referrer"/i);
+  });
+
   it("renders action chip with correct tone for destructive action", () => {
     const html = render([item({ action: "post:takedown" })]);
     expect(html).toContain("برداشتن مقاله");

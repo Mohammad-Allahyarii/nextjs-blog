@@ -39,6 +39,7 @@ function post(index: number): PublicMostLikedPost {
     slug: `liked-${index}`,
     coverImage: COVER,
     authorName: "سارا احمدی",
+    authorImage: null,
     categoryName: "React",
     likeCount: index * 4,
   };

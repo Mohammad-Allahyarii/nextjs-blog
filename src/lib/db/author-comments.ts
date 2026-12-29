@@ -14,6 +14,7 @@ export type AuthorCommentItem = {
     name: string;
     firstName: string | null;
     lastName: string | null;
+    image: string | null;
   };
   post: {
     title: string;
@@ -31,6 +32,7 @@ const authorCommentSelect = {
       name: true,
       firstName: true,
       lastName: true,
+      image: true,
     },
   },
   post: {

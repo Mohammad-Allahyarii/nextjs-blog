@@ -102,6 +102,7 @@ async function BlogPostContent({ params }: BlogPostPageProps) {
               categoryName={post.categoryName}
               categorySlug={post.categorySlug}
               authorName={post.authorName}
+              authorImage={post.authorImage}
               publishedAt={post.publishedAt}
               readingTimeMinutes={post.readingTimeMinutes}
               actions={<ArticleActions postId={post.id} title={post.title} />}

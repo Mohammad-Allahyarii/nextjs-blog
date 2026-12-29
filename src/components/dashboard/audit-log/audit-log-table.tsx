@@ -1,5 +1,6 @@
 import AuditLogActionBadge from "@/src/components/dashboard/audit-log/audit-log-action-badge";
 import AuditLogDetails from "@/src/components/dashboard/audit-log/audit-log-details";
+import Avatar from "@/src/components/ui/avatar";
 import {
   Table,
   TableBody,
@@ -82,26 +83,17 @@ export default function AuditLogTable({
       <TableBody>
         {items.map((item) => {
           const actorName = item.actor?.name ?? "ناشناس";
-          const actorInitial = actorName[0] ?? "?";
 
           return (
             <TableRow key={item.id}>
               {/* Actor column: avatar + name + role */}
               <TableCell>
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="relative size-8 shrink-0 overflow-hidden rounded-full bg-surface-notebook">
-                    {item.actor?.image ? (
-                      <img
-                        src={item.actor.image}
-                        alt={item.actor.name}
-                        className="size-full object-cover"
-                      />
-                    ) : (
-                      <span className="absolute inset-0 flex items-center justify-center text-primary">
-                        {actorInitial}
-                      </span>
-                    )}
-                  </div>
+                  <Avatar
+                    name={actorName}
+                    src={item.actor?.image ?? null}
+                    size="sm"
+                  />
                   <div className="flex min-w-0 flex-col">
                     <span className="truncate text-label-md text-foreground">
                       {actorName}

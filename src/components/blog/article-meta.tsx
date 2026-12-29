@@ -4,12 +4,14 @@ import { formatReadingTime } from "@/src/lib/utils/format-reading-time";
 
 type ArticleMetaProps = {
   authorName: string | null;
+  authorImage?: string | null;
   publishedAt: Date;
   readingTimeMinutes: number;
 };
 
 export default function ArticleMeta({
   authorName,
+  authorImage = null,
   publishedAt,
   readingTimeMinutes,
 }: ArticleMetaProps) {
@@ -33,6 +35,7 @@ export default function ArticleMeta({
     <div className="flex items-center gap-3 md:gap-4">
       <Avatar
         name={authorName}
+        src={authorImage}
         size="md"
         className="size-control-touch lg:size-control-md"
       />

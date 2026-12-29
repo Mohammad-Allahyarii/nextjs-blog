@@ -47,7 +47,7 @@ const LIST_ROW = {
   slug: "my-post",
   status: PostStatus.PENDING,
   updatedAt: UPDATED_AT,
-  author: { name: "سارا احمدی" },
+  author: { name: "سارا احمدی", image: "https://lh3.googleusercontent.com/a/photo" },
 };
 
 const DETAIL_ROW = {
@@ -64,7 +64,7 @@ const DETAIL_ROW = {
   createdAt: UPDATED_AT,
   updatedAt: UPDATED_AT,
   authorId: "user_author",
-  author: { name: "سارا احمدی" },
+  author: { name: "سارا احمدی", image: "https://lh3.googleusercontent.com/a/photo" },
   reviewedBy: { name: "رضا کریمی" },
   category: { name: "برنامه‌نویسی" },
   tags: [
@@ -174,6 +174,9 @@ describe("listStaffPosts", () => {
 
     expect(select).not.toHaveProperty("content");
     expect(select).not.toHaveProperty("rejectionReason");
+    expect(select).toHaveProperty("author", {
+      select: { name: true, image: true },
+    });
     expect(JSON.stringify(select)).not.toContain("email");
   });
 
@@ -191,6 +194,7 @@ describe("listStaffPosts", () => {
         status: PostStatus.PENDING,
         updatedAt: UPDATED_AT,
         authorName: "سارا احمدی",
+        authorImage: LIST_ROW.author.image,
       },
     ]);
   });
@@ -224,6 +228,7 @@ describe("getStaffPostForReview", () => {
       updatedAt: UPDATED_AT,
       authorId: "user_author",
       authorName: "سارا احمدی",
+      authorImage: DETAIL_ROW.author.image,
       reviewerName: "رضا کریمی",
       categoryName: "برنامه‌نویسی",
       tags: [

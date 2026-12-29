@@ -58,7 +58,11 @@ const LIST_ROW = {
   excerpt: "خلاصه‌ی مقاله",
   coverImage: null,
   publishedAt: PUBLISHED_AT,
-  author: { firstName: "سارا", lastName: "احمدی" },
+  author: {
+    firstName: "سارا",
+    lastName: "احمدی",
+    image: "https://lh3.googleusercontent.com/a/photo",
+  },
   category: { name: "React", slug: "react" },
   readingTimeMinutes: 3,
 };
@@ -157,7 +161,7 @@ describe("listPublishedPosts", () => {
     ]) {
       expect(JSON.stringify(select)).not.toContain("email");
       expect(select).toHaveProperty("author", {
-        select: { firstName: true, lastName: true },
+        select: { firstName: true, lastName: true, image: true },
       });
     }
   });
@@ -177,6 +181,7 @@ describe("listPublishedPosts", () => {
         coverImage: null,
         publishedAt: PUBLISHED_AT,
         authorName: "سارا احمدی",
+        authorImage: LIST_ROW.author.image,
         categoryName: "React",
         categorySlug: "react",
         readingTimeMinutes: 3,
@@ -187,10 +192,13 @@ describe("listPublishedPosts", () => {
   it("builds the author name from the name fields only", async () => {
     postCountMock.mockResolvedValue(1);
     postFindManyMock.mockResolvedValue([
-      { ...LIST_ROW, author: { firstName: "سارا", lastName: null } },
-      { ...LIST_ROW, author: { firstName: null, lastName: "  احمدی  " } },
-      { ...LIST_ROW, author: { firstName: "", lastName: null } },
-      { ...LIST_ROW, author: { firstName: null, lastName: null } },
+      { ...LIST_ROW, author: { firstName: "سارا", lastName: null, image: null } },
+      {
+        ...LIST_ROW,
+        author: { firstName: null, lastName: "  احمدی  ", image: null },
+      },
+      { ...LIST_ROW, author: { firstName: "", lastName: null, image: null } },
+      { ...LIST_ROW, author: { firstName: null, lastName: null, image: null } },
     ]);
 
     const result = await listPublishedPosts({ page: 1 });
@@ -319,7 +327,7 @@ describe("searchPublishedPosts", () => {
     );
     expect(postFindManyMock.mock.calls[0]?.[0]?.select).toHaveProperty(
       "author",
-      { select: { firstName: true, lastName: true } },
+      { select: { firstName: true, lastName: true, image: true } },
     );
     expect(postFindManyMock.mock.calls[0]?.[0]?.select).not.toHaveProperty(
       "content",
@@ -351,7 +359,11 @@ describe("getMostLikedPosts", () => {
     title: "مقاله‌ی محبوب",
     slug: "liked-post",
     coverImage: "https://res.cloudinary.com/demo/image/upload/v1/blog/u/a.jpg",
-    author: { firstName: "سارا", lastName: "احمدی" },
+    author: {
+      firstName: "سارا",
+      lastName: "احمدی",
+      image: "https://lh3.googleusercontent.com/a/photo",
+    },
     category: { name: "React" },
     _count: { likes: 12 },
   };
@@ -374,7 +386,7 @@ describe("getMostLikedPosts", () => {
         title: true,
         slug: true,
         coverImage: true,
-        author: { select: { firstName: true, lastName: true } },
+        author: { select: { firstName: true, lastName: true, image: true } },
         category: { select: { name: true } },
         _count: { select: { likes: true } },
       }),
@@ -386,6 +398,7 @@ describe("getMostLikedPosts", () => {
         slug: "liked-post",
         coverImage: LIKED_ROW.coverImage,
         authorName: "سارا احمدی",
+        authorImage: LIKED_ROW.author.image,
         categoryName: "React",
         likeCount: 12,
       },
@@ -431,6 +444,7 @@ describe("getPublishedPostBySlug", () => {
       coverImage: null,
       publishedAt: PUBLISHED_AT,
       authorName: "سارا احمدی",
+      authorImage: DETAIL_ROW.author.image,
       categoryName: "React",
       categorySlug: "react",
       readingTimeMinutes: 3,
