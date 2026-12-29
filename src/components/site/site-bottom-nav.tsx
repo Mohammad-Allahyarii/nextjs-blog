@@ -40,11 +40,7 @@ function withActiveState(
 ): BottomNavItem {
   if (state === null) return item;
 
-  return {
-    ...item,
-    active: true,
-    ariaCurrent: state === "exact" ? "page" : "true",
-  };
+  return { ...item, active: true };
 }
 
 export default function SiteBottomNav() {
@@ -100,6 +96,7 @@ export default function SiteBottomNav() {
       label={NAV_LABEL}
       items={items}
       routeKey={`${pathname}?${search}`}
+      variant="glass"
       className={NAV_CLASS}
     />
   );
@@ -110,6 +107,7 @@ export function SiteBottomNavFallback() {
   return (
     <BottomNav
       label={NAV_LABEL}
+      variant="glass"
       className={NAV_CLASS}
       items={[
         { key: "home", label: "خانه", href: "/", icon: HouseIcon },

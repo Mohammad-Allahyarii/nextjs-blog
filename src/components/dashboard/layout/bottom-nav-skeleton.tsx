@@ -3,12 +3,12 @@ import Skeleton from "@/src/components/ui/skeleton";
 const PLACEHOLDERS = ["first", "second", "third", "fourth", "fifth"];
 const CENTER_INDEX = 2;
 
-/** Mirrors the floating solid bottom bar: 20px inset, 68px tall. */
+/** Mirrors the floating glass bottom bar: 20px inset, 68px tall. */
 export default function BottomNavSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed start-5 end-5 bottom-[calc(20px+env(safe-area-inset-bottom))] z-40 h-bottom-bar rounded-card border border-border bg-surface p-1.5 shadow-card-hover lg:hidden"
+      className="pointer-events-none fixed start-5 end-5 bottom-[calc(20px+env(safe-area-inset-bottom))] z-40 h-bottom-bar rounded-chip border p-1.5 bottom-nav-glass lg:hidden"
     >
       <div className="grid h-full grid-cols-5 items-center">
         {PLACEHOLDERS.map((key, index) =>

@@ -120,36 +120,47 @@ describe("Dashboard bottom nav", () => {
     expect(html).toContain("h-bottom-bar");
     expect(html).toContain("min-h-11");
     expect(html).toContain("min-w-11");
+    expect(html).toContain('data-variant="glass"');
+    expect(html).toContain("bottom-nav-glass");
   });
 
   it("marks the dashboard home only on its own page", () => {
-    expect(linkTag(render(), "/dashboard")).toContain('aria-current="page"');
+    const home = linkTag(render(), "/dashboard");
+    expect(home).toContain('aria-current="page"');
+    expect(home).toContain("bg-primary-soft");
+    expect(home).toContain("text-primary-soft-foreground");
 
     state.pathname = "/dashboard/posts";
     const html = render();
 
     expect(linkTag(html, "/dashboard")).not.toContain("aria-current");
     expect(linkTag(html, "/dashboard/posts")).toContain('aria-current="page"');
-    expect(html).toContain("data-bottom-nav-pill");
+    expect(linkTag(html, "/dashboard/posts")).toContain("bg-primary-soft");
   });
 
   it("keeps my posts active on a child page", () => {
     state.pathname = "/dashboard/posts/12/edit";
 
     const html = render();
+    const posts = linkTag(html, "/dashboard/posts");
 
-    expect(linkTag(html, "/dashboard/posts")).toContain('aria-current="true"');
+    expect(posts).toContain('aria-current="page"');
+    expect(posts).toContain("bg-primary-soft");
+    expect(posts).toContain("text-primary-soft-foreground");
+    expect(linkTag(html, "/dashboard")).not.toContain("aria-current");
   });
 
   it("leaves the new post page to the write action", () => {
     state.pathname = NEW_POST_PATH;
 
     const html = render();
+    const write = linkTag(html, NEW_POST_PATH);
 
-    expect(linkTag(html, NEW_POST_PATH)).toContain('aria-label="نوشتن"');
-    expect(linkTag(html, NEW_POST_PATH)).toContain("ring-4");
+    expect(write).toContain('aria-label="نوشتن"');
+    expect(write).toContain("ring-4");
+    expect(write).toContain('aria-current="page"');
+    expect(write).not.toContain("bg-primary-soft");
     expect(linkTag(html, "/dashboard/posts")).not.toContain("aria-current");
-    expect(html).not.toContain("data-bottom-nav-pill");
   });
 
   it("drops a bar item that the user may not see", () => {

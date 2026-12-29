@@ -76,6 +76,8 @@ describe("SiteBottomNav", () => {
 
     expect(html).toContain('aria-label="ناوبری پایین"');
     expect(html).toContain("md:hidden");
+    expect(html).toContain('data-variant="glass"');
+    expect(html).toContain("bottom-nav-glass");
 
     const positions = labelPositions(html, [
       "خانه",
@@ -177,7 +179,8 @@ describe("SiteBottomNav active state", () => {
     const html = render();
 
     expect(linkTag(html, "/")).toContain('aria-current="page"');
-    expect(html).toContain("data-bottom-nav-pill");
+    expect(linkTag(html, "/")).toContain("bg-primary-soft");
+    expect(linkTag(html, "/")).toContain("text-primary-soft-foreground");
   });
 
   it("marks the categories link on its page and below it", () => {
@@ -185,7 +188,9 @@ describe("SiteBottomNav active state", () => {
     expect(linkTag(render(), "/categories")).toContain('aria-current="page"');
 
     state.pathname = "/categories/react";
-    expect(linkTag(render(), "/categories")).toContain('aria-current="true"');
+    const html = render();
+    expect(linkTag(html, "/categories")).toContain('aria-current="page"');
+    expect(linkTag(html, "/categories")).toContain("bg-primary-soft");
   });
 
   it("marks the articles link on the blog and its child routes", () => {
@@ -193,8 +198,10 @@ describe("SiteBottomNav active state", () => {
     expect(linkTag(render(), "/blog")).toContain('aria-current="page"');
 
     state.pathname = "/blog/hello";
-    expect(linkTag(render(), "/blog")).toContain('aria-current="true"');
-    expect(linkTag(render(), "/")).not.toContain("aria-current");
+    const html = render();
+    expect(linkTag(html, "/blog")).toContain('aria-current="page"');
+    expect(linkTag(html, "/blog")).toContain("bg-primary-soft");
+    expect(linkTag(html, "/")).not.toContain("aria-current");
   });
 
   it("marks the categories link on category child routes only", () => {
@@ -202,17 +209,18 @@ describe("SiteBottomNav active state", () => {
 
     const html = render();
 
-    expect(linkTag(html, "/categories")).toContain('aria-current="true"');
+    expect(linkTag(html, "/categories")).toContain('aria-current="page"');
     expect(linkTag(html, "/blog")).not.toContain("aria-current");
   });
 
-  it("marks the write action and hides the pill on the editor page", () => {
+  it("marks the write action and leaves the links unhighlighted on the editor page", () => {
     state.pathname = NEW_POST_PATH;
     state.session = { data: { user: { name: "سارا" } }, isPending: false };
 
     const html = render();
 
     expect(linkTag(html, NEW_POST_PATH)).toContain("ring-4");
+    expect(linkTag(html, NEW_POST_PATH)).toContain('aria-current="page"');
     expect(html).not.toContain("data-bottom-nav-pill");
   });
 });
@@ -227,9 +235,11 @@ describe("SiteBottomNavFallback", () => {
     expect(html).toContain("دسته‌ها");
     expect(html).toContain("حساب");
     expect(html).not.toContain("جستجو");
+    expect(html).toContain('data-variant="glass"');
+    expect(html).toContain("bottom-nav-glass");
     expect(html).toContain(`href="${NEW_POST_PATH}"`);
     expect(html).toContain(`href="${DASHBOARD_PROFILE_PATH}"`);
     expect(html).not.toContain("aria-current");
-    expect(html).not.toContain("data-bottom-nav-pill");
+    expect(html).not.toContain("bg-primary-soft text-primary-soft-foreground");
   });
 });

@@ -41,11 +41,7 @@ function withActiveState(
 ): BottomNavItem {
   if (state === null) return item;
 
-  return {
-    ...item,
-    active: true,
-    ariaCurrent: state === "exact" ? "page" : "true",
-  };
+  return { ...item, active: true };
 }
 
 type BottomNavProps = {
@@ -140,6 +136,7 @@ export default function BottomNav({
         items={items}
         routeKey={pathname}
         hideOnScroll={false}
+        variant="glass"
         className={NAV_CLASS}
       />
       <MoreSheet

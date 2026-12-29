@@ -19,7 +19,6 @@ export type BottomNavItem = {
   onClick?: () => void;
   /** Marks the item that belongs to the current page. */
   active?: boolean;
-  ariaCurrent?: "page" | "true";
   /** The raised primary action in the middle column. */
   primary?: boolean;
   /** Shows a small dot on the icon corner. */
@@ -30,6 +29,8 @@ export type BottomNavItem = {
   ariaExpanded?: boolean;
 };
 
+export type BottomNavVariant = "solid" | "glass";
+
 type BottomNavProps = {
   label: string;
   items: readonly BottomNavItem[];
@@ -37,16 +38,32 @@ type BottomNavProps = {
   routeKey?: string;
   /** Public pages hide the bar while scrolling down; the dashboard keeps it. */
   hideOnScroll?: boolean;
+  /** The approved glass look is an explicit variant for the bottom bars only. */
+  variant?: BottomNavVariant;
   className?: string;
 };
 
-// Floating solid bar: 20px inset from each inline edge, 20px plus the safe area
-// from the bottom, 68px tall with 6px padding, one border and the hover shadow.
-const BAR_CLASS =
-  "fixed start-5 end-5 bottom-[calc(20px+env(safe-area-inset-bottom))] z-40 h-bottom-bar rounded-card border border-border bg-surface p-1.5 shadow-card-hover transition-[translate,opacity] duration-300 ease-out data-[hidden=true]:pointer-events-none data-[hidden=true]:translate-y-[calc(100%+24px)] data-[hidden=true]:opacity-0";
+// Floating pill bar: 20px inset from each inline edge, 20px plus the safe area
+// from the bottom, 68px tall. The 6px padding and 1px border give the active
+// pill the same 7px gap on every side, so its curves stay concentric.
+const BAR_BASE_CLASS =
+  "fixed start-5 end-5 bottom-[calc(20px+env(safe-area-inset-bottom))] z-40 h-bottom-bar rounded-chip border p-1.5 transition-[translate,opacity] duration-300 ease-out data-[hidden=true]:pointer-events-none data-[hidden=true]:translate-y-[calc(100%+24px)] data-[hidden=true]:opacity-0";
+
+const BAR_VARIANT_CLASS: Record<BottomNavVariant, string> = {
+  solid: "border-border bg-surface shadow-card-hover",
+  // The glass surface, blur, saturation and solid fallback live in globals.css.
+  glass: "bottom-nav-glass",
+};
 
 const ITEM_CLASS =
-  "focus-ring motion-fast relative z-10 flex h-full min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-control px-1 active:scale-[0.92]";
+  "focus-ring motion-fast flex h-full min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-chip px-px active:scale-[0.92]";
+
+const ITEM_IDLE_CLASS: Record<BottomNavVariant, string> = {
+  solid: "text-muted-foreground hover:text-primary",
+  // The glass surface is translucent, so idle items use the full foreground
+  // colour to keep labels and icons at 4.5:1 over any content.
+  glass: "text-foreground hover:text-primary",
+};
 
 const PRIMARY_CLASS =
   "focus-ring motion-fast relative z-10 grid size-13.5 place-items-center justify-self-center rounded-chip bg-primary text-on-primary active:scale-[0.92]";
@@ -68,6 +85,7 @@ export default function BottomNav({
   items,
   routeKey,
   hideOnScroll = true,
+  variant = "solid",
   className,
 }: BottomNavProps) {
   const barRef = useRef<HTMLElement>(null);
@@ -161,43 +179,26 @@ export default function BottomNav({
     hideOnScroll && scrollState.routeKey === routeKey && scrollState.hidden;
   const isHidden = editing || (hiddenByScroll && !focusedInside);
 
-  // The center action has no pill: its own ring marks the active state.
-  const primaryActive = items.some((item) => item.primary && item.active);
-  const activeIndex = primaryActive
-    ? -1
-    : items.findIndex((item) => item.active);
-  const columnWidth = items.length > 0 ? 100 / items.length : 0;
-
   return (
     <nav
       ref={barRef}
       aria-label={label}
       data-hidden={isHidden ? "true" : "false"}
-      className={cn(BAR_CLASS, className)}
+      data-variant={variant}
+      className={cn(BAR_BASE_CLASS, BAR_VARIANT_CLASS[variant], className)}
     >
       <div
         className="relative grid h-full items-center"
         style={{
-          gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`,
+          // Labels set the minimum column width, so long labels stay on one
+          // line at 320px while spare width still gives equal columns.
+          gridTemplateColumns: `repeat(${items.length}, minmax(max-content, 1fr))`,
         }}
       >
-        {activeIndex >= 0 ? (
-          <span
-            aria-hidden="true"
-            data-bottom-nav-pill=""
-            className="pointer-events-none absolute top-0 z-0 h-13.5 rounded-chip bg-primary-soft"
-            style={{
-              insetInlineStart: `${activeIndex * columnWidth}%`,
-              width: `${columnWidth}%`,
-              transition: "inset-inline-start 450ms cubic-bezier(0.34, 1.35, 0.5, 1)",
-            }}
-          />
-        ) : null}
-
         {items.map((item) => {
           const Icon = item.icon;
           const active = item.active === true;
-          const current = active ? (item.ariaCurrent ?? "page") : undefined;
+          const current = active ? "page" : undefined;
 
           if (item.primary) {
             return (
@@ -227,7 +228,7 @@ export default function BottomNav({
                   />
                 ) : null}
               </span>
-              <span className="text-center text-label-sm leading-tight">
+              <span className="whitespace-nowrap text-center text-label-sm leading-tight">
                 {item.label}
               </span>
               {item.dot && item.dotLabel ? (
@@ -239,8 +240,8 @@ export default function BottomNav({
           const itemClass = cn(
             ITEM_CLASS,
             active
-              ? "text-primary-soft-foreground"
-              : "text-muted-foreground hover:text-primary",
+              ? "bg-primary-soft text-primary-soft-foreground"
+              : ITEM_IDLE_CLASS[variant],
           );
 
           if (item.href !== undefined) {

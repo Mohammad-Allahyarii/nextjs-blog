@@ -54,9 +54,16 @@ function withState(
   );
 }
 
-function render(items: BottomNavItem[] = BASE_ITEMS): string {
+function render(
+  items: BottomNavItem[] = BASE_ITEMS,
+  variant?: "solid" | "glass",
+): string {
   return renderToStaticMarkup(
-    createElement(BottomNav, { label: "ناوبری پایین", items }),
+    createElement(BottomNav, {
+      label: "ناوبری پایین",
+      items,
+      ...(variant === undefined ? {} : { variant }),
+    }),
   );
 }
 
@@ -71,13 +78,39 @@ describe("BottomNav shell", () => {
     expect(html).toContain("bottom-[calc(20px+env(safe-area-inset-bottom))]");
     expect(html).toContain("h-bottom-bar");
     expect(html).toContain("p-1.5");
-    expect(html).toContain("rounded-card");
+    expect(html).toContain("rounded-chip");
+    expect(html).not.toContain("rounded-card");
     expect(html).toContain("border-border");
     expect(html).toContain("bg-surface");
     expect(html).toContain("shadow-card-hover");
+    expect(html).toContain('data-variant="solid"');
     expect(html).not.toContain("backdrop-blur");
     expect(html).not.toContain("color-mix");
     expect(html).toContain("z-40");
+  });
+
+  it("draws the approved glass bar only as an explicit variant", () => {
+    const html = render(withState("home", { active: true }), "glass");
+
+    expect(html).toContain('data-variant="glass"');
+    expect(html).toContain("bottom-nav-glass");
+    expect(html).not.toContain("bg-bottom-nav-active");
+    expect(html).not.toContain("bg-gradient");
+    expect(html).toContain("rounded-chip");
+    expect(html).toContain("border");
+    expect(html).toContain("h-bottom-bar");
+    expect(html).toContain("bottom-[calc(20px+env(safe-area-inset-bottom))]");
+    expect(html).toContain("bg-primary");
+    expect(html).toContain("size-13.5");
+    expect(html).toContain("min-h-11");
+  });
+
+  it("uses the foreground token for idle items on glass and the muted token on solid", () => {
+    const glass = render(withState("home", { active: true }), "glass");
+    const solid = render(withState("home", { active: true }));
+
+    expect(glass).toContain("text-foreground hover:text-primary");
+    expect(solid).toContain("text-muted-foreground hover:text-primary");
   });
 
   it("keeps every item at least a 44px touch target", () => {
@@ -87,10 +120,13 @@ describe("BottomNav shell", () => {
     expect(html).toContain("min-w-11");
   });
 
-  it("splits the row into equal columns", () => {
+  it("uses a content-aware grid and keeps every label on one line", () => {
     const html = render();
 
-    expect(html).toContain("grid-template-columns:repeat(5, minmax(0, 1fr))");
+    expect(html).toContain(
+      "grid-template-columns:repeat(5, minmax(max-content, 1fr))",
+    );
+    expect(html).toContain("whitespace-nowrap");
     expect(html.match(/size-5\.5/g)).toHaveLength(5);
   });
 
@@ -106,44 +142,36 @@ describe("BottomNav shell", () => {
   });
 });
 
-describe("BottomNav active pill", () => {
-  it("marks the active link and puts the pill on its column", () => {
+describe("BottomNav active item", () => {
+  it("gives the active link the soft primary background and current page state", () => {
     const html = render(withState("home", { active: true }));
     const home = html.match(/<a[^>]*href="\/home"[^>]*>/)?.[0] ?? "";
 
     expect(home).toContain('aria-current="page"');
+    expect(home).toContain("bg-primary-soft");
     expect(home).toContain("text-primary-soft-foreground");
-    expect(html).toContain("data-bottom-nav-pill");
-    expect(html).toContain("bg-primary-soft");
-    expect(html).toContain("h-13.5");
-    expect(html).toContain("inset-inline-start:0%");
-    expect(html).toContain("width:20%");
-    expect(html).toContain(
-      "transition:inset-inline-start 450ms cubic-bezier(0.34, 1.35, 0.5, 1)",
-    );
+    expect(home).toContain("rounded-chip");
+    expect(home).toContain("h-full");
+    expect(home).not.toContain("rounded-control");
   });
 
-  it("slides the pill to a later column", () => {
-    const html = render(withState("blog", { active: true }));
+  it("gives the glass active link the same soft primary background", () => {
+    const html = render(withState("blog", { active: true }), "glass");
+    const blog = html.match(/<a[^>]*href="\/blog"[^>]*>/)?.[0] ?? "";
 
-    expect(html).toContain("inset-inline-start:20%");
+    expect(blog).toContain('aria-current="page"');
+    expect(blog).toContain("bg-primary-soft");
+    expect(blog).toContain("text-primary-soft-foreground");
   });
 
-  it("keeps the parent state on aria-current", () => {
-    const html = render(
-      withState("blog", { active: true, ariaCurrent: "true" }),
-    );
-
-    expect(html).toContain('aria-current="true"');
-  });
-
-  it("hides the pill when no item matches the route", () => {
+  it("leaves items without an active state unmarked", () => {
     const html = render();
 
-    expect(html).not.toContain("data-bottom-nav-pill");
+    expect(html).not.toContain("aria-current");
+    expect(html).not.toContain("bg-primary-soft");
   });
 
-  it("marks the primary action with a ring and hides the pill", () => {
+  it("marks the primary action with a ring and no active fill", () => {
     const html = render(withState("write", { active: true }));
     const write = html.match(/<a[^>]*href="\/new"[^>]*>/)?.[0] ?? "";
 
@@ -151,6 +179,7 @@ describe("BottomNav active pill", () => {
     expect(write).toContain("ring-4");
     expect(write).toContain("ring-primary-soft");
     expect(write).toContain("aria-current=\"page\"");
+    expect(write).not.toContain("bg-primary-soft");
     expect(html).not.toContain("data-bottom-nav-pill");
   });
 });

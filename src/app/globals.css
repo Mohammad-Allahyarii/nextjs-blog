@@ -74,6 +74,16 @@
   --card-shadow: 0 2px 10px rgba(74, 52, 30, 0.03);
   --card-shadow-hover: 0 8px 24px rgba(74, 52, 30, 0.08);
 
+  /* Glass bottom bar (approved exception; public and dashboard mobile bars
+     only). The 68% surface shows the blurred page without making the bar
+     opaque; idle labels and icons use --foreground so they stay at 4.5:1
+     over any content. */
+  --glass-bar-surface: color-mix(in oklab, var(--surface) 68%, transparent);
+  --glass-bar-border: color-mix(in oklab, var(--border) 65%, transparent);
+  --glass-bar-shadow: var(--card-shadow-hover);
+  --glass-bar-blur: 24px;
+  --glass-bar-saturation: 140%;
+
   /* Layout (responsive) — mobile first. Mobile values: derived, not from Stitch */
   --page-gutter-x: 1.25rem; /* 20 — derived, not from Stitch */
   --section-y: 3.5rem; /* 56 — derived, not from Stitch */
@@ -187,6 +197,9 @@
   /* Re-declared here on purpose: var() aliases are resolved where they are
      declared, so they must be repeated if .dark is ever applied to a
      sub-tree instead of <html>. */
+  --glass-bar-surface: color-mix(in oklab, var(--surface) 68%, transparent);
+  --glass-bar-border: color-mix(in oklab, var(--border) 65%, transparent);
+  --glass-bar-shadow: var(--card-shadow-hover);
   --navbar-background: var(--background);
   --navbar-foreground: var(--muted-foreground);
   --chip-background: var(--surface-muted);
@@ -649,6 +662,27 @@
 }
 
 @layer components {
+  /* Glass bottom bar: approved exception for the public and dashboard mobile
+     bars only. Browsers without backdrop-filter keep the solid surface. */
+  .bottom-nav-glass {
+    border-color: var(--border);
+    background-color: var(--surface);
+    box-shadow: var(--glass-bar-shadow);
+  }
+
+  @supports (
+    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+  ) {
+    .bottom-nav-glass {
+      border-color: var(--glass-bar-border);
+      background-color: var(--glass-bar-surface);
+      -webkit-backdrop-filter: blur(var(--glass-bar-blur))
+        saturate(var(--glass-bar-saturation));
+      backdrop-filter: blur(var(--glass-bar-blur))
+        saturate(var(--glass-bar-saturation));
+    }
+  }
+
   /* Bottom sheet on a native <dialog>: slides up from the bottom edge. */
   dialog[data-bottom-sheet] {
     translate: 0 100%;
