@@ -1,29 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import {
-  animate,
-  m,
-  useMotionValue,
-  useReducedMotion,
-} from "motion/react";
+import { useReducedMotion } from "motion/react";
 import {
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
   type ComponentType,
-  type MouseEvent as ReactMouseEvent,
 } from "react";
 
 import {
-  MOTION_DURATION,
-  MOTION_EASE,
-} from "@/src/lib/constants/motion.constants";
-import {
   getBottomNavIndicatorKey,
-  getBottomNavIndicatorKeyframes,
-  isPlainBottomNavClick,
   type BottomNavIndicatorRect,
 } from "@/src/lib/utils/bottom-nav.utils";
 import { cn } from "@/src/lib/utils/ui.utils";
@@ -61,11 +49,6 @@ type BottomNavProps = {
   className?: string;
 };
 
-type PendingTap = {
-  key: string;
-  routeKey: string | undefined;
-};
-
 // Floating pill bar: 20px inset from each inline edge, 20px plus the safe area
 // from the bottom, 68px tall. The 6px padding and 1px border give the active
 // pill the same 7px gap on every side, so its curves stay concentric.
@@ -79,7 +62,7 @@ const BAR_VARIANT_CLASS: Record<BottomNavVariant, string> = {
 };
 
 const ITEM_CLASS =
-  "focus-ring motion-fast relative z-10 flex h-full min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-chip px-px active:scale-[0.92]";
+  "focus-ring motion-fast relative z-10 flex h-full min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-chip px-px active:scale-[0.96] motion-reduce:active:scale-100 motion-reduce:transition-none";
 
 const ITEM_IDLE_CLASS: Record<BottomNavVariant, string> = {
   solid: "text-muted-foreground hover:text-primary",
@@ -89,14 +72,13 @@ const ITEM_IDLE_CLASS: Record<BottomNavVariant, string> = {
 };
 
 const PRIMARY_CLASS =
-  "focus-ring motion-fast relative z-10 grid size-13.5 place-items-center justify-self-center rounded-chip bg-primary text-on-primary active:scale-[0.92]";
+  "focus-ring motion-fast relative z-10 grid size-13.5 place-items-center justify-self-center rounded-chip bg-primary text-on-primary active:scale-[0.96] motion-reduce:active:scale-100 motion-reduce:transition-none";
 
 const INDICATOR_CLASS =
-  "pointer-events-none absolute left-0 top-0 z-0 h-13.5 rounded-chip bg-primary-soft";
+  "pointer-events-none absolute top-0 z-0 h-13.5 rounded-chip bg-primary-soft";
 
-// The leading edge reaches the target first, then the trailing edge settles.
-const INDICATOR_PHASE_TIMES = [0, 0.45, 1];
-const INDICATOR_EASE = [MOTION_EASE.enter, MOTION_EASE.enter];
+const INDICATOR_TRANSITION =
+  "inset-inline-start 450ms cubic-bezier(0.34, 1.35, 0.5, 1)";
 
 // useLayoutEffect avoids a flash on the first client paint; the server renders
 // the empty hidden pill and hydrates to the measured position.
@@ -122,8 +104,15 @@ function measureIndicatorRect(
   const containerRect = container.getBoundingClientRect();
   const targetRect = target.getBoundingClientRect();
 
+  // inset-inline-start is logical, so measure from the inline-start edge in
+  // both directions instead of assuming left-to-right.
+  const isRtl = getComputedStyle(container).direction === "rtl";
+  const x = isRtl
+    ? containerRect.right - targetRect.right
+    : targetRect.left - containerRect.left;
+
   return {
-    x: targetRect.left - containerRect.left,
+    x,
     width: targetRect.width,
   };
 }
@@ -171,14 +160,18 @@ export default function BottomNav({
   }>({ routeKey: undefined, hidden: false });
   const [editing, setEditing] = useState(false);
   const [focusedInside, setFocusedInside] = useState(false);
-  const [pendingTap, setPendingTap] = useState<PendingTap | null>(null);
+
   const reduceMotion = useReducedMotion();
   const shouldReduceMotion = reduceMotion === true;
-  const indicatorX = useMotionValue(0);
-  const indicatorWidth = useMotionValue(0);
-  const indicatorOpacity = useMotionValue(0);
+
+  const [indicatorRect, setIndicatorRect] = useState({ x: 0, width: 0 });
+  const [indicatorVisible, setIndicatorVisible] = useState(false);
+  const [indicatorTransition, setIndicatorTransition] = useState(
+    INDICATOR_TRANSITION,
+  );
+
   const hasPlacedRef = useRef(false);
-  const indicatorShownRef = useRef(false);
+  const indicatorVisibleRef = useRef(false);
   const placedKeyRef = useRef<string | null>(null);
   const placedRectRef = useRef<BottomNavIndicatorRect | null>(null);
 
@@ -188,21 +181,9 @@ export default function BottomNav({
         `${item.key}:${item.label}:${item.active === true ? "1" : "0"}:${item.primary === true ? "1" : "0"}`,
     )
     .join("|");
-  // A tap moves the pill immediately; once the route changes, its pending tap
-  // no longer applies, so back/forward, redirects and programmatic navigation
-  // follow the route alone.
-  const optimisticKey =
-    pendingTap !== null && pendingTap.routeKey === routeKey
-      ? pendingTap.key
-      : null;
-  const indicatorKey = getBottomNavIndicatorKey(items, optimisticKey);
 
-  // A tap is only optimistic while the route has not changed yet. When it
-  // changes, clear the optimistic key during render so the route stays source
-  // of truth and an old tap cannot revive itself on a later return.
-  if (pendingTap !== null && pendingTap.routeKey !== routeKey) {
-    setPendingTap(null);
-  }
+  // The active item comes from the route. There is no optimistic tap state.
+  const indicatorKey = getBottomNavIndicatorKey(items, null);
 
   // Hide while the page moves down, show while it moves up, and always show at
   // the top or the end of the page where the bar has nowhere to hide for.
@@ -282,41 +263,14 @@ export default function BottomNav({
     const grid = gridRef.current;
     if (grid === null) return;
 
-    function stopAll() {
-      indicatorX.stop();
-      indicatorWidth.stop();
-      indicatorOpacity.stop();
-    }
-
     if (indicatorKey === null) {
       placedKeyRef.current = null;
       placedRectRef.current = null;
-
-      if (!hasPlacedRef.current) {
-        hasPlacedRef.current = true;
-        indicatorShownRef.current = false;
-        indicatorOpacity.set(0);
-        return;
+      if (indicatorVisibleRef.current) {
+        indicatorVisibleRef.current = false;
+        setIndicatorVisible(false);
       }
-
-      if (indicatorShownRef.current) {
-        // No bar owner, such as a page inside the "more" sheet: fade out where
-        // it is instead of leaving a stale pill.
-        indicatorShownRef.current = false;
-        stopAll();
-        if (shouldReduceMotion) {
-          indicatorOpacity.set(0);
-        } else {
-          animate(indicatorOpacity, 0, {
-            duration: MOTION_DURATION.exit,
-            ease: MOTION_EASE.exit,
-          });
-        }
-      } else if (shouldReduceMotion) {
-        indicatorOpacity.stop();
-        indicatorOpacity.set(0);
-      }
-
+      hasPlacedRef.current = true;
       return;
     }
 
@@ -324,101 +278,46 @@ export default function BottomNav({
     if (target === null) return;
 
     const rect = measureIndicatorRect(grid, target);
-    const placedRect = placedRectRef.current;
-    const sameTarget =
-      hasPlacedRef.current &&
-      indicatorShownRef.current &&
-      placedKeyRef.current === indicatorKey &&
-      placedRect !== null &&
-      isSameRect(placedRect, rect);
-
-    // The route catching up with an optimistic tap must not cut the motion
-    // short; leave an animation that is already heading to this same place.
-    if (sameTarget && !shouldReduceMotion) return;
-
     const firstPlace = !hasPlacedRef.current;
-    const wasShown = indicatorShownRef.current;
-    stopAll();
+    const wasVisible = indicatorVisibleRef.current;
 
-    if (firstPlace) {
-      indicatorX.set(rect.x);
-      indicatorWidth.set(rect.width);
-      indicatorOpacity.set(1);
+    if (firstPlace || !wasVisible) {
+      // First load and returns from a page without an owner do not slide.
+      setIndicatorTransition("none");
+      setIndicatorRect(rect);
+      indicatorVisibleRef.current = true;
+      setIndicatorVisible(true);
       hasPlacedRef.current = true;
-      indicatorShownRef.current = true;
       placedKeyRef.current = indicatorKey;
       placedRectRef.current = rect;
+
+      if (!shouldReduceMotion) {
+        const frame = requestAnimationFrame(() =>
+          setIndicatorTransition(INDICATOR_TRANSITION),
+        );
+        return () => cancelAnimationFrame(frame);
+      }
+
       return;
     }
 
-    if (shouldReduceMotion) {
-      indicatorX.set(rect.x);
-      indicatorWidth.set(rect.width);
-      indicatorOpacity.set(1);
-      indicatorShownRef.current = true;
-      placedKeyRef.current = indicatorKey;
-      placedRectRef.current = rect;
-      return;
+    if (placedKeyRef.current !== indicatorKey) {
+      setIndicatorTransition(
+        shouldReduceMotion ? "none" : INDICATOR_TRANSITION,
+      );
+    } else {
+      setIndicatorTransition("none");
     }
 
-    if (!wasShown) {
-      // Coming back from a page with no bar owner: place it at the target and
-      // fade in. It never slides from the old hidden position.
-      indicatorX.set(rect.x);
-      indicatorWidth.set(rect.width);
-      indicatorShownRef.current = true;
-      placedKeyRef.current = indicatorKey;
-      placedRectRef.current = rect;
-      animate(indicatorOpacity, 1, {
-        duration: MOTION_DURATION.base,
-        ease: MOTION_EASE.enter,
-      });
-      return;
-    }
-
-    const previousKey = placedKeyRef.current;
-    indicatorShownRef.current = true;
+    setIndicatorRect(rect);
+    indicatorVisibleRef.current = true;
+    setIndicatorVisible(true);
     placedKeyRef.current = indicatorKey;
     placedRectRef.current = rect;
+  }, [indicatorKey, itemsKey, shouldReduceMotion]);
 
-    if (previousKey === indicatorKey) {
-      // Same target with a new box (for example after a label or font change):
-      // snap to the measured geometry instead of sliding.
-      indicatorX.set(rect.x);
-      indicatorWidth.set(rect.width);
-      indicatorOpacity.set(1);
-      return;
-    }
-
-    const frames = getBottomNavIndicatorKeyframes(
-      { x: indicatorX.get(), width: indicatorWidth.get() },
-      rect,
-    );
-    const transition = {
-      duration: MOTION_DURATION.indicator,
-      times: INDICATOR_PHASE_TIMES,
-      ease: INDICATOR_EASE,
-    };
-
-    animate(indicatorX, frames.x, transition);
-    animate(indicatorWidth, frames.width, transition);
-    if (indicatorOpacity.get() < 1) {
-      animate(indicatorOpacity, 1, {
-        duration: MOTION_DURATION.fast,
-        ease: MOTION_EASE.enter,
-      });
-    }
-  }, [
-    indicatorKey,
-    itemsKey,
-    shouldReduceMotion,
-    indicatorOpacity,
-    indicatorWidth,
-    indicatorX,
-  ]);
-
-  // Resize, orientation and font changes move the active cell. Snap the pill
-  // to the new measured box so it stays aligned without replaying the motion.
+  // Resize, orientation and font changes move the active cell. Snap the pill to
+  // the new measured box without replaying the motion.
   useIsomorphicLayoutEffect(() => {
     const grid = gridRef.current;
     if (grid === null || indicatorKey === null) return;
@@ -433,11 +332,15 @@ export default function BottomNav({
       const placedRect = placedRectRef.current;
       if (placedRect !== null && isSameRect(placedRect, rect)) return;
 
-      indicatorX.stop();
-      indicatorWidth.stop();
-      indicatorX.set(rect.x);
-      indicatorWidth.set(rect.width);
+      setIndicatorTransition("none");
+      setIndicatorRect(rect);
       placedRectRef.current = rect;
+
+      if (!shouldReduceMotion) {
+        requestAnimationFrame(() =>
+          setIndicatorTransition(INDICATOR_TRANSITION),
+        );
+      }
     }
 
     const observer =
@@ -458,23 +361,7 @@ export default function BottomNav({
       window.removeEventListener("resize", syncToTarget);
       window.removeEventListener("orientationchange", syncToTarget);
     };
-  }, [indicatorKey, itemsKey, indicatorWidth, indicatorX]);
-
-  useEffect(() => {
-    return () => {
-      indicatorX.stop();
-      indicatorWidth.stop();
-      indicatorOpacity.stop();
-    };
-  }, [indicatorOpacity, indicatorWidth, indicatorX]);
-
-  function handleLinkClick(
-    item: BottomNavItem,
-    event: ReactMouseEvent<HTMLAnchorElement>,
-  ) {
-    if (!isPlainBottomNavClick(event)) return;
-    setPendingTap({ key: item.key, routeKey });
-  }
+  }, [indicatorKey, itemsKey, shouldReduceMotion]);
 
   const hiddenByScroll =
     hideOnScroll && scrollState.routeKey === routeKey && scrollState.hidden;
@@ -497,15 +384,16 @@ export default function BottomNav({
           gridTemplateColumns: `repeat(${items.length}, minmax(max-content, 1fr))`,
         }}
       >
-        <m.span
+        <span
           aria-hidden="true"
           data-bottom-nav-pill=""
           data-visible={indicatorKey !== null ? "true" : "false"}
           className={INDICATOR_CLASS}
           style={{
-            x: indicatorX,
-            width: indicatorWidth,
-            opacity: indicatorOpacity,
+            insetInlineStart: `${indicatorRect.x}px`,
+            width: `${indicatorRect.width}px`,
+            opacity: indicatorVisible ? 1 : 0,
+            transition: shouldReduceMotion ? "none" : indicatorTransition,
           }}
         />
 
@@ -520,7 +408,6 @@ export default function BottomNav({
                 key={item.key}
                 href={item.href ?? "/"}
                 data-bottom-nav-item={item.key}
-                onClick={(event) => handleLinkClick(item, event)}
                 aria-label={item.label}
                 aria-current={current}
                 className={cn(
@@ -566,7 +453,6 @@ export default function BottomNav({
                 key={item.key}
                 href={item.href}
                 data-bottom-nav-item={item.key}
-                onClick={(event) => handleLinkClick(item, event)}
                 aria-current={current}
                 className={itemClass}
               >

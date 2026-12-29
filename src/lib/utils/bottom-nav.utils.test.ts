@@ -6,7 +6,6 @@ import {
   DASHBOARD_HOME_PATH,
   findNavItemByHref,
   getBottomNavIndicatorKey,
-  getBottomNavIndicatorKeyframes,
   getDashboardBottomNavState,
   getRemainingNavGroups,
   hasPendingWork,
@@ -156,39 +155,6 @@ describe("getBottomNavIndicatorKey", () => {
   });
 });
 
-describe("getBottomNavIndicatorKeyframes", () => {
-  it("moves the leading right edge first when the target is to the right", () => {
-    const frames = getBottomNavIndicatorKeyframes(
-      { x: 10, width: 50 },
-      { x: 110, width: 60 },
-    );
-
-    expect(frames.x).toEqual([10, 10, 110]);
-    expect(frames.width).toEqual([50, 160, 60]);
-  });
-
-  it("moves the leading left edge first when the target is to the left", () => {
-    const frames = getBottomNavIndicatorKeyframes(
-      { x: 110, width: 60 },
-      { x: 10, width: 50 },
-    );
-
-    expect(frames.x).toEqual([110, 10, 10]);
-    expect(frames.width).toEqual([60, 160, 50]);
-  });
-
-  it("continues from the current in-flight box on a rapid tap", () => {
-    const frames = getBottomNavIndicatorKeyframes(
-      { x: 55, width: 70 },
-      { x: 180, width: 40 },
-    );
-
-    expect(frames.x[0]).toBe(55);
-    expect(frames.width[0]).toBe(70);
-    expect(frames.x[2]).toBe(180);
-    expect(frames.width[2]).toBe(40);
-  });
-});
 
 describe("isPlainBottomNavClick", () => {
   const click = {

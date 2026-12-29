@@ -141,7 +141,7 @@ describe("BottomNav shell", () => {
     expect(button).toContain('type="button"');
     expect(button).toContain('aria-haspopup="dialog"');
     expect(button).not.toContain("aria-label");
-    expect(button).toContain("active:scale-[0.92]");
+    expect(button).toContain("active:scale-[0.96]");
     expect(button).toContain("focus-ring");
   });
 });
@@ -210,7 +210,7 @@ describe("BottomNav primary action", () => {
     expect(write).toContain("size-13.5");
     expect(write).toContain("bg-primary");
     expect(write).toContain("rounded-chip");
-    expect(write).toContain("active:scale-[0.92]");
+    expect(write).toContain("active:scale-[0.96]");
     expect(html).not.toContain(">نوشتن<");
   });
 
