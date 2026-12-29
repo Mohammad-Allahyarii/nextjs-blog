@@ -67,6 +67,10 @@ function render(
   );
 }
 
+function indicatorTag(html: string): string {
+  return html.match(/<span[^>]*data-bottom-nav-pill=""[^>]*>/)?.[0] ?? "";
+}
+
 describe("BottomNav shell", () => {
   it("draws the floating solid bar with the given sizes and tokens", () => {
     const html = render();
@@ -143,44 +147,58 @@ describe("BottomNav shell", () => {
 });
 
 describe("BottomNav active item", () => {
-  it("gives the active link the soft primary background and current page state", () => {
+  it("draws one shared indicator and marks only the active link", () => {
     const html = render(withState("home", { active: true }));
     const home = html.match(/<a[^>]*href="\/home"[^>]*>/)?.[0] ?? "";
+    const indicator = indicatorTag(html);
 
     expect(home).toContain('aria-current="page"');
-    expect(home).toContain("bg-primary-soft");
     expect(home).toContain("text-primary-soft-foreground");
+    expect(home).not.toContain("bg-primary-soft");
     expect(home).toContain("rounded-chip");
     expect(home).toContain("h-full");
     expect(home).not.toContain("rounded-control");
+    expect(html.match(/data-bottom-nav-pill/g)).toHaveLength(1);
+    expect(indicator).toContain('data-visible="true"');
+    expect(indicator).toContain("bg-primary-soft");
+    expect(indicator).toContain("rounded-chip");
+    expect(indicator).toContain("h-13.5");
   });
 
-  it("gives the glass active link the same soft primary background", () => {
+  it("gives the glass active link the same soft primary treatment", () => {
     const html = render(withState("blog", { active: true }), "glass");
     const blog = html.match(/<a[^>]*href="\/blog"[^>]*>/)?.[0] ?? "";
+    const indicator = indicatorTag(html);
 
     expect(blog).toContain('aria-current="page"');
-    expect(blog).toContain("bg-primary-soft");
     expect(blog).toContain("text-primary-soft-foreground");
+    expect(blog).not.toContain("bg-primary-soft");
+    expect(indicator).toContain('data-visible="true"');
+    expect(indicator).toContain("bg-primary-soft");
   });
 
-  it("leaves items without an active state unmarked", () => {
+  it("hides the shared indicator when no item is active", () => {
     const html = render();
+    const indicator = indicatorTag(html);
 
     expect(html).not.toContain("aria-current");
-    expect(html).not.toContain("bg-primary-soft");
+    expect(html).not.toContain("text-primary-soft-foreground");
+    expect(html.match(/data-bottom-nav-pill/g)).toHaveLength(1);
+    expect(indicator).toContain('data-visible="false"');
   });
 
   it("marks the primary action with a ring and no active fill", () => {
     const html = render(withState("write", { active: true }));
     const write = html.match(/<a[^>]*href="\/new"[^>]*>/)?.[0] ?? "";
+    const indicator = indicatorTag(html);
 
     expect(write).toContain('aria-label="نوشتن"');
     expect(write).toContain("ring-4");
     expect(write).toContain("ring-primary-soft");
     expect(write).toContain("aria-current=\"page\"");
     expect(write).not.toContain("bg-primary-soft");
-    expect(html).not.toContain("data-bottom-nav-pill");
+    expect(html.match(/data-bottom-nav-pill/g)).toHaveLength(1);
+    expect(indicator).toContain('data-visible="false"');
   });
 });
 

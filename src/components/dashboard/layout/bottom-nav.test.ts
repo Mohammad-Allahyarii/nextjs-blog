@@ -104,6 +104,15 @@ function moreButton(html: string): string {
   return html.match(/<button[^>]*aria-haspopup="dialog"[^>]*>/)?.[0] ?? "";
 }
 
+function indicatorTag(html: string): string {
+  return html.match(/<span[^>]*data-bottom-nav-pill=""[^>]*>/)?.[0] ?? "";
+}
+
+function barMarkup(html: string): string {
+  const dialogIndex = html.indexOf("<dialog");
+  return dialogIndex === -1 ? html : html.slice(0, dialogIndex);
+}
+
 describe("Dashboard bottom nav", () => {
   it("shows the five dashboard actions and hides itself from lg up", () => {
     const html = render();
@@ -125,17 +134,24 @@ describe("Dashboard bottom nav", () => {
   });
 
   it("marks the dashboard home only on its own page", () => {
-    const home = linkTag(render(), "/dashboard");
+    const homeHtml = render();
+    const home = linkTag(homeHtml, "/dashboard");
     expect(home).toContain('aria-current="page"');
-    expect(home).toContain("bg-primary-soft");
     expect(home).toContain("text-primary-soft-foreground");
+    expect(home).not.toContain("bg-primary-soft");
+    expect(indicatorTag(homeHtml)).toContain('data-visible="true"');
+    expect(indicatorTag(homeHtml)).toContain("bg-primary-soft");
 
     state.pathname = "/dashboard/posts";
     const html = render();
 
     expect(linkTag(html, "/dashboard")).not.toContain("aria-current");
     expect(linkTag(html, "/dashboard/posts")).toContain('aria-current="page"');
-    expect(linkTag(html, "/dashboard/posts")).toContain("bg-primary-soft");
+    expect(linkTag(html, "/dashboard/posts")).toContain(
+      "text-primary-soft-foreground",
+    );
+    expect(linkTag(html, "/dashboard/posts")).not.toContain("bg-primary-soft");
+    expect(indicatorTag(html)).toContain('data-visible="true"');
   });
 
   it("keeps my posts active on a child page", () => {
@@ -145,8 +161,9 @@ describe("Dashboard bottom nav", () => {
     const posts = linkTag(html, "/dashboard/posts");
 
     expect(posts).toContain('aria-current="page"');
-    expect(posts).toContain("bg-primary-soft");
     expect(posts).toContain("text-primary-soft-foreground");
+    expect(posts).not.toContain("bg-primary-soft");
+    expect(indicatorTag(html)).toContain('data-visible="true"');
     expect(linkTag(html, "/dashboard")).not.toContain("aria-current");
   });
 
@@ -160,7 +177,28 @@ describe("Dashboard bottom nav", () => {
     expect(write).toContain("ring-4");
     expect(write).toContain('aria-current="page"');
     expect(write).not.toContain("bg-primary-soft");
+    expect(indicatorTag(html)).toContain('data-visible="false"');
+    expect(html.match(/data-bottom-nav-pill/g)).toHaveLength(1);
     expect(linkTag(html, "/dashboard/posts")).not.toContain("aria-current");
+  });
+
+  it("shows no active bar item or indicator on pages inside the more sheet", () => {
+    for (const pathname of ["/dashboard/settings/profile", "/dashboard/admin"]) {
+      state.pathname = pathname;
+      const html = render();
+      const bar = barMarkup(html);
+      const more = moreButton(bar);
+
+      expect(bar).not.toContain("aria-current");
+      expect(more).not.toContain("aria-current");
+      expect(more).not.toContain("bg-primary-soft");
+      expect(more).not.toContain("text-primary-soft-foreground");
+      expect(indicatorTag(bar)).toContain('data-visible="false"');
+      expect(bar.match(/data-bottom-nav-pill/g)).toHaveLength(1);
+      expect(linkTag(bar, "/dashboard")).not.toContain("aria-current");
+      expect(linkTag(bar, "/dashboard/posts")).not.toContain("aria-current");
+      expect(linkTag(bar, "/dashboard/comments")).not.toContain("aria-current");
+    }
   });
 
   it("drops a bar item that the user may not see", () => {
