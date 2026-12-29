@@ -4,12 +4,14 @@ import Link from "next/link";
 import {
   useId,
   useRef,
+  useState,
   type ComponentProps,
   type ReactNode,
   type ToggleEvent,
 } from "react";
 import IconButton from "@/src/components/common/IconButton";
 import MoreIcon from "@/src/components/icons/more-icon";
+import { usePopoverPosition } from "@/src/components/ui/use-popover-position";
 import { cn } from "@/src/lib/utils/ui.utils";
 
 type DropdownMenuProps = {
@@ -28,34 +30,14 @@ export function DropdownMenu({
   const popoverId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
 
-  // The popover lives in the top layer, so its position is measured from the
-  // trigger once it opens instead of being placed by the page flow.
+  // The popover lives in the top layer, so the shared hook positions it against
+  // the trigger once it opens, and keeps it placed while the page moves.
+  usePopoverPosition({ open, triggerRef, panelRef: menuRef });
+
   function handleToggle(event: ToggleEvent<HTMLDivElement>) {
-    if (event.newState !== "open") return;
-
-    const triggerElement = triggerRef.current;
-    const menuElement = menuRef.current;
-    if (!triggerElement || !menuElement) return;
-
-    const triggerRect = triggerElement.getBoundingClientRect();
-    const menuRect = menuElement.getBoundingClientRect();
-    const isRtl = getComputedStyle(triggerElement).direction === "rtl";
-    const startFromEdge = isRtl
-      ? window.innerWidth - triggerRect.right
-      : triggerRect.left;
-    const maxStart = Math.max(8, window.innerWidth - menuRect.width - 8);
-
-    menuElement.style.insetBlockStart = `${Math.min(
-      triggerRect.bottom + 6,
-      window.innerHeight - menuRect.height - 8,
-    )}px`;
-    menuElement.style.insetBlockEnd = "auto";
-    menuElement.style.insetInlineStart = `${Math.min(
-      Math.max(8, startFromEdge),
-      maxStart,
-    )}px`;
-    menuElement.style.insetInlineEnd = "auto";
+    setOpen(event.newState === "open");
   }
 
   return (

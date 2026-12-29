@@ -11,6 +11,7 @@ import {
 
 import ChevronIcon from "@/src/components/icons/chevron-icon";
 import SiteNavLink from "@/src/components/site/site-nav-link";
+import { usePopoverPosition } from "@/src/components/ui/use-popover-position";
 import {
   CATEGORIES_PATH,
   getCategoryPath,
@@ -52,6 +53,7 @@ export default function SiteCategoriesMenu({
 }: SiteCategoriesMenuProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // A hover open is not a click open, so the first click pins it open instead
   // of closing what the mouse just showed.
@@ -65,6 +67,14 @@ export default function SiteCategoriesMenu({
   const isOpen = routeKey !== null && openKey === routeKey;
   const activeSlug =
     pathname === null ? null : getActiveCategorySlug(pathname, search);
+
+  usePopoverPosition({
+    open: isOpen,
+    triggerRef: wrapperRef,
+    panelRef,
+    gap: 8,
+    strategy: "absolute",
+  });
 
   function clearCloseTimer() {
     if (closeTimer.current === null) return;
@@ -183,9 +193,10 @@ export default function SiteCategoriesMenu({
       </button>
 
       <div
+        ref={panelRef}
         id={PANEL_ID}
         className={cn(
-          "absolute start-0 top-full mt-2 w-64 rounded-card border border-border bg-surface p-2 shadow-card-hover transition-all duration-200 ease-out",
+          "absolute w-64 rounded-card border border-border bg-surface p-2 shadow-card-hover motion-base",
           isOpen
             ? "visible translate-y-0 opacity-100"
             : "invisible -translate-y-2 opacity-0",

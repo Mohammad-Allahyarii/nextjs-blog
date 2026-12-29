@@ -12,6 +12,7 @@ import {
 import { Button } from "@/src/components/common/Button";
 import FormError from "@/src/components/common/form-error";
 import Chip from "@/src/components/ui/chip";
+import { usePopoverPosition } from "@/src/components/ui/use-popover-position";
 import {
   isValidTagName,
   normalizeTagName,
@@ -149,6 +150,8 @@ export default function TagPicker({
   const problemId = `${listboxId}-problem`;
   const errorId = `${listboxId}-error`;
   const inputRef = useRef<HTMLInputElement>(null);
+  const anchorRef = useRef<HTMLDivElement>(null);
+  const listboxRef = useRef<HTMLUListElement>(null);
   const [selected, setSelected] = useState<SelectedTag[]>(() =>
     addTypedTags([], defaultSelected, maxSelected),
   );
@@ -194,6 +197,14 @@ export default function TagPicker({
 
   const isListVisible = isOpen && !isAtLimit;
   const activeRow = isListVisible ? rows[activeIndex] : undefined;
+
+  usePopoverPosition({
+    open: isListVisible,
+    triggerRef: anchorRef,
+    panelRef: listboxRef,
+    gap: 4,
+    strategy: "absolute",
+  });
 
   // Invalid text blocks the submit of the post form, not only the add button.
   useEffect(() => {
@@ -363,7 +374,7 @@ export default function TagPicker({
             </ul>
           ) : null}
 
-          <div className="relative min-w-0 flex-1">
+          <div ref={anchorRef} className="relative min-w-0 flex-1">
             <div className="flex min-w-0 items-center gap-2">
               <input
                 ref={inputRef}
@@ -411,9 +422,10 @@ export default function TagPicker({
 
             {isListVisible ? (
               <ul
+                ref={listboxRef}
                 id={listboxId}
                 role="listbox"
-                className="absolute inset-x-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-control border border-border bg-surface p-1 shadow-card"
+                className="absolute z-20 max-h-56 w-full overflow-y-auto overscroll-contain rounded-control border border-border bg-surface p-1 shadow-card"
               >
                 {rows.length === 0 ? (
                   <li
