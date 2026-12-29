@@ -48,19 +48,22 @@ describe("BlogSearchBox", () => {
     expect(render()).not.toContain('aria-label="پاک کردن جستجو"');
   });
 
-  it("uses the underline field without a box or focus ring on the archive", () => {
+  it("uses the shared underline field without a box or focus ring on the archive", () => {
     const html = render();
     const shell =
       /<div class="([^"]*items-center[^"]*)"/.exec(html)?.[1] ?? "";
+    const tokens = shell.split(/\s+/);
     const input = /<input[^>]*>/.exec(html)?.[0] ?? "";
 
-    expect(shell).toContain("border-b-2");
-    expect(shell).toContain("border-primary");
-    expect(shell).toContain("rounded-none");
-    expect(shell).toContain("bg-transparent");
-    expect(shell).not.toContain("bg-surface");
-    expect(shell).not.toContain("rounded-control");
-    expect(shell).not.toContain("border-border");
+    expect(tokens).toContain("border-b-2");
+    expect(tokens).toContain("border-border-strong");
+    expect(tokens).toContain("focus-within:border-primary");
+    expect(tokens).not.toContain("border-primary");
+    expect(tokens).toContain("rounded-none");
+    expect(tokens).toContain("bg-transparent");
+    expect(tokens).not.toContain("bg-surface");
+    expect(tokens).not.toContain("rounded-control");
+    expect(tokens).not.toContain("border-border");
     expect(shell).not.toContain("field-ring");
     expect(shell).not.toContain("hover:not-focus-within");
     expect(html).toContain("search-clearable");
@@ -69,15 +72,20 @@ describe("BlogSearchBox", () => {
     expect(input).toContain("outline-none");
   });
 
-  it("renders the underlined search field primitive for the search page", () => {
+  it("uses the same shared underline field on the search page", () => {
     const html = render({ variant: "page", query: "ری‌اکت" });
+    const shell =
+      /<div class="([^"]*items-center[^"]*)"/.exec(html)?.[1] ?? "";
+    const tokens = shell.split(/\s+/);
 
     expect(html).toContain('role="search"');
     expect(html).toContain("جستجو در مقاله‌ها</label>");
     expect(html).toContain('placeholder="دنبال چه می‌گردی؟"');
     expect(html).toContain('value="ری‌اکت"');
-    expect(html).toContain("border-b-2 border-border");
-    expect(html).toContain("field-ring");
+    expect(tokens).toContain("border-b-2");
+    expect(tokens).toContain("border-border-strong");
+    expect(tokens).toContain("focus-within:border-primary");
+    expect(shell).not.toContain("field-ring");
     expect(html).toContain('aria-label="پاک کردن جستجو"');
   });
 

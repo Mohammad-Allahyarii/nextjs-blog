@@ -115,11 +115,13 @@ export default function Input({
       ? "field-ring-error"
       : "field-ring";
 
-  // The underline shell draws one bottom line in the primary token. It never
-  // changes on hover or focus, and it has no fill, box or focus ring class.
+  // The underline shell draws one bottom line: border-strong at rest and
+  // primary on focus-within. It has no fill, box or focus ring class.
   const underlineShellStyles = cn(
     "rounded-none border-0 border-b-2 bg-transparent",
-    error ? "border-danger" : "border-primary",
+    error
+      ? "border-danger focus-within:border-danger"
+      : "border-border-strong focus-within:border-primary",
     paddingStyles,
   );
 

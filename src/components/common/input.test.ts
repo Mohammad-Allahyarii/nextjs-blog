@@ -71,12 +71,16 @@ describe("Input", () => {
     expect(shell).toContain("bg-transparent");
     expect(shell).toContain("rounded-none");
     expect(shell).toContain("border-0");
-    expect(shell).toContain("border-b-2");
-    expect(shell).toContain("border-primary");
+    const tokens = shell.split(/\s+/);
+
+    expect(tokens).toContain("border-b-2");
+    expect(tokens).toContain("border-border-strong");
+    expect(tokens).toContain("focus-within:border-primary");
+    expect(tokens).not.toContain("border-primary");
     expect(shell).toContain("ps-0 pe-0 pb-1 md:pb-2");
     expect(shell).not.toContain("bg-surface");
     expect(shell).not.toContain("rounded-control");
-    expect(shell).not.toContain("border-border");
+    expect(tokens).not.toContain("border-border");
     expect(shell).not.toContain("field-ring");
     expect(shell).not.toContain("hover:not-focus-within");
     expect(shell).not.toContain("outline-2");

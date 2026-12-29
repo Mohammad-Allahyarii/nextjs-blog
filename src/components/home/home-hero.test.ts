@@ -28,6 +28,10 @@ vi.mock("@/src/components/home/write-cta-button", () => ({
   default: () => createElement("a", { href: "/auth" }, "نوشتن"),
 }));
 
+vi.mock("@bprogress/next/app", () => ({
+  useRouter: () => ({ push: () => {} }),
+}));
+
 const LABEL = "یادداشت روزانه · صفحه ۴۲";
 const QUOTE_LINES = [
   "«نوشتن یعنی آهسته\u200cتر فکر کردن؛",

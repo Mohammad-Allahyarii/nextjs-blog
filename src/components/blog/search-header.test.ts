@@ -18,14 +18,18 @@ function render(props: Partial<HeaderProps> = {}): string {
 }
 
 describe("SearchHeader", () => {
-  it("renders one h1 with the site name and the page search field", () => {
+  it("renders one h1 with the site name and the shared search field", () => {
     const html = render({ query: "نوشتن روزانه" });
+    const shell =
+      /<div class="([^"]*items-center[^"]*)"/.exec(html)?.[1] ?? "";
+    const tokens = shell.split(/\s+/);
 
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).toContain(`جستجو در ${SITE_NAME}`);
-    // The page field is the shared notebook Input primitive.
-    expect(html).toContain("border-b-2 border-border");
-    expect(html).toContain("field-ring");
+    expect(tokens).toContain("border-b-2");
+    expect(tokens).toContain("border-border-strong");
+    expect(tokens).toContain("focus-within:border-primary");
+    expect(shell).not.toContain("field-ring");
     expect(html).toContain('value="نوشتن روزانه"');
     expect(html).toContain('role="search"');
   });

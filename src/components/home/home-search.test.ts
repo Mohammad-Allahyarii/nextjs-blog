@@ -1,8 +1,14 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import HomeSearch from "@/src/components/home/home-search";
+
+// The shared search field reads the progress router; the hero itself submits
+// a plain GET form.
+vi.mock("@bprogress/next/app", () => ({
+  useRouter: () => ({ push: () => {} }),
+}));
 
 function render(): string {
   return renderToStaticMarkup(createElement(HomeSearch));
@@ -46,20 +52,22 @@ describe("HomeSearch", () => {
     expect(html).not.toContain(">جستجو</button>");
   });
 
-  it("draws one primary underline and no box or focus ring on the field", () => {
+  it("draws a border-strong underline that turns primary on focus-within", () => {
     const html = render();
     const shell = shellClass(html);
+    const tokens = shell.split(/\s+/);
     const input = inputTag(html);
 
-    expect(shell).toContain("border-b-2");
-    expect(shell).toContain("border-primary");
-    expect(shell).toContain("rounded-none");
-    expect(shell).toContain("bg-transparent");
-    expect(shell).not.toContain("bg-surface");
-    expect(shell).not.toContain("rounded-control");
+    expect(tokens).toContain("border-b-2");
+    expect(tokens).toContain("border-border-strong");
+    expect(tokens).toContain("focus-within:border-primary");
+    expect(tokens).not.toContain("border-primary");
+    expect(tokens).toContain("rounded-none");
+    expect(tokens).toContain("bg-transparent");
+    expect(tokens).not.toContain("bg-surface");
+    expect(tokens).not.toContain("rounded-control");
     expect(shell).not.toContain("field-ring");
     expect(shell).not.toContain("hover:not-focus-within");
-    expect(shell).not.toContain("focus-within");
     expect(html).toContain("search-clearable");
     expect(input).toContain("bg-transparent");
     expect(input).toContain("caret-primary");

@@ -105,7 +105,7 @@ export function SearchPageSkeleton() {
 
       <div className="flex flex-col gap-4">
         <Skeleton className="h-4 w-28" />
-        <div className="flex items-center gap-3 border-b-2 border-primary pb-1 md:pb-2">
+        <div className="flex items-center gap-3 border-b-2 border-border-strong pb-1 md:pb-2">
           <Skeleton className="size-5 shrink-0 rounded-chip" />
           <Skeleton className="h-6 w-full rounded-none" />
         </div>
