@@ -7,7 +7,7 @@ import {
   navGroups,
   type NavGroup,
 } from "@/src/lib/constants/dashboard.constants";
-import { getCurrentUser, getRole, hasPermission, requireUser } from "@/src/lib/dal";
+import { getCurrentUser, hasPermission, requireUser } from "@/src/lib/dal";
 import type { PermissionInput } from "@/src/lib/permissions";
 import type { NavBadgeCounts } from "@/src/lib/types/dashboardUi.types";
 import NavList from "@/src/components/dashboard/layout/nav-list";
@@ -126,7 +126,6 @@ async function NavListWithPermissions() {
 async function BottomNavWithPermissions() {
   const groups = await getVisibleNavGroups();
   const badgeCounts = await getNavBadgeCounts();
-  const role = await getRole();
 
   return (
     <BottomNav
@@ -134,7 +133,6 @@ async function BottomNavWithPermissions() {
       comments={findNavItemByHref(groups, DASHBOARD_COMMENTS_PATH)}
       badgeCounts={badgeCounts}
       moreGroups={getRemainingNavGroups(groups, BOTTOM_BAR_HREFS)}
-      role={role ?? undefined}
       userCard={
         <Suspense fallback={<UserCardSkeleton />}>
           <UserCardWithUser variant="sheet" />
@@ -155,7 +153,6 @@ async function UserCardWithUser(
 
 const Dashboard = async ({ children }: LayoutProps<"/dashboard">) => {
   const user = await requireUser();
-  const role = await getRole();
 
   // The bell reads the current time and the viewer's own rows, so it streams
   // inside its own boundary instead of holding up the rest of the shell.
@@ -176,7 +173,6 @@ const Dashboard = async ({ children }: LayoutProps<"/dashboard">) => {
       <SkipLink />
       <div className="min-h-dvh bg-background">
         <Sidebar
-          role={role ?? undefined}
           nav={
             <Suspense fallback={<SidebarNavSkeleton />}>
               <NavListWithPermissions />

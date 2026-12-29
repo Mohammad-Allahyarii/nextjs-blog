@@ -12,10 +12,8 @@ import {
 import IconButton from "@/src/components/common/IconButton";
 import CloseIcon from "@/src/components/icons/close-icon";
 import NavList from "@/src/components/dashboard/layout/nav-list";
-import UserRoleBadge from "@/src/components/dashboard/users/user-role-badge";
 import { BLOG_NAME } from "@/src/lib/constants/initial.constants";
 import type { NavGroup } from "@/src/lib/constants/dashboard.constants";
-import type { Role } from "@/src/lib/permissions";
 import type { NavBadgeCounts } from "@/src/lib/types/dashboardUi.types";
 
 type MoreSheetProps = {
@@ -24,7 +22,6 @@ type MoreSheetProps = {
   groups: NavGroup[];
   badgeCounts?: NavBadgeCounts;
   userCard: ReactNode;
-  role?: Role;
 };
 
 export const MORE_SHEET_ID = "dashboard-more-sheet";
@@ -49,7 +46,6 @@ export default function MoreSheet({
   groups,
   badgeCounts,
   userCard,
-  role,
 }: MoreSheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -145,9 +141,6 @@ export default function MoreSheet({
             <span className="truncate text-title-lg text-foreground">
               {BLOG_NAME}
             </span>
-            {role !== undefined ? (
-              <UserRoleBadge role={role} className="shrink-0" />
-            ) : null}
           </div>
           <IconButton
             label="بستن منو"

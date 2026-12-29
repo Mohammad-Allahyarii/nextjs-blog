@@ -14,7 +14,6 @@ import BottomNavBar, {
 import MoreSheet from "@/src/components/dashboard/layout/more-sheet";
 import type { NavGroup } from "@/src/lib/constants/dashboard.constants";
 import { NEW_POST_PATH } from "@/src/lib/constants/post-routes.constants";
-import type { Role } from "@/src/lib/permissions";
 import type {
   NavBadgeCounts,
   NavItem,
@@ -58,8 +57,6 @@ type BottomNavProps = {
   moreGroups: NavGroup[];
   badgeCounts: NavBadgeCounts;
   userCard: ReactNode;
-  /** The real role badge in the "more" sheet header. */
-  role?: Role;
 };
 
 export default function BottomNav({
@@ -68,7 +65,6 @@ export default function BottomNav({
   moreGroups,
   badgeCounts,
   userCard,
-  role,
 }: BottomNavProps) {
   const pathname = usePathname();
   const moreOpen = useSyncExternalStore(
@@ -152,7 +148,6 @@ export default function BottomNav({
         groups={moreGroups}
         badgeCounts={badgeCounts}
         userCard={userCard}
-        role={role}
       />
     </>
   );

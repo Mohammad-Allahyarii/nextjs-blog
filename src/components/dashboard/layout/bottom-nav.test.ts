@@ -258,21 +258,12 @@ describe("Dashboard more sheet", () => {
     expect(sheet).toContain("h-px bg-border");
   });
 
-  it("shows the brand header, the role badge and a close button", () => {
-    const html = renderToStaticMarkup(
-      createElement(BottomNav, {
-        posts: POSTS,
-        comments: COMMENTS,
-        moreGroups: MORE_GROUPS,
-        badgeCounts: {},
-        userCard: createElement("div", {}, "کارت کاربر"),
-        role: "admin",
-      }),
-    );
+  it("shows the brand header and a close button without a role badge", () => {
+    const html = render();
     const sheet = html.slice(html.indexOf("<dialog"));
 
     expect(sheet).toContain("نام‌بلاگ");
-    expect(sheet).toContain("نویسنده / مدیر سامانه");
+    expect(sheet).not.toContain("نویسنده / مدیر سامانه");
     expect(sheet).not.toContain("تحریریه");
     expect(sheet).toContain('aria-label="بستن منو"');
     expect(sheet).toContain("max-lg:size-control-touch");
