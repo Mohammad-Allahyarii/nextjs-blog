@@ -19,14 +19,12 @@ const sizePixels: Record<AvatarSize, number> = {
   lg: 56,
 };
 
-function getInitials(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word.charAt(0))
-    .join("");
+/** The fallback is always the first letter of the name. */
+export function getAvatarInitial(name: string): string {
+  const trimmed = name.trim();
+  if (trimmed === "") return "";
+
+  return Array.from(trimmed)[0] ?? "";
 }
 
 /**
@@ -58,8 +56,10 @@ export default function Avatar({
   const imageRef = useRef<HTMLImageElement>(null);
 
   // A remote image can fail before hydration, and `onError` never fires for a
-  // request the browser already finished. So the element is inspected once it
-  // holds the URL: a finished image with no width has failed.
+  // request the browser already finished. The image loads eagerly: a lazy image
+  // inside a hidden responsive layout never starts, reports `complete` with no
+  // width, and would wrongly fall back to a letter. With eager loading a
+  // finished image with no width has really failed.
   useEffect(() => {
     if (typeof src !== "string" || src === "") return;
 
@@ -87,7 +87,6 @@ export default function Avatar({
           alt={name}
           width={sizePixels[size]}
           height={sizePixels[size]}
-          loading="lazy"
           decoding="async"
           // Google rejects a picture request that carries our origin as the
           // referrer, so the request goes out without one.
@@ -96,7 +95,7 @@ export default function Avatar({
           className="size-full object-cover"
         />
       ) : (
-        <span aria-hidden="true">{getInitials(name)}</span>
+        <span aria-hidden="true">{getAvatarInitial(name)}</span>
       )}
     </span>
   );

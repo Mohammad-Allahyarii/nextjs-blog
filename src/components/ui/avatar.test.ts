@@ -2,7 +2,10 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import Avatar, { isAvatarImageUsable } from "@/src/components/ui/avatar";
+import Avatar, {
+  getAvatarInitial,
+  isAvatarImageUsable,
+} from "@/src/components/ui/avatar";
 
 const IMAGE = "https://lh3.googleusercontent.com/a/photo";
 
@@ -13,7 +16,7 @@ const render = (props: {
 }): string => renderToStaticMarkup(createElement(Avatar, props));
 
 describe("Avatar", () => {
-  it("asks for the picture without a referrer", () => {
+  it("asks for the picture without a referrer and with intrinsic dimensions", () => {
     const html = render({ name: "Ali Rezaei", src: IMAGE });
 
     expect(html).toContain(`src="${IMAGE}"`);
@@ -21,15 +24,43 @@ describe("Avatar", () => {
     // case-insensitive, so the browser still applies it.
     expect(html).toMatch(/referrerPolicy="no-referrer"/i);
     expect(html).toContain('alt="Ali Rezaei"');
+    expect(html).toContain('width="40"');
+    expect(html).toContain('height="40"');
+    // Eager loading keeps a hidden responsive layout from reporting a lazy
+    // image as failed before it ever starts loading.
+    expect(html).not.toContain('loading="lazy"');
   });
 
-  it("shows the initials when there is no image at all", () => {
+  it("shows the first letter when there is no image at all", () => {
     for (const src of [null, undefined, ""]) {
       const html = render({ name: "Ali Rezaei", src });
 
       expect(html).not.toContain("<img");
-      expect(html).toContain("AR");
+      expect(html).toContain(">A<");
+      expect(html).not.toContain(">AR<");
     }
+  });
+
+  it("shows the first letter of a Persian name", () => {
+    expect(render({ name: "سارا احمدی", src: null })).toContain(">س<");
+  });
+});
+
+describe("getAvatarInitial", () => {
+  it("returns one letter for a full name", () => {
+    expect(getAvatarInitial("Ali Rezaei")).toBe("A");
+  });
+
+  it("ignores surrounding whitespace", () => {
+    expect(getAvatarInitial("  سارا احمدی  ")).toBe("س");
+  });
+
+  it("keeps a multi-byte first character whole", () => {
+    expect(getAvatarInitial("😀 hello")).toBe("😀");
+  });
+
+  it("returns an empty string for a blank name", () => {
+    expect(getAvatarInitial("   ")).toBe("");
   });
 });
 
