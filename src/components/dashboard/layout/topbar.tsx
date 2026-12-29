@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { ButtonLink } from "@/src/components/common/Button";
+import AutosaveBadge from "@/src/components/dashboard/layout/autosave-badge";
 import Avatar from "@/src/components/ui/avatar";
 import ThemeToggle from "@/src/components/ui/theme-toggle";
 import { DASHBOARD_PROFILE_PATH } from "@/src/lib/constants/dashboard.constants";
@@ -20,6 +21,7 @@ export default function Topbar({
 }: TopbarProps) {
   return (
     <header className="sticky top-0 z-20 hidden h-topbar items-center justify-end gap-4 border-b border-border bg-surface px-gutter lg:flex">
+      <AutosaveBadge className="me-auto" />
       <div className="flex items-center gap-2">
         {notifications}
         <ThemeToggle />

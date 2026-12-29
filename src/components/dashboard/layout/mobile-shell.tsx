@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 import { ButtonLink } from "@/src/components/common/Button";
 import IconButton from "@/src/components/common/IconButton";
 import Icon from "@/src/components/icons/icon";
+import AutosaveBadge from "@/src/components/dashboard/layout/autosave-badge";
 import Avatar from "@/src/components/ui/avatar";
 import ThemeToggle from "@/src/components/ui/theme-toggle";
 import { MORE_SHEET_ID } from "@/src/components/dashboard/layout/more-sheet";
@@ -63,6 +64,7 @@ export default function MobileShell({
           />
           <span className="truncate text-title-lg">{BLOG_NAME}</span>
         </Link>
+        <AutosaveBadge />
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {notifications}

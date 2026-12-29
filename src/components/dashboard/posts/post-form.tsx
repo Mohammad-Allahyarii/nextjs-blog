@@ -25,6 +25,7 @@ import PostStatusBadge from "@/src/components/dashboard/posts/post-status-badge"
 import PostTitleField from "@/src/components/dashboard/posts/post-title-field";
 import TagPicker from "@/src/components/dashboard/posts/tag-picker";
 import { useDraftAutosave } from "@/src/components/dashboard/posts/use-draft-autosave";
+import { setAutosaveBadgeActive } from "@/src/lib/utils/autosave-badge.utils";
 import { useUnsavedChangesGuard } from "@/src/components/dashboard/posts/use-unsaved-changes-guard";
 import AlertIcon from "@/src/components/icons/alert-icon";
 import Badge from "@/src/components/ui/badge";
@@ -179,6 +180,20 @@ export default function PostForm(props: PostFormProps) {
       setCurrentStatus(PostStatus.DRAFT);
     },
   });
+
+  // Publish the real autosave state for the dashboard topbar badge. A failed
+  // or conflicting save clears it, so the badge never says active while the
+  // action bar shows a failure.
+  const autosaveFailed =
+    autosave.indicator.state === "error" ||
+    autosave.indicator.state === "conflict";
+  const autosaveBadgeActive = autosaveEligible && !autosaveFailed;
+  useEffect(() => {
+    setAutosaveBadgeActive(autosaveBadgeActive);
+  }, [autosaveBadgeActive]);
+  useEffect(() => {
+    return () => setAutosaveBadgeActive(false);
+  }, []);
 
   // Activity can keep a hidden /new page alive with its old state. When that
   // page is shown again, or /new is opened while a created post is still in
