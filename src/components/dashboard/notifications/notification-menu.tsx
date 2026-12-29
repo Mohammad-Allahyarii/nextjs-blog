@@ -107,7 +107,7 @@ export default function NotificationMenu({
             اعلانی وجود ندارد.
           </p>
         ) : (
-          <ul className="max-h-96 divide-y divide-rule-line overflow-y-auto">
+          <ul className="max-h-96 min-h-0 divide-y divide-rule-line overflow-y-auto overscroll-contain">
             {items.map((item) => {
               const content = (
                 <>
@@ -143,7 +143,9 @@ export default function NotificationMenu({
                     </span>
                   </span>
                   {item.isRead ? null : (
-                    <span className="mt-2 shrink-0">
+                    // The wrapper is positioned so the screen-reader-only text
+                    // stays in this row instead of stretching the panel's scroll area.
+                    <span className="relative mt-2 shrink-0">
                       <span
                         aria-hidden="true"
                         className="block size-2 rounded-chip bg-primary"

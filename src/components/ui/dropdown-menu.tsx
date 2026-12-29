@@ -57,7 +57,7 @@ export function DropdownMenu({
         id={popoverId}
         popover="auto"
         onToggle={handleToggle}
-        className="inset-auto m-0 min-w-48 rounded-card border border-border bg-surface p-1 text-foreground shadow-card-hover"
+        className="inset-auto m-0 min-w-48 overflow-hidden rounded-card border border-border bg-surface p-1 text-foreground shadow-card-hover"
       >
         <div className="flex flex-col">{children}</div>
       </div>
