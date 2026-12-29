@@ -53,7 +53,7 @@ async function AuditLogContent({ params }: { params: AuditLogSearchParams }) {
   return (
     <section
       aria-label="فهرست فعالیت‌ها"
-      className="rounded-card border border-border bg-surface shadow-card"
+      className="overflow-hidden rounded-card border border-border bg-surface shadow-card"
     >
       <div className="border-b border-border bg-surface-notebook px-card py-3">
         <AuditLogToolbar action={AUDIT_LOG_PATH} params={params} />

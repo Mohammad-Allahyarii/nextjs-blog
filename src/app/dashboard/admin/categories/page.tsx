@@ -80,7 +80,7 @@ async function CategoriesContent({
   return (
     <section
       aria-label="فهرست دسته‌بندی‌ها"
-      className="rounded-card border border-border bg-surface shadow-card"
+      className="overflow-hidden rounded-card border border-border bg-surface shadow-card"
     >
       <TaxonomyToolbar
         action="/dashboard/admin/categories"

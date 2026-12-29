@@ -84,7 +84,7 @@ async function UsersContent({ params }: { params: UserListParams }) {
   return (
     <section
       aria-label="فهرست کاربران"
-      className="rounded-card border border-border bg-surface shadow-card"
+      className="overflow-hidden rounded-card border border-border bg-surface shadow-card"
     >
       <div className="border-b border-border bg-surface-notebook px-card py-3">
         <UsersToolbar

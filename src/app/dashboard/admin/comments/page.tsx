@@ -62,7 +62,7 @@ async function CommentModerationContent({
   return (
     <section
       aria-label="فهرست دیدگاه‌ها"
-      className="rounded-card border border-border bg-surface shadow-card"
+      className="overflow-hidden rounded-card border border-border bg-surface shadow-card"
     >
       <ModerationCommentsToolbar status={status} deleted={deleted} q={params.q} />
 

@@ -59,7 +59,7 @@ async function CommentsContent({ searchParams }: CommentsPageProps) {
   return (
     <section
       aria-label="نظرات نوشته‌های من"
-      className="rounded-card border border-border bg-surface shadow-card"
+      className="overflow-hidden rounded-card border border-border bg-surface shadow-card"
     >
       <AuthorCommentList items={items} />
 
