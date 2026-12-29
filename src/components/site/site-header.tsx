@@ -70,7 +70,7 @@ export default async function SiteHeader() {
           <Suspense fallback={<SearchTrigger />}>
             <SiteSearch tags={searchTags} categories={searchCategories} />
           </Suspense>
-          <ThemeToggle menuItemClassName="min-h-control-touch lg:min-h-control-sm" />
+          <ThemeToggle />
           <HeaderUserMenu />
         </div>
       </div>
