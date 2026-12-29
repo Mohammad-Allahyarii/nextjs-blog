@@ -70,6 +70,10 @@ function labelPositions(html: string, labels: readonly string[]): number[] {
   return labels.map((label) => html.indexOf(label));
 }
 
+function indicatorTag(html: string): string {
+  return html.match(/<span[^>]*data-bottom-nav-pill=""[^>]*>/)?.[0] ?? "";
+}
+
 describe("SiteBottomNav", () => {
   it("shows the five public actions in order and hides itself from md up", () => {
     const html = render();
@@ -175,12 +179,15 @@ describe("SiteBottomNav", () => {
 });
 
 describe("SiteBottomNav active state", () => {
-  it("marks the home link on the home page", () => {
+  it("marks the home link and shows the shared indicator", () => {
     const html = render();
+    const home = linkTag(html, "/");
 
-    expect(linkTag(html, "/")).toContain('aria-current="page"');
-    expect(linkTag(html, "/")).toContain("bg-primary-soft");
-    expect(linkTag(html, "/")).toContain("text-primary-soft-foreground");
+    expect(home).toContain('aria-current="page"');
+    expect(home).toContain("text-primary-soft-foreground");
+    expect(home).not.toContain("bg-primary-soft");
+    expect(indicatorTag(html)).toContain('data-visible="true"');
+    expect(indicatorTag(html)).toContain("bg-primary-soft");
   });
 
   it("marks the categories link on its page and below it", () => {
@@ -190,7 +197,10 @@ describe("SiteBottomNav active state", () => {
     state.pathname = "/categories/react";
     const html = render();
     expect(linkTag(html, "/categories")).toContain('aria-current="page"');
-    expect(linkTag(html, "/categories")).toContain("bg-primary-soft");
+    expect(linkTag(html, "/categories")).toContain(
+      "text-primary-soft-foreground",
+    );
+    expect(indicatorTag(html)).toContain('data-visible="true"');
   });
 
   it("marks the articles link on the blog and its child routes", () => {
@@ -200,7 +210,8 @@ describe("SiteBottomNav active state", () => {
     state.pathname = "/blog/hello";
     const html = render();
     expect(linkTag(html, "/blog")).toContain('aria-current="page"');
-    expect(linkTag(html, "/blog")).toContain("bg-primary-soft");
+    expect(linkTag(html, "/blog")).toContain("text-primary-soft-foreground");
+    expect(indicatorTag(html)).toContain('data-visible="true"');
     expect(linkTag(html, "/")).not.toContain("aria-current");
   });
 
@@ -213,7 +224,7 @@ describe("SiteBottomNav active state", () => {
     expect(linkTag(html, "/blog")).not.toContain("aria-current");
   });
 
-  it("marks the write action and leaves the links unhighlighted on the editor page", () => {
+  it("marks the write action and hides the indicator on the editor page", () => {
     state.pathname = NEW_POST_PATH;
     state.session = { data: { user: { name: "سارا" } }, isPending: false };
 
@@ -221,7 +232,9 @@ describe("SiteBottomNav active state", () => {
 
     expect(linkTag(html, NEW_POST_PATH)).toContain("ring-4");
     expect(linkTag(html, NEW_POST_PATH)).toContain('aria-current="page"');
-    expect(html).not.toContain("data-bottom-nav-pill");
+    expect(linkTag(html, NEW_POST_PATH)).not.toContain("bg-primary-soft");
+    expect(indicatorTag(html)).toContain('data-visible="false"');
+    expect(html.match(/data-bottom-nav-pill/g)).toHaveLength(1);
   });
 });
 
@@ -241,5 +254,7 @@ describe("SiteBottomNavFallback", () => {
     expect(html).toContain(`href="${DASHBOARD_PROFILE_PATH}"`);
     expect(html).not.toContain("aria-current");
     expect(html).not.toContain("bg-primary-soft text-primary-soft-foreground");
+    expect(indicatorTag(html)).toContain('data-visible="false"');
+    expect(html.match(/data-bottom-nav-pill/g)).toHaveLength(1);
   });
 });
