@@ -93,15 +93,16 @@ describe("SiteDesktopNav", () => {
     expect(link).toContain("focus-ring");
   });
 
-  it("uses a shared outline icon button for the categories control", () => {
+  it("uses a plain icon button for the categories control", () => {
     const trigger = categoryTrigger(render());
 
+    expect(trigger).toContain('type="button"');
     expect(trigger).toContain('aria-label="باز کردن فهرست دسته‌بندی‌ها"');
     expect(trigger).toContain('aria-expanded="false"');
-    expect(trigger).toContain("border-border");
-    expect(trigger).toContain("bg-surface");
+    expect(trigger).not.toContain("border-border");
+    expect(trigger).not.toContain("bg-surface");
     expect(trigger).toContain("focus-ring");
-    expect(trigger).toContain("max-lg:size-control-touch");
+    expect(trigger).toContain("size-control-touch");
     expect(trigger).toContain("lg:size-control-sm");
   });
 

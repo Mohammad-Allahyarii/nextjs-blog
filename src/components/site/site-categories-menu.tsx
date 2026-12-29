@@ -9,7 +9,6 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
-import IconButton from "@/src/components/common/IconButton";
 import ChevronIcon from "@/src/components/icons/chevron-icon";
 import SiteNavLink from "@/src/components/site/site-nav-link";
 import {
@@ -169,18 +168,19 @@ export default function SiteCategoriesMenu({
     >
       <SiteNavLink item={item} pathname={pathname} />
 
-      <IconButton
+      {/* A plain icon trigger: no border, background or button box, but a real
+          button with a focus ring and a full touch target. */}
+      <button
         ref={buttonRef}
-        label={isOpen ? CLOSE_LABEL : OPEN_LABEL}
-        variant="outline"
-        size="icon-sm"
+        type="button"
+        aria-label={isOpen ? CLOSE_LABEL : OPEN_LABEL}
         aria-expanded={isOpen}
         aria-controls={PANEL_ID}
         onClick={handleToggle}
-        className="shrink-0 lg:size-control-sm"
+        className="focus-ring motion-fast grid size-control-touch shrink-0 place-items-center rounded-control text-muted-foreground hover:text-foreground lg:size-control-sm"
       >
-        <ChevronIcon direction={isOpen ? "up" : "down"} />
-      </IconButton>
+        <ChevronIcon direction={isOpen ? "up" : "down"} className="size-icon-sm" />
+      </button>
 
       <div
         id={PANEL_ID}
