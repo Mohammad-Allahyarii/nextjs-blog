@@ -303,6 +303,11 @@ export async function updatePostAction(
       return errorState(POST_MESSAGES.archived);
     }
 
+    // A published post is never unpublished by a stray draft save request.
+    if (current.status === PostStatus.PUBLISHED && input.intent === "draft") {
+      return errorState(POST_MESSAGES.publishedCannotBecomeDraft);
+    }
+
     const slugChanged = input.slug !== undefined && input.slug !== current.slug;
     if (slugChanged && isSlugLocked(current.publishedAt)) {
       return errorState(POST_MESSAGES.invalidInput, {
@@ -505,6 +510,7 @@ async function updateAutosaveDraft(
     return { status: "error", message: POST_MESSAGES.notFoundOrChanged };
   }
 
+  // Autosave only writes DRAFT posts; a PUBLISHED post is never touched.
   if (
     current.status !== PostStatus.DRAFT ||
     current.updatedAt.getTime() !== expectedUpdatedAt.getTime()

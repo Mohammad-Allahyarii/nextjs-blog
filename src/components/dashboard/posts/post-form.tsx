@@ -21,6 +21,7 @@ import Input from "@/src/components/common/input";
 import CoverImageField from "@/src/components/dashboard/posts/cover-image-field";
 import MarkdownEditor from "@/src/components/dashboard/posts/markdown-editor";
 import PostFormActionBar from "@/src/components/dashboard/posts/post-form-action-bar";
+import PostFormNotice from "@/src/components/dashboard/posts/post-form-notice";
 import PostStatusBadge from "@/src/components/dashboard/posts/post-status-badge";
 import PostTitleField from "@/src/components/dashboard/posts/post-title-field";
 import TagPicker from "@/src/components/dashboard/posts/tag-picker";
@@ -29,6 +30,7 @@ import { setAutosaveBadgeActive } from "@/src/lib/utils/autosave-badge.utils";
 import { useUnsavedChangesGuard } from "@/src/components/dashboard/posts/use-unsaved-changes-guard";
 import AlertIcon from "@/src/components/icons/alert-icon";
 import Badge from "@/src/components/ui/badge";
+import ConfirmDialog from "@/src/components/ui/confirm-dialog";
 import Select, { type SelectOption } from "@/src/components/ui/select";
 import Textarea from "@/src/components/ui/textarea";
 import { useToast } from "@/src/components/ui/toast";
@@ -36,6 +38,7 @@ import { PostStatus } from "@/src/generated/prisma/enums";
 import { BLOG_PATH } from "@/src/lib/constants/blog-routes.constants";
 import { POST_EXCERPT_MAX_LENGTH } from "@/src/lib/constants/post-content.constants";
 import { POST_MAX_TAGS } from "@/src/lib/constants/post.constants";
+import { POST_MESSAGES } from "@/src/lib/constants/post-messages.constants";
 import {
   getEditPostPath,
   NEW_POST_PATH,
@@ -91,6 +94,11 @@ const SLUG_PREFIX = `${BLOG_PATH}/`;
 const EXCERPT_LABEL = "چکیده نوشته";
 const ERROR_SUMMARY_TITLE = "مورد در فرم نیاز به اصلاح دارد:";
 const ERROR_SUMMARY_COUNT = "خطا";
+const PUBLISH_CHANGES_LABEL = "انتشار تغییرات";
+const SAVE_CHANGES_LABEL = "ذخیره‌ی تغییرات";
+const CONFIRM_PUBLISH_TITLE = "ارسال برای تأیید";
+const CONFIRM_PUBLISH_LABEL = "ارسال برای تأیید";
+const CANCEL_LABEL = "انصراف";
 
 const WRITING_SECTION_LABEL = "محیط نوشتن";
 const SETTINGS_LABEL = "تنظیمات نوشته";
@@ -132,6 +140,8 @@ export default function PostForm(props: PostFormProps) {
   const { options, cloudName, publishesImmediately, notices } = props;
   const mode = props.mode;
   const post = props.mode === "edit" ? props.post : null;
+  const isPublishedPost = post?.status === PostStatus.PUBLISHED;
+  const requiresPublishConfirmation = isPublishedPost && !publishesImmediately;
 
   const router = useRouter();
   const pathname = usePathname();
@@ -146,6 +156,8 @@ export default function PostForm(props: PostFormProps) {
   const [pendingIntent, setPendingIntent] = useState<PostSaveIntent | null>(
     null,
   );
+  const [confirmPublishOpen, setConfirmPublishOpen] = useState(false);
+  const pendingPublishRef = useRef<FormData | null>(null);
 
   const slugId = useId();
   const excerptId = useId();
@@ -298,13 +310,36 @@ export default function PostForm(props: PostFormProps) {
     return message === undefined ? [] : [{ field, message }];
   });
 
+  function submitFormData(formData: FormData) {
+    // Cancel any scheduled autosave and block a second manual submit while the
+    // first one waits for an in-flight autosave.
+    if (!autosave.pauseForManualSubmit()) return;
+
+    setPendingIntent(formData.get("intent") === "submit" ? "submit" : "draft");
+
+    startTransition(() => {
+      formAction(formData);
+    });
+  }
+
+  function handleConfirmPublish() {
+    const formData = pendingPublishRef.current;
+    pendingPublishRef.current = null;
+    setConfirmPublishOpen(false);
+    if (formData === null) return;
+    submitFormData(formData);
+  }
+
+  function handleCancelPublish() {
+    // Cancelling keeps the edits, autosave state and unsaved guard untouched.
+    pendingPublishRef.current = null;
+    setConfirmPublishOpen(false);
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     // The action is dispatched by hand: a form action would reset the fields
     // React controls after the request, even when it fails.
     event.preventDefault();
-    // Cancel any scheduled autosave and block a second manual submit while the
-    // first one waits for an in-flight autosave.
-    if (!autosave.pauseForManualSubmit()) return;
 
     const form = event.currentTarget;
     const nativeEvent = event.nativeEvent;
@@ -317,15 +352,23 @@ export default function PostForm(props: PostFormProps) {
     const formData =
       submitter === null ? new FormData(form) : new FormData(form, submitter);
 
-    if (submitter === null) {
+    if (isPublishedPost) {
+      // A published post has one save intent only. Implicit submits (Enter) and
+      // any stray draft submitter must still request publication.
+      formData.set("intent", "submit");
+    } else if (submitter === null) {
       formData.append("intent", "draft");
     }
 
-    setPendingIntent(submitter?.value === "submit" ? "submit" : "draft");
+    // Every submit path, including implicit ones, passes this gate before the
+    // post is sent for review.
+    if (requiresPublishConfirmation) {
+      pendingPublishRef.current = formData;
+      setConfirmPublishOpen(true);
+      return;
+    }
 
-    startTransition(() => {
-      formAction(formData);
-    });
+    submitFormData(formData);
   }
 
   const slugLocked = post !== null && isSlugLocked(post.publishedAt);
@@ -333,16 +376,14 @@ export default function PostForm(props: PostFormProps) {
     post === null ||
     post.status === PostStatus.DRAFT ||
     post.status === PostStatus.REJECTED;
-  const keepsPublishedStatus =
-    post !== null &&
-    (post.status === PostStatus.PENDING ||
-      post.status === PostStatus.PUBLISHED);
 
-  const primaryLabel = keepsPublishedStatus
-    ? "ذخیره‌ی تغییرات"
-    : publishesImmediately
-      ? "انتشار"
-      : "ارسال برای بررسی";
+  const primaryLabel = isPublishedPost
+    ? PUBLISH_CHANGES_LABEL
+    : post?.status === PostStatus.PENDING
+      ? SAVE_CHANGES_LABEL
+      : publishesImmediately
+        ? "انتشار"
+        : "ارسال برای بررسی";
 
   const slugHint = slugLocked
     ? SLUG_LOCKED_HINT
@@ -392,6 +433,12 @@ export default function PostForm(props: PostFormProps) {
           autosaveEligible ? autosave.indicator : null
         }
       />
+
+      {requiresPublishConfirmation ? (
+        <PostFormNotice tone="warning" title={PUBLISH_CHANGES_LABEL}>
+          {POST_MESSAGES.publishChangesNotice}
+        </PostFormNotice>
+      ) : null}
 
       {notices ? <div className="flex flex-col gap-3">{notices}</div> : null}
 
@@ -584,6 +631,18 @@ export default function PostForm(props: PostFormProps) {
           </section>
         </aside>
       </div>
+
+      {requiresPublishConfirmation ? (
+        <ConfirmDialog
+          open={confirmPublishOpen}
+          onClose={handleCancelPublish}
+          onConfirm={handleConfirmPublish}
+          title={CONFIRM_PUBLISH_TITLE}
+          description={POST_MESSAGES.publishChangesNotice}
+          confirmLabel={CONFIRM_PUBLISH_LABEL}
+          cancelLabel={CANCEL_LABEL}
+        />
+      ) : null}
     </form>
   );
 }

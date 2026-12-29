@@ -83,14 +83,17 @@ function renderCreate(
   );
 }
 
-function renderEdit(postData: PostEditorData): string {
+function renderEdit(
+  postData: PostEditorData,
+  publishesImmediately = false,
+): string {
   return renderToStaticMarkup(
     createElement(PostForm, {
       mode: "edit",
       post: postData,
       options: OPTIONS,
       cloudName: "demo",
-      publishesImmediately: false,
+      publishesImmediately,
     }),
   );
 }
@@ -200,7 +203,7 @@ describe("PostForm create mode", () => {
 });
 
 describe("PostForm edit mode", () => {
-  it("prefills a published post and offers only the save button", () => {
+  it("prefills a published post and offers only the publish changes action", () => {
     const html = renderEdit(
       post({
         status: PostStatus.PUBLISHED,
@@ -212,8 +215,41 @@ describe("PostForm edit mode", () => {
     expect(html).toContain('value="42"');
     expect(html).toContain('value="عنوان ذخیره‌شده"');
     expect(html).toContain('value="saved-slug"');
-    expect(html).toContain("ذخیره‌ی تغییرات");
+    expect(html).toContain(">انتشار تغییرات</button>");
+    expect(html).not.toContain("ذخیره‌ی تغییرات");
     expect(html).not.toContain("ذخیره‌ی پیش‌نویس");
+  });
+
+  it("shows the review notice and confirmation labels when a published post needs approval", () => {
+    const html = renderEdit(
+      post({
+        status: PostStatus.PUBLISHED,
+        publishedAt: new Date("2026-01-01T00:00:00.000Z"),
+      }),
+      false,
+    );
+
+    expect(html).toContain(
+      "با انتشار تغییرات، این نوشته تا زمان تأیید دوباره از سایت برداشته می‌شود.",
+    );
+    expect(html).toContain(">ارسال برای تأیید</button>");
+    expect(html).toContain(">انصراف</button>");
+  });
+
+  it("publishes a published post directly without a notice or dialog when exempt", () => {
+    const html = renderEdit(
+      post({
+        status: PostStatus.PUBLISHED,
+        publishedAt: new Date("2026-01-01T00:00:00.000Z"),
+      }),
+      true,
+    );
+
+    expect(html).not.toContain(
+      "با انتشار تغییرات، این نوشته تا زمان تأیید دوباره از سایت برداشته می‌شود.",
+    );
+    expect(html).not.toContain("ارسال برای تأیید");
+    expect(html).toContain(">انتشار تغییرات</button>");
   });
 
   it("shows the status badge label", () => {

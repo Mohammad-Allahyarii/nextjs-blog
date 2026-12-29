@@ -76,21 +76,7 @@ async function EditPostContent({ params }: EditPostPageProps) {
       </PostFormNotice>
     ) : null;
 
-  const publishedNotice =
-    post.status === PostStatus.PUBLISHED && !publishesImmediately ? (
-      <PostFormNotice tone="warning" title="ویرایش مقاله‌ی منتشرشده">
-        با ذخیره‌ی تغییرات، مقاله به حالت «در انتظار بررسی» برمی‌گردد و تا تأیید
-        دوباره نمایش داده نمی‌شود.
-      </PostFormNotice>
-    ) : null;
-
-  const notices =
-    rejectionNotice === null && publishedNotice === null ? undefined : (
-      <>
-        {rejectionNotice}
-        {publishedNotice}
-      </>
-    );
+  const notices = rejectionNotice === null ? undefined : rejectionNotice;
 
   return (
     <PostForm

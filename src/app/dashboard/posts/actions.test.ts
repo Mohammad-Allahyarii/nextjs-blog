@@ -702,7 +702,7 @@ describe("updatePostAction", () => {
 
     const result = await updatePostAction(
       { status: "idle" },
-      updateForm({ slug: "new-slug" }),
+      updateForm({ slug: "new-slug", intent: "submit" }),
     );
 
     expect(fieldErrorsOf(result).slug).toBe(POST_MESSAGES.slugLocked);
@@ -720,14 +720,17 @@ describe("updatePostAction", () => {
 
     await updatePostAction(
       { status: "idle" },
-      updateForm({ slug: "old-slug" }),
+      updateForm({ slug: "old-slug", intent: "submit" }),
     );
 
     expect(updateArgs()?.data).not.toHaveProperty("slug");
 
     postUpdateMock.mockClear();
 
-    await updatePostAction({ status: "idle" }, updateForm({ slug: "" }));
+    await updatePostAction(
+      { status: "idle" },
+      updateForm({ slug: "", intent: "submit" }),
+    );
 
     expect(updateArgs()?.data).not.toHaveProperty("slug");
   });
@@ -742,7 +745,7 @@ describe("updatePostAction", () => {
     });
   });
 
-  it("keeps the publish date and the review fields when saving a published post as a draft", async () => {
+  it("rejects turning a published post into a draft without writing", async () => {
     getOwnPostForEditMock.mockResolvedValue(
       currentPost({
         status: PostStatus.PUBLISHED,
@@ -751,18 +754,22 @@ describe("updatePostAction", () => {
       }),
     );
 
-    await updatePostAction(
+    const result = await updatePostAction(
       { status: "idle" },
       updateForm({ intent: "draft" }),
     );
 
-    const data = updateArgs()?.data;
-
-    expect(data?.status).toBe(PostStatus.DRAFT);
-    expect(data).not.toHaveProperty("publishedAt");
-    expect(data).not.toHaveProperty("rejectionReason");
-    expect(data).not.toHaveProperty("reviewedAt");
-    expect(data).not.toHaveProperty("reviewedById");
+    expect(result).toEqual({
+      status: "error",
+      message: POST_MESSAGES.publishedCannotBecomeDraft,
+    });
+    expect(getSiteSettingsMock).not.toHaveBeenCalled();
+    expect(hasPermissionMock).not.toHaveBeenCalled();
+    expect(transactionMock).not.toHaveBeenCalled();
+    expect(postUpdateMock).not.toHaveBeenCalled();
+    expect(logAuditMock).not.toHaveBeenCalled();
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+    expect(invalidatePostCachesMock).not.toHaveBeenCalled();
   });
 
   it("sends a rejected post back to review even when approval is off", async () => {
@@ -814,11 +821,60 @@ describe("updatePostAction", () => {
       updateForm({ intent: "submit" }),
     );
 
-    expect(result).toMatchObject({ postStatus: PostStatus.PENDING });
+    expect(result).toMatchObject({
+      status: "success",
+      postStatus: PostStatus.PENDING,
+      message: POST_MESSAGES.submittedForReview,
+    });
+    expect(updateArgs()?.where).toEqual({
+      id: POST_ID,
+      authorId: USER_ID,
+      status: PostStatus.PUBLISHED,
+    });
+    expect(updateArgs()?.data).toMatchObject({
+      status: PostStatus.PENDING,
+      rejectionReason: null,
+      reviewedAt: null,
+      reviewedById: null,
+    });
     expect(updateArgs()?.data).not.toHaveProperty("publishedAt");
+    expect(logAuditMock).toHaveBeenCalledWith({
+      actorId: USER_ID,
+      action: "post:update",
+      targetType: "post",
+      targetId: String(POST_ID),
+      meta: {
+        slug: "old-slug",
+        fromStatus: PostStatus.PUBLISHED,
+        toStatus: PostStatus.PENDING,
+      },
+    });
+    expect(revalidatePathMock).toHaveBeenCalledWith("/dashboard/posts");
+    expect(invalidatePostCachesMock).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps the first publish date when the author republishes", async () => {
+  it("keeps a published post published when approval is off", async () => {
+    getSiteSettingsMock.mockResolvedValue({ requirePostApproval: false });
+    getOwnPostForEditMock.mockResolvedValue(
+      currentPost({ status: PostStatus.PUBLISHED, publishedAt: PUBLISHED_AT }),
+    );
+
+    const result = await updatePostAction(
+      { status: "idle" },
+      updateForm({ intent: "submit" }),
+    );
+
+    expect(result).toMatchObject({
+      status: "success",
+      postStatus: PostStatus.PUBLISHED,
+      message: POST_MESSAGES.published,
+    });
+    expect(updateArgs()?.where.status).toBe(PostStatus.PUBLISHED);
+    expect(updateArgs()?.data?.status).toBe(PostStatus.PUBLISHED);
+    expect(updateArgs()?.data?.publishedAt).toBe(PUBLISHED_AT);
+  });
+
+  it("keeps a published post published for an author who may publish", async () => {
     hasPermissionMock.mockResolvedValue(true);
     getOwnPostForEditMock.mockResolvedValue(
       currentPost({ status: PostStatus.PUBLISHED, publishedAt: PUBLISHED_AT }),
@@ -830,6 +886,8 @@ describe("updatePostAction", () => {
     );
 
     expect(result).toMatchObject({ postStatus: PostStatus.PUBLISHED });
+    expect(updateArgs()?.where.status).toBe(PostStatus.PUBLISHED);
+    expect(updateArgs()?.data?.status).toBe(PostStatus.PUBLISHED);
     expect(updateArgs()?.data?.publishedAt).toBe(PUBLISHED_AT);
   });
 
@@ -1095,6 +1153,23 @@ describe("public cache invalidation", () => {
   it("invalidates after a post is updated", async () => {
     await updatePostAction({ status: "idle" }, updateForm());
 
+    expect(invalidatePostCachesMock).toHaveBeenCalledTimes(1);
+    expect(
+      postUpdateMock.mock.invocationCallOrder[0] ?? 0,
+    ).toBeLessThan(invalidatePostCachesMock.mock.invocationCallOrder[0] ?? 0);
+  });
+
+  it("invalidates public caches after a published post moves to review", async () => {
+    getOwnPostForEditMock.mockResolvedValue(
+      currentPost({ status: PostStatus.PUBLISHED, publishedAt: PUBLISHED_AT }),
+    );
+
+    await updatePostAction(
+      { status: "idle" },
+      updateForm({ intent: "submit" }),
+    );
+
+    expect(revalidatePathMock).toHaveBeenCalledWith("/dashboard/posts");
     expect(invalidatePostCachesMock).toHaveBeenCalledTimes(1);
     expect(
       postUpdateMock.mock.invocationCallOrder[0] ?? 0,
@@ -1465,6 +1540,23 @@ describe("autosaveDraftAction", () => {
     });
     expect(postUpdateMock).not.toHaveBeenCalled();
     expect(logAuditMock).not.toHaveBeenCalled();
+  });
+
+  it("never autosaves or writes a PUBLISHED post", async () => {
+    getOwnPostForEditMock.mockResolvedValue(
+      currentPost({ status: PostStatus.PUBLISHED, publishedAt: PUBLISHED_AT }),
+    );
+
+    await expect(autosaveDraftAction(autosaveUpdateForm())).resolves.toEqual({
+      status: "conflict",
+    });
+    expect(postUpdateMock).not.toHaveBeenCalled();
+    expect(postCreateMock).not.toHaveBeenCalled();
+    expect(transactionMock).not.toHaveBeenCalled();
+    expect(logAuditMock).not.toHaveBeenCalled();
+    expect(checkPostImagesMock).not.toHaveBeenCalled();
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+    expect(invalidatePostCachesMock).not.toHaveBeenCalled();
   });
 
   it("returns conflict without updating when updatedAt changed", async () => {
