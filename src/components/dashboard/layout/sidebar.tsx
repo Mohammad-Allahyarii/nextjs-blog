@@ -42,7 +42,7 @@ export default function Sidebar({ nav, user }: SidebarProps) {
           <span>نوشته‌ی جدید</span>
         </ButtonLink>
 
-        <div className="min-h-0 overflow-y-auto">{nav}</div>
+        <div className="min-h-0 overflow-y-auto pb-4">{nav}</div>
       </div>
 
       <div className="flex flex-col gap-3 border-t border-border pt-3">
