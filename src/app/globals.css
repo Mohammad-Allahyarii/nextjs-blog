@@ -116,6 +116,7 @@
   --motion-duration-exit: 180ms;
   --motion-duration-sheet-open: 300ms;
   --motion-duration-sheet-close: 200ms;
+  --motion-duration-indicator: 300ms;
   --motion-ease-enter: cubic-bezier(0.2, 0, 0, 1);
   --motion-ease-exit: cubic-bezier(0.4, 0, 1, 1);
 }
@@ -127,6 +128,7 @@
     --motion-duration-exit: 0.01ms;
     --motion-duration-sheet-open: 0.01ms;
     --motion-duration-sheet-close: 0.01ms;
+    --motion-duration-indicator: 0.01ms;
   }
 }
 
