@@ -63,7 +63,7 @@ describe("HeaderUserMenu", () => {
     expect(html).not.toContain('href="/auth"');
   });
 
-  it("uses the shared outline icon button for a signed-in reader", () => {
+  it("shows only the round avatar for a signed-in reader", () => {
     state.session = {
       data: { user: { name: "سارا", image: null } },
       isPending: false,
@@ -71,12 +71,15 @@ describe("HeaderUserMenu", () => {
 
     const html = render();
     const link = html.match(/<a[^>]*>/)?.[0] ?? "";
+    const tokens = link.split(/\s+/);
 
     expect(link).toContain('href="/dashboard"');
     expect(link).toContain('aria-label="داشبورد سارا"');
-    expect(link).toContain("border-border");
-    expect(link).toContain("bg-surface");
+    expect(tokens).toContain("rounded-full");
+    expect(tokens).not.toContain("border-border");
+    expect(tokens).not.toContain("bg-surface");
     expect(link).toContain("focus-ring");
+    expect(link).toContain("hover:bg-surface-muted");
     expect(link).toContain("size-control-md");
     expect(link).toContain("max-lg:size-control-touch");
     expect(html).toContain("س");

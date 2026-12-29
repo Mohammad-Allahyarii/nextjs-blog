@@ -69,9 +69,10 @@ export default function MobileShell({
         <ThemeToggle />
         <ButtonLink
           href={DASHBOARD_PROFILE_PATH}
-          variant="outline"
+          variant="ghost"
           size="icon"
           aria-label={PROFILE_LABEL}
+          className="rounded-full hover:bg-surface-muted"
         >
           <Avatar name={userName} src={userImage} size="sm" />
         </ButtonLink>

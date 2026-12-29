@@ -42,9 +42,10 @@ export default function HeaderUserMenu() {
     <div className={STATE_BOX}>
       <ButtonLink
         href="/dashboard"
-        variant="outline"
+        variant="ghost"
         size="icon"
         aria-label={`داشبورد ${user.name}`}
+        className="rounded-full hover:bg-surface-muted"
       >
         <Avatar name={user.name} src={user.image} size="sm" />
       </ButtonLink>
