@@ -75,14 +75,14 @@
   --card-shadow-hover: 0 8px 24px rgba(74, 52, 30, 0.08);
 
   /* Glass bottom bar (approved exception; public and dashboard mobile bars
-     only). The 68% surface shows the blurred page without making the bar
+     only). The 75% surface shows the blurred page without making the bar
      opaque; idle labels and icons use --foreground so they stay at 4.5:1
      over any content. */
-  --glass-bar-surface: color-mix(in oklab, var(--surface) 68%, transparent);
-  --glass-bar-border: color-mix(in oklab, var(--border) 65%, transparent);
+  --glass-bar-surface: color-mix(in srgb, var(--surface) 75%, transparent);
+  --glass-bar-border: var(--border);
   --glass-bar-shadow: var(--card-shadow-hover);
-  --glass-bar-blur: 24px;
-  --glass-bar-saturation: 140%;
+  --glass-bar-blur: 18px;
+  --glass-bar-saturation: 1.8;
 
   /* Layout (responsive) — mobile first. Mobile values: derived, not from Stitch */
   --page-gutter-x: 1.25rem; /* 20 — derived, not from Stitch */
@@ -199,8 +199,8 @@
   /* Re-declared here on purpose: var() aliases are resolved where they are
      declared, so they must be repeated if .dark is ever applied to a
      sub-tree instead of <html>. */
-  --glass-bar-surface: color-mix(in oklab, var(--surface) 68%, transparent);
-  --glass-bar-border: color-mix(in oklab, var(--border) 65%, transparent);
+  --glass-bar-surface: color-mix(in srgb, var(--surface) 75%, transparent);
+  --glass-bar-border: var(--border);
   --glass-bar-shadow: var(--card-shadow-hover);
   --navbar-background: var(--background);
   --navbar-foreground: var(--muted-foreground);
@@ -729,7 +729,7 @@
   }
 
   /* Toasts clear the floating bottom bar where that bar is on screen: public
-     pages below md, the dashboard below lg. The bar sits 20px above the safe
+     pages below md, the dashboard below lg. The bar sits 16px above the safe
      area and is 68px tall when it shows on screen; the rest is the 12px gap. */
   [data-sonner-toaster] {
     --toaster-bar-offset: 20px;
@@ -737,13 +737,13 @@
 
   @media (max-width: 767px) {
     [data-sonner-toaster].toaster-public {
-      --toaster-bar-offset: calc(20px + var(--bottom-bar-height) + 12px + env(safe-area-inset-bottom));
+      --toaster-bar-offset: calc(16px + var(--bottom-bar-height) + 12px + env(safe-area-inset-bottom));
     }
   }
 
   @media (max-width: 1023px) {
     [data-sonner-toaster].toaster-dashboard {
-      --toaster-bar-offset: calc(20px + var(--bottom-bar-height) + 12px + env(safe-area-inset-bottom));
+      --toaster-bar-offset: calc(16px + var(--bottom-bar-height) + 12px + env(safe-area-inset-bottom));
     }
   }
 }

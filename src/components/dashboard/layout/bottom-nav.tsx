@@ -135,8 +135,6 @@ export default function BottomNav({
         label={NAV_LABEL}
         items={items}
         routeKey={pathname}
-        hideOnScroll={false}
-        variant="glass"
         className={NAV_CLASS}
       />
       <MoreSheet

@@ -45,7 +45,7 @@ describe("SiteFooter", () => {
     const html = render();
 
     expect(html).toContain(
-      "pb-[calc(var(--bottom-bar-height)+20px+env(safe-area-inset-bottom))]",
+      "pb-[calc(var(--bottom-bar-height)+16px+env(safe-area-inset-bottom))]",
     );
     expect(html).toContain("md:pb-0");
   });

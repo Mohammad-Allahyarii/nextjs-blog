@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useReducedMotion } from "motion/react";
 import {
   useEffect,
   useLayoutEffect,
@@ -35,47 +34,32 @@ export type BottomNavItem = {
   ariaExpanded?: boolean;
 };
 
-export type BottomNavVariant = "solid" | "glass";
-
 type BottomNavProps = {
   label: string;
   items: readonly BottomNavItem[];
   /** Changes on every route change, so the bar comes back into view. */
   routeKey?: string;
-  /** Public pages hide the bar while scrolling down; the dashboard keeps it. */
-  hideOnScroll?: boolean;
-  /** The approved glass look is an explicit variant for the bottom bars only. */
-  variant?: BottomNavVariant;
   className?: string;
 };
 
-// Floating pill bar: 20px inset from each inline edge, 20px plus the safe area
-// from the bottom, 68px tall. The 6px padding and 1px border give the active
-// pill the same 7px gap on every side, so its curves stay concentric.
-const BAR_BASE_CLASS =
-  "fixed start-5 end-5 bottom-[calc(20px+env(safe-area-inset-bottom))] z-40 h-bottom-bar rounded-chip border p-1.5 transition-[translate,opacity] duration-300 ease-out data-[hidden=true]:pointer-events-none data-[hidden=true]:translate-y-[calc(100%+24px)] data-[hidden=true]:opacity-0";
-
-const BAR_VARIANT_CLASS: Record<BottomNavVariant, string> = {
-  solid: "border-border bg-surface shadow-card-hover",
-  // The glass surface, blur, saturation and solid fallback live in globals.css.
-  glass: "bottom-nav-glass",
-};
+// Floating glass pill bar: 14px inset from each inline edge, 16px plus the
+// safe area from the bottom, 68px tall, 6px padding and 1px border. The glass
+// surface, blur, saturation and solid fallback live in globals.css.
+const BAR_CLASS =
+  "bottom-nav-glass fixed start-3.5 end-3.5 bottom-[calc(16px+env(safe-area-inset-bottom))] z-40 h-bottom-bar rounded-chip border border-border p-1.5 shadow-card-hover transition-[translate,opacity] duration-300 ease-out data-[hidden=true]:pointer-events-none data-[hidden=true]:translate-y-[calc(100%+24px)] data-[hidden=true]:opacity-0";
 
 const ITEM_CLASS =
-  "focus-ring motion-fast relative z-10 flex h-full min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-chip px-px active:scale-[0.96] motion-reduce:active:scale-100 motion-reduce:transition-none";
+  "focus-ring motion-fast relative z-10 flex h-full min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-chip px-px active:scale-[0.92] motion-reduce:active:scale-100 motion-reduce:transition-none";
 
-const ITEM_IDLE_CLASS: Record<BottomNavVariant, string> = {
-  solid: "text-muted-foreground hover:text-primary",
-  // The glass surface is translucent, so idle items use the full foreground
-  // colour to keep labels and icons at 4.5:1 over any content.
-  glass: "text-foreground hover:text-primary",
-};
+// The glass surface is translucent, so idle items use the full foreground
+// colour to keep labels and icons at 4.5:1 over any content.
+const ITEM_IDLE_CLASS = "text-foreground hover:text-primary";
 
 const PRIMARY_CLASS =
-  "focus-ring motion-fast relative z-10 grid size-13.5 place-items-center justify-self-center rounded-chip bg-primary text-on-primary active:scale-[0.96] motion-reduce:active:scale-100 motion-reduce:transition-none";
+  "focus-ring motion-fast relative z-10 grid size-13.5 place-items-center justify-self-center rounded-chip bg-primary text-on-primary active:scale-[0.92] motion-reduce:active:scale-100 motion-reduce:transition-none";
 
 const INDICATOR_CLASS =
-  "pointer-events-none absolute top-0 z-0 h-13.5 rounded-chip bg-primary-soft";
+  "pointer-events-none absolute top-0 z-0 h-13.5 rounded-chip bg-foreground";
 
 const INDICATOR_TRANSITION =
   "inset-inline-start 450ms cubic-bezier(0.34, 1.35, 0.5, 1)";
@@ -143,8 +127,6 @@ export default function BottomNav({
   label,
   items,
   routeKey,
-  hideOnScroll = true,
-  variant = "solid",
   className,
 }: BottomNavProps) {
   const barRef = useRef<HTMLElement>(null);
@@ -160,9 +142,6 @@ export default function BottomNav({
   }>({ routeKey: undefined, hidden: false });
   const [editing, setEditing] = useState(false);
   const [focusedInside, setFocusedInside] = useState(false);
-
-  const reduceMotion = useReducedMotion();
-  const shouldReduceMotion = reduceMotion === true;
 
   const [indicatorRect, setIndicatorRect] = useState({ x: 0, width: 0 });
   const [indicatorVisible, setIndicatorVisible] = useState(false);
@@ -188,8 +167,6 @@ export default function BottomNav({
   // Hide while the page moves down, show while it moves up, and always show at
   // the top or the end of the page where the bar has nowhere to hide for.
   useEffect(() => {
-    if (!hideOnScroll) return;
-
     lastScrollY.current = window.scrollY;
     accumulatedDelta.current = 0;
 
@@ -231,7 +208,7 @@ export default function BottomNav({
 
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [routeKey, hideOnScroll]);
+  }, [routeKey]);
 
   useEffect(() => {
     function handleFocusIn(event: FocusEvent) {
@@ -291,30 +268,21 @@ export default function BottomNav({
       placedKeyRef.current = indicatorKey;
       placedRectRef.current = rect;
 
-      if (!shouldReduceMotion) {
-        const frame = requestAnimationFrame(() =>
-          setIndicatorTransition(INDICATOR_TRANSITION),
-        );
-        return () => cancelAnimationFrame(frame);
-      }
-
-      return;
-    }
-
-    if (placedKeyRef.current !== indicatorKey) {
-      setIndicatorTransition(
-        shouldReduceMotion ? "none" : INDICATOR_TRANSITION,
+      const frame = requestAnimationFrame(() =>
+        setIndicatorTransition(INDICATOR_TRANSITION),
       );
-    } else {
-      setIndicatorTransition("none");
+      return () => cancelAnimationFrame(frame);
     }
 
+    setIndicatorTransition(
+      placedKeyRef.current !== indicatorKey ? INDICATOR_TRANSITION : "none",
+    );
     setIndicatorRect(rect);
     indicatorVisibleRef.current = true;
     setIndicatorVisible(true);
     placedKeyRef.current = indicatorKey;
     placedRectRef.current = rect;
-  }, [indicatorKey, itemsKey, shouldReduceMotion]);
+  }, [indicatorKey, itemsKey]);
 
   // Resize, orientation and font changes move the active cell. Snap the pill to
   // the new measured box without replaying the motion.
@@ -336,11 +304,7 @@ export default function BottomNav({
       setIndicatorRect(rect);
       placedRectRef.current = rect;
 
-      if (!shouldReduceMotion) {
-        requestAnimationFrame(() =>
-          setIndicatorTransition(INDICATOR_TRANSITION),
-        );
-      }
+      requestAnimationFrame(() => setIndicatorTransition(INDICATOR_TRANSITION));
     }
 
     const observer =
@@ -361,10 +325,10 @@ export default function BottomNav({
       window.removeEventListener("resize", syncToTarget);
       window.removeEventListener("orientationchange", syncToTarget);
     };
-  }, [indicatorKey, itemsKey, shouldReduceMotion]);
+  }, [indicatorKey, itemsKey]);
 
   const hiddenByScroll =
-    hideOnScroll && scrollState.routeKey === routeKey && scrollState.hidden;
+    scrollState.routeKey === routeKey && scrollState.hidden;
   const isHidden = editing || (hiddenByScroll && !focusedInside);
 
   return (
@@ -372,16 +336,13 @@ export default function BottomNav({
       ref={barRef}
       aria-label={label}
       data-hidden={isHidden ? "true" : "false"}
-      data-variant={variant}
-      className={cn(BAR_BASE_CLASS, BAR_VARIANT_CLASS[variant], className)}
+      className={cn(BAR_CLASS, className)}
     >
       <div
         ref={gridRef}
         className="relative grid h-full items-center"
         style={{
-          // Labels set the minimum column width, so long labels stay on one
-          // line at 320px while spare width still gives equal columns.
-          gridTemplateColumns: `repeat(${items.length}, minmax(max-content, 1fr))`,
+          gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`,
         }}
       >
         <span
@@ -393,7 +354,7 @@ export default function BottomNav({
             insetInlineStart: `${indicatorRect.x}px`,
             width: `${indicatorRect.width}px`,
             opacity: indicatorVisible ? 1 : 0,
-            transition: shouldReduceMotion ? "none" : indicatorTransition,
+            transition: indicatorTransition,
           }}
         />
 
@@ -412,7 +373,7 @@ export default function BottomNav({
                 aria-current={current}
                 className={cn(
                   PRIMARY_CLASS,
-                  active && "ring-4 ring-primary-soft",
+                  active && "rotate-6 ring-[5px] ring-primary-soft",
                 )}
               >
                 <Icon className="size-5.5 shrink-0" />
@@ -442,9 +403,7 @@ export default function BottomNav({
 
           const itemClass = cn(
             ITEM_CLASS,
-            active
-              ? "text-primary-soft-foreground"
-              : ITEM_IDLE_CLASS[variant],
+            active ? "text-background" : ITEM_IDLE_CLASS,
           );
 
           if (item.href !== undefined) {

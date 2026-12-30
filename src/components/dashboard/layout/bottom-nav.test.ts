@@ -129,7 +129,10 @@ describe("Dashboard bottom nav", () => {
     expect(html).toContain("h-bottom-bar");
     expect(html).toContain("min-h-11");
     expect(html).toContain("min-w-11");
-    expect(html).toContain('data-variant="glass"');
+    expect(html).toContain("start-3.5");
+    expect(html).toContain("end-3.5");
+    expect(html).toContain("bottom-[calc(16px+env(safe-area-inset-bottom))]");
+    expect(html).not.toContain("data-variant");
     expect(html).toContain("bottom-nav-glass");
   });
 
@@ -137,21 +140,24 @@ describe("Dashboard bottom nav", () => {
     const homeHtml = render();
     const home = linkTag(homeHtml, "/dashboard");
     expect(home).toContain('aria-current="page"');
-    expect(home).toContain("text-primary-soft-foreground");
+    expect(home).toContain("text-background");
+    expect(home).not.toContain("text-primary-soft-foreground");
     expect(home).not.toContain("bg-primary-soft");
     expect(indicatorTag(homeHtml)).toContain('data-visible="true"');
-    expect(indicatorTag(homeHtml)).toContain("bg-primary-soft");
+    expect(indicatorTag(homeHtml)).toContain("bg-foreground");
 
     state.pathname = "/dashboard/posts";
     const html = render();
 
     expect(linkTag(html, "/dashboard")).not.toContain("aria-current");
     expect(linkTag(html, "/dashboard/posts")).toContain('aria-current="page"');
-    expect(linkTag(html, "/dashboard/posts")).toContain(
+    expect(linkTag(html, "/dashboard/posts")).toContain("text-background");
+    expect(linkTag(html, "/dashboard/posts")).not.toContain(
       "text-primary-soft-foreground",
     );
     expect(linkTag(html, "/dashboard/posts")).not.toContain("bg-primary-soft");
     expect(indicatorTag(html)).toContain('data-visible="true"');
+    expect(indicatorTag(html)).toContain("bg-foreground");
   });
 
   it("keeps my posts active on a child page", () => {
@@ -161,9 +167,11 @@ describe("Dashboard bottom nav", () => {
     const posts = linkTag(html, "/dashboard/posts");
 
     expect(posts).toContain('aria-current="page"');
-    expect(posts).toContain("text-primary-soft-foreground");
+    expect(posts).toContain("text-background");
+    expect(posts).not.toContain("text-primary-soft-foreground");
     expect(posts).not.toContain("bg-primary-soft");
     expect(indicatorTag(html)).toContain('data-visible="true"');
+    expect(indicatorTag(html)).toContain("bg-foreground");
     expect(linkTag(html, "/dashboard")).not.toContain("aria-current");
   });
 
@@ -174,7 +182,9 @@ describe("Dashboard bottom nav", () => {
     const write = linkTag(html, NEW_POST_PATH);
 
     expect(write).toContain('aria-label="نوشتن"');
-    expect(write).toContain("ring-4");
+    expect(write).toContain("ring-[5px]");
+    expect(write).toContain("ring-primary-soft");
+    expect(write).toContain("rotate-6");
     expect(write).toContain('aria-current="page"');
     expect(write).not.toContain("bg-primary-soft");
     expect(indicatorTag(html)).toContain('data-visible="false"');
@@ -192,7 +202,7 @@ describe("Dashboard bottom nav", () => {
       expect(bar).not.toContain("aria-current");
       expect(more).not.toContain("aria-current");
       expect(more).not.toContain("bg-primary-soft");
-      expect(more).not.toContain("text-primary-soft-foreground");
+      expect(more).not.toContain("text-background");
       expect(indicatorTag(bar)).toContain('data-visible="false"');
       expect(bar.match(/data-bottom-nav-pill/g)).toHaveLength(1);
       expect(linkTag(bar, "/dashboard")).not.toContain("aria-current");

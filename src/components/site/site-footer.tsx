@@ -22,9 +22,9 @@ const FOOTER_LINKS = [
 
 export default function SiteFooter() {
   // Below md the floating bottom bar covers the end of the page, so the footer
-  // keeps room for it: bar height plus the bar's 20px bottom inset.
+  // keeps room for it: bar height plus the bar's 16px bottom inset.
   return (
-    <footer className="border-t border-border bg-surface-notebook pb-[calc(var(--bottom-bar-height)+20px+env(safe-area-inset-bottom))] md:pb-0">
+    <footer className="border-t border-border bg-surface-notebook pb-[calc(var(--bottom-bar-height)+16px+env(safe-area-inset-bottom))] md:pb-0">
       <div className="mx-auto flex w-full max-w-canvas flex-col gap-8 px-gutter py-12">
         <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
           <Link href="/" className={BRAND_LINK_CLASS}>

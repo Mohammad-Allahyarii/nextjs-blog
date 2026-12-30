@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import SiteBottomNav, {
   SiteBottomNavFallback,
 } from "@/src/components/site/site-bottom-nav";
-import { DASHBOARD_PROFILE_PATH } from "@/src/lib/constants/dashboard.constants";
 import { NEW_POST_PATH } from "@/src/lib/constants/post-routes.constants";
 
 const state = vi.hoisted(() => ({
@@ -47,7 +46,6 @@ vi.mock("@/src/lib/auth-client", () => ({
 }));
 
 const GUEST_WRITE_HREF = `/auth?callbackURL=${encodeURIComponent(NEW_POST_PATH)}`;
-const GUEST_HOME_LOGIN_HREF = `/auth?callbackURL=${encodeURIComponent("/")}`;
 
 beforeEach(() => {
   state.pathname = "/";
@@ -61,8 +59,19 @@ function render(): string {
 
 function linkTag(html: string, href: string): string {
   return (
-    html.match(new RegExp(`<a[^>]*href="${href.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*>`))?.[0] ??
-    ""
+    html.match(
+      new RegExp(
+        `<a[^>]*href="${href.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*>`,
+      ),
+    )?.[0] ?? ""
+  );
+}
+
+function searchButton(html: string): string {
+  return (
+    html.match(
+      /<button[^>]*aria-haspopup="dialog"[^>]*>[\s\S]*?<\/button>/,
+    )?.[0] ?? ""
   );
 }
 
@@ -80,15 +89,17 @@ describe("SiteBottomNav", () => {
 
     expect(html).toContain('aria-label="ناوبری پایین"');
     expect(html).toContain("md:hidden");
-    expect(html).toContain('data-variant="glass"');
     expect(html).toContain("bottom-nav-glass");
+    expect(html).toContain("start-3.5");
+    expect(html).toContain("end-3.5");
+    expect(html).toContain("bottom-[calc(16px+env(safe-area-inset-bottom))]");
 
     const positions = labelPositions(html, [
       "خانه",
       "مقالات",
-      "بنویس",
+      "نوشتن",
       "دسته‌ها",
-      "حساب",
+      "جستجو",
     ]);
     expect(positions.every((position) => position >= 0)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
@@ -97,7 +108,8 @@ describe("SiteBottomNav", () => {
     expect(html).toContain('href="/blog"');
     expect(html).toContain('href="/categories"');
     expect(html).not.toContain('href="/search"');
-    expect(html).not.toContain("جستجو");
+    expect(html).not.toContain("حساب");
+    expect(html).not.toContain("پروفایل");
   });
 
   it("sends a guest to the login page for the write action", () => {
@@ -106,12 +118,26 @@ describe("SiteBottomNav", () => {
     expect(html).toContain(`href="${GUEST_WRITE_HREF}"`);
   });
 
-  it("keeps the raised centre write button with an accessible name", () => {
+  it("keeps the raised centre write button with an accessible name and no visible label", () => {
     const html = render();
     const write = linkTag(html, GUEST_WRITE_HREF);
 
-    expect(write).toContain('aria-label="بنویس"');
+    expect(write).toContain('aria-label="نوشتن"');
     expect(write).toContain("size-13.5");
+    expect(html).not.toContain(">نوشتن<");
+    expect(html).not.toContain("بنویس");
+  });
+
+  it("opens the existing search dialog from the last action", () => {
+    const html = render();
+    const button = searchButton(html);
+
+    expect(button).toContain('type="button"');
+    expect(button).not.toContain("aria-label");
+    expect(button).toContain("جستجو");
+    expect(button).not.toContain("href=");
+    expect(button).toContain("focus-ring");
+    expect(html.match(/aria-haspopup="dialog"/g)).toHaveLength(1);
   });
 
   it("sends a signed-in reader to the new post page", () => {
@@ -134,60 +160,19 @@ describe("SiteBottomNav", () => {
     expect(html).toContain(`href="${NEW_POST_PATH}"`);
     expect(html).not.toContain(GUEST_WRITE_HREF);
   });
-
-  it("sends a guest to login with a callback to the current path", () => {
-    const html = render();
-
-    expect(html).toContain(`href="${GUEST_HOME_LOGIN_HREF}"`);
-
-    state.pathname = "/blog";
-    state.search = "tag=react";
-    const filtered = render();
-    const callback = encodeURIComponent("/blog?tag=react");
-
-    expect(filtered).toContain(`href="/auth?callbackURL=${callback}"`);
-  });
-
-  it("sends a signed-in reader to profile settings", () => {
-    state.session = {
-      data: { user: { name: "سارا" } },
-      isPending: false,
-    };
-
-    const html = render();
-
-    expect(html).toContain(`href="${DASHBOARD_PROFILE_PATH}"`);
-    expect(html).not.toContain(GUEST_HOME_LOGIN_HREF);
-  });
-
-  it("keeps the profile link while the session is still loading", () => {
-    state.session = { data: undefined, isPending: true };
-
-    const html = render();
-
-    expect(html).toContain(`href="${DASHBOARD_PROFILE_PATH}"`);
-    expect(html).not.toContain(GUEST_HOME_LOGIN_HREF);
-  });
-
-  it("links the articles action to the blog", () => {
-    const html = render();
-
-    expect(linkTag(html, "/blog")).not.toBe("");
-    expect(html).toContain("مقالات");
-    expect(html).not.toContain('aria-haspopup="dialog"');
-  });
 });
 
 describe("SiteBottomNav active state", () => {
-  it("marks the home link and shows the shared indicator", () => {
+  it("marks the home link and shows the shared foreground indicator", () => {
     const html = render();
     const home = linkTag(html, "/");
 
     expect(home).toContain('aria-current="page"');
-    expect(home).toContain("text-primary-soft-foreground");
+    expect(home).toContain("text-background");
+    expect(home).not.toContain("text-primary-soft-foreground");
     expect(home).not.toContain("bg-primary-soft");
     expect(indicatorTag(html)).toContain('data-visible="true"');
-    expect(indicatorTag(html)).toContain("bg-primary-soft");
+    expect(indicatorTag(html)).toContain("bg-foreground");
   });
 
   it("marks the categories link on its page and below it", () => {
@@ -197,9 +182,7 @@ describe("SiteBottomNav active state", () => {
     state.pathname = "/categories/react";
     const html = render();
     expect(linkTag(html, "/categories")).toContain('aria-current="page"');
-    expect(linkTag(html, "/categories")).toContain(
-      "text-primary-soft-foreground",
-    );
+    expect(linkTag(html, "/categories")).toContain("text-background");
     expect(indicatorTag(html)).toContain('data-visible="true"');
   });
 
@@ -210,7 +193,7 @@ describe("SiteBottomNav active state", () => {
     state.pathname = "/blog/hello";
     const html = render();
     expect(linkTag(html, "/blog")).toContain('aria-current="page"');
-    expect(linkTag(html, "/blog")).toContain("text-primary-soft-foreground");
+    expect(linkTag(html, "/blog")).toContain("text-background");
     expect(indicatorTag(html)).toContain('data-visible="true"');
     expect(linkTag(html, "/")).not.toContain("aria-current");
   });
@@ -229,12 +212,25 @@ describe("SiteBottomNav active state", () => {
     state.session = { data: { user: { name: "سارا" } }, isPending: false };
 
     const html = render();
+    const write = linkTag(html, NEW_POST_PATH);
 
-    expect(linkTag(html, NEW_POST_PATH)).toContain("ring-4");
-    expect(linkTag(html, NEW_POST_PATH)).toContain('aria-current="page"');
-    expect(linkTag(html, NEW_POST_PATH)).not.toContain("bg-primary-soft");
+    expect(write).toContain("ring-[5px]");
+    expect(write).toContain("ring-primary-soft");
+    expect(write).toContain("rotate-6");
+    expect(write).toContain('aria-current="page"');
+    expect(write).not.toContain("bg-primary-soft");
     expect(indicatorTag(html)).toContain('data-visible="false"');
     expect(html.match(/data-bottom-nav-pill/g)).toHaveLength(1);
+  });
+
+  it("hides the indicator when no route matches a bar item", () => {
+    state.pathname = "/search";
+
+    const html = render();
+
+    expect(html).not.toContain("aria-current");
+    expect(html).not.toContain("text-background");
+    expect(indicatorTag(html)).toContain('data-visible="false"');
   });
 });
 
@@ -244,16 +240,17 @@ describe("SiteBottomNavFallback", () => {
 
     expect(html).toContain("خانه");
     expect(html).toContain("مقالات");
-    expect(html).toContain("بنویس");
+    expect(html).toContain('aria-label="نوشتن"');
     expect(html).toContain("دسته‌ها");
-    expect(html).toContain("حساب");
-    expect(html).not.toContain("جستجو");
-    expect(html).toContain('data-variant="glass"');
+    expect(html).toContain("جستجو");
+    expect(html).not.toContain("حساب");
     expect(html).toContain("bottom-nav-glass");
     expect(html).toContain(`href="${NEW_POST_PATH}"`);
-    expect(html).toContain(`href="${DASHBOARD_PROFILE_PATH}"`);
+    expect(html).toContain('href="/"');
+    expect(html).toContain('href="/blog"');
+    expect(html).toContain('href="/categories"');
+    expect(html).toContain('aria-haspopup="dialog"');
     expect(html).not.toContain("aria-current");
-    expect(html).not.toContain("bg-primary-soft text-primary-soft-foreground");
     expect(indicatorTag(html)).toContain('data-visible="false"');
     expect(html.match(/data-bottom-nav-pill/g)).toHaveLength(1);
   });
