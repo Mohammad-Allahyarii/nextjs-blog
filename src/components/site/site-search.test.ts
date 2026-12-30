@@ -70,23 +70,25 @@ describe("SiteSearch", () => {
     expect(attrs).toContain("focus-ring");
   });
 
-  it("shows the header trigger from md up only", () => {
+  it("shows a dialog trigger below md and from md up", () => {
     const html = render();
-    const attrs = trigger(html);
+    const [mobile, desktop] = triggers(html);
 
-    expect(triggers(html)).toHaveLength(1);
-    expect(attrs).toContain("hidden shrink-0 md:grid");
-    expect(attrs).not.toContain("md:hidden");
-    expect(attrs).toContain('aria-label="جستجو در مقاله‌ها"');
-    expect(attrs).toContain('aria-haspopup="dialog"');
-    expect(attrs).toContain("max-lg:size-control-touch");
-    expect(attrs).toContain("focus-ring");
+    expect(mobile).toContain("md:hidden");
+    expect(mobile).toContain('aria-label="جستجو در مقاله‌ها"');
+    expect(mobile).toContain('aria-haspopup="dialog"');
+    expect(mobile).toContain("max-lg:size-control-touch");
+    expect(mobile).toContain("focus-ring");
+    expect(desktop).toContain("hidden shrink-0 md:grid");
+    expect(desktop).toContain('aria-label="جستجو در مقاله‌ها"');
+    expect(desktop).toContain('aria-haspopup="dialog"');
+    expect(desktop).toContain("focus-ring");
   });
 
-  it("renders one header trigger as a dialog button, not a link", () => {
+  it("renders both header triggers as dialog buttons, not links", () => {
     const html = render();
 
-    expect(triggers(html)).toHaveLength(1);
+    expect(triggers(html)).toHaveLength(2);
     expect(html).not.toContain("<a");
     expect(html).not.toContain('href="/search"');
   });

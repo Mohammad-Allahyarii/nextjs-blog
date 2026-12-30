@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import SiteBottomNav, {
   SiteBottomNavFallback,
 } from "@/src/components/site/site-bottom-nav";
+import { DASHBOARD_PROFILE_PATH } from "@/src/lib/constants/dashboard.constants";
 import { NEW_POST_PATH } from "@/src/lib/constants/post-routes.constants";
 
 const state = vi.hoisted(() => ({
@@ -46,6 +47,7 @@ vi.mock("@/src/lib/auth-client", () => ({
 }));
 
 const GUEST_WRITE_HREF = `/auth?callbackURL=${encodeURIComponent(NEW_POST_PATH)}`;
+const GUEST_HOME_LOGIN_HREF = `/auth?callbackURL=${encodeURIComponent("/")}`;
 
 beforeEach(() => {
   state.pathname = "/";
@@ -63,14 +65,6 @@ function linkTag(html: string, href: string): string {
       new RegExp(
         `<a[^>]*href="${href.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*>`,
       ),
-    )?.[0] ?? ""
-  );
-}
-
-function searchButton(html: string): string {
-  return (
-    html.match(
-      /<button[^>]*aria-haspopup="dialog"[^>]*>[\s\S]*?<\/button>/,
     )?.[0] ?? ""
   );
 }
@@ -97,9 +91,9 @@ describe("SiteBottomNav", () => {
     const positions = labelPositions(html, [
       "خانه",
       "مقالات",
-      "نوشتن",
+      "بنویس",
       "دسته‌ها",
-      "جستجو",
+      "حساب",
     ]);
     expect(positions.every((position) => position >= 0)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
@@ -108,8 +102,8 @@ describe("SiteBottomNav", () => {
     expect(html).toContain('href="/blog"');
     expect(html).toContain('href="/categories"');
     expect(html).not.toContain('href="/search"');
-    expect(html).not.toContain("حساب");
-    expect(html).not.toContain("پروفایل");
+    expect(html).not.toContain("جستجو");
+    expect(html).not.toContain('aria-haspopup="dialog"');
   });
 
   it("sends a guest to the login page for the write action", () => {
@@ -122,25 +116,29 @@ describe("SiteBottomNav", () => {
     const html = render();
     const write = linkTag(html, GUEST_WRITE_HREF);
 
-    expect(write).toContain('aria-label="نوشتن"');
+    expect(write).toContain('aria-label="بنویس"');
     expect(write).toContain("size-13.5");
-    expect(html).not.toContain(">نوشتن<");
-    expect(html).not.toContain("بنویس");
+    expect(html).not.toContain(">بنویس<");
+    expect(html).not.toContain("نوشتن");
   });
 
-  it("opens the existing search dialog from the last action", () => {
+  it("sends a guest to login with a callback to the current path for the account action", () => {
     const html = render();
-    const button = searchButton(html);
+    const account = linkTag(html, GUEST_HOME_LOGIN_HREF);
 
-    expect(button).toContain('type="button"');
-    expect(button).not.toContain("aria-label");
-    expect(button).toContain("جستجو");
-    expect(button).not.toContain("href=");
-    expect(button).toContain("focus-ring");
-    expect(html.match(/aria-haspopup="dialog"/g)).toHaveLength(1);
+    expect(account).not.toBe("");
+    expect(account).toContain("focus-ring");
+    expect(html).toContain("حساب");
+
+    state.pathname = "/blog";
+    state.search = "tag=react";
+    const filtered = render();
+    const callback = encodeURIComponent("/blog?tag=react");
+
+    expect(filtered).toContain(`href="/auth?callbackURL=${callback}"`);
   });
 
-  it("sends a signed-in reader to the new post page", () => {
+  it("sends a signed-in reader to the new post page and profile settings", () => {
     state.session = {
       data: { user: { name: "سارا" } },
       isPending: false,
@@ -150,15 +148,19 @@ describe("SiteBottomNav", () => {
 
     expect(html).toContain(`href="${NEW_POST_PATH}"`);
     expect(html).not.toContain(GUEST_WRITE_HREF);
+    expect(html).toContain(`href="${DASHBOARD_PROFILE_PATH}"`);
+    expect(html).not.toContain(GUEST_HOME_LOGIN_HREF);
   });
 
-  it("keeps the editor link while the session is still loading", () => {
+  it("keeps the editor and profile links while the session is still loading", () => {
     state.session = { data: undefined, isPending: true };
 
     const html = render();
 
     expect(html).toContain(`href="${NEW_POST_PATH}"`);
     expect(html).not.toContain(GUEST_WRITE_HREF);
+    expect(html).toContain(`href="${DASHBOARD_PROFILE_PATH}"`);
+    expect(html).not.toContain(GUEST_HOME_LOGIN_HREF);
   });
 });
 
@@ -244,16 +246,17 @@ describe("SiteBottomNavFallback", () => {
 
     expect(html).toContain("خانه");
     expect(html).toContain("مقالات");
-    expect(html).toContain('aria-label="نوشتن"');
+    expect(html).toContain('aria-label="بنویس"');
     expect(html).toContain("دسته‌ها");
-    expect(html).toContain("جستجو");
-    expect(html).not.toContain("حساب");
+    expect(html).toContain("حساب");
+    expect(html).not.toContain("جستجو");
     expect(html).toContain("bottom-nav-glass");
     expect(html).toContain(`href="${NEW_POST_PATH}"`);
+    expect(html).toContain(`href="${DASHBOARD_PROFILE_PATH}"`);
     expect(html).toContain('href="/"');
     expect(html).toContain('href="/blog"');
     expect(html).toContain('href="/categories"');
-    expect(html).toContain('aria-haspopup="dialog"');
+    expect(html).not.toContain('aria-haspopup="dialog"');
     expect(html).not.toContain("aria-current");
     expect(indicatorTag(html)).toContain('data-visible="false"');
     expect(html.match(/data-bottom-nav-pill/g)).toHaveLength(1);

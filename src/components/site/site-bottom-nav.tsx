@@ -5,8 +5,8 @@ import { usePathname, useSearchParams } from "next/navigation";
 import HouseIcon from "@/src/components/icons/house-icon";
 import LayoutGridIcon from "@/src/components/icons/layout-grid-icon";
 import NewspaperIcon from "@/src/components/icons/newspaper-icon";
-import SearchIcon from "@/src/components/icons/search-icon";
 import SquarePenIcon from "@/src/components/icons/square-pen-icon";
+import UserIcon from "@/src/components/icons/user-icon";
 import BottomNav, {
   type BottomNavItem,
 } from "@/src/components/ui/bottom-nav";
@@ -15,9 +15,9 @@ import {
   BLOG_PATH,
   CATEGORIES_PATH,
 } from "@/src/lib/constants/blog-routes.constants";
+import { DASHBOARD_PROFILE_PATH } from "@/src/lib/constants/dashboard.constants";
 import { NEW_POST_PATH } from "@/src/lib/constants/post-routes.constants";
 import { buildAuthLoginPath } from "@/src/lib/utils/callback-path.utils";
-import { openSiteSearch } from "@/src/lib/utils/search.utils";
 import {
   getNavActiveState,
   type NavActiveState,
@@ -25,22 +25,14 @@ import {
 
 const NAV_LABEL = "ناوبری پایین";
 const NAV_CLASS = "md:hidden";
-const WRITE_LABEL = "نوشتن";
-const SEARCH_LABEL = "جستجو";
+const ACCOUNT_LABEL = "حساب";
+const WRITE_LABEL = "بنویس";
 
 const BLOG_ITEM: BottomNavItem = {
   key: "blog",
   label: "مقالات",
   href: BLOG_PATH,
   icon: NewspaperIcon,
-};
-
-const SEARCH_ITEM: BottomNavItem = {
-  key: "search",
-  label: SEARCH_LABEL,
-  icon: SearchIcon,
-  onClick: openSiteSearch,
-  ariaHaspopup: "dialog",
 };
 
 function withActiveState(
@@ -62,6 +54,12 @@ export default function SiteBottomNav() {
   // a signed-in reader never flashes the login page.
   const writeHref =
     isPending || signedIn ? NEW_POST_PATH : buildAuthLoginPath(NEW_POST_PATH);
+  const currentPath = search === "" ? pathname : `${pathname}?${search}`;
+  // Signed-in readers go to profile settings; guests sign in and come back.
+  const accountHref =
+    isPending || signedIn
+      ? DASHBOARD_PROFILE_PATH
+      : buildAuthLoginPath(currentPath);
 
   const items: BottomNavItem[] = [
     withActiveState(
@@ -86,7 +84,12 @@ export default function SiteBottomNav() {
       },
       getNavActiveState(pathname, CATEGORIES_PATH),
     ),
-    SEARCH_ITEM,
+    {
+      key: "account",
+      label: ACCOUNT_LABEL,
+      href: accountHref,
+      icon: UserIcon,
+    },
   ];
 
   return (
@@ -121,7 +124,12 @@ export function SiteBottomNavFallback() {
           href: CATEGORIES_PATH,
           icon: LayoutGridIcon,
         },
-        SEARCH_ITEM,
+        {
+          key: "account",
+          label: ACCOUNT_LABEL,
+          href: DASHBOARD_PROFILE_PATH,
+          icon: UserIcon,
+        },
       ]}
     />
   );
