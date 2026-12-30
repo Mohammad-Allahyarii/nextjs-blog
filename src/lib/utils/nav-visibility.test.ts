@@ -197,8 +197,20 @@ describe("filterNavGroups", () => {
     expect(managementGroup?.items[0]).toEqual({
       label: OVERVIEW_LABEL,
       href: "/dashboard/admin",
-      icon: "dashboard",
+      icon: "bar_chart",
     });
+  });
+
+  it("gives the overview a different icon than the dashboard home", () => {
+    const home = navGroups[0].items[0];
+    const overview = navGroups
+      .find((group) => group.label === "مدیریت")
+      ?.items[0];
+
+    expect(home?.label).toBe("پیشخوان");
+    expect(home?.icon).toBe("dashboard");
+    expect(overview?.icon).toBe("bar_chart");
+    expect(overview?.icon).not.toBe(home?.icon);
   });
 
   it("gates both admin groups behind adminPanel:access", () => {

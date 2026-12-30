@@ -34,7 +34,7 @@ export const navGroups: NavGroup[] = [
     label: 'مدیریت',
     permission: { adminPanel: ['access'] },
     items: [
-      { label: 'نمای کلی', href: '/dashboard/admin', icon: 'dashboard' },
+      { label: 'نمای کلی', href: '/dashboard/admin', icon: 'bar_chart' },
       { label: 'لیست کاربران', href: '/dashboard/admin/users', icon: 'group', permission: { user: ['list'] } },
       { label: 'گزارش فعالیت‌ها', href: '/dashboard/admin/audit-log', icon: 'insights', permission: { auditLog: ['read'] } },
       { label: 'تنظیمات', href: '/dashboard/admin/settings', icon: 'settings', permission: { settings: ['manage'] } },

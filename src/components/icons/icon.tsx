@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import ArticleIcon from "./article-icon";
 import AutoStoriesIcon from "./auto-stories-icon";
+import BarChartIcon from "./bar-chart-icon";
 import BoldIcon from "./bold-icon";
 import BookmarkIcon from "./bookmark-icon";
 import BulletListIcon from "./bullet-list-icon";
@@ -36,6 +37,7 @@ import type { IconProps } from "./icon.types";
 export type IconName =
   | "article"
   | "auto_stories"
+  | "bar_chart"
   | "bold"
   | "bookmark"
   | "bullet_list"
@@ -70,6 +72,7 @@ export type IconName =
 const icons: Record<IconName, ComponentType<IconProps>> = {
   article: ArticleIcon,
   auto_stories: AutoStoriesIcon,
+  bar_chart: BarChartIcon,
   bold: BoldIcon,
   bookmark: BookmarkIcon,
   bullet_list: BulletListIcon,

@@ -40,7 +40,7 @@ const GROUPS: NavGroup[] = [
   {
     label: "مدیریت کلان",
     permission: { adminPanel: ["access"] },
-    items: [{ label: "نمای کلی", href: "/dashboard/admin", icon: "dashboard" }],
+    items: [{ label: "نمای کلی", href: "/dashboard/admin", icon: "bar_chart" }],
   },
 ];
 

@@ -62,7 +62,7 @@ const MORE_GROUPS: NavGroup[] = [
       {
         label: "نمای کلی",
         href: "/dashboard/admin",
-        icon: "dashboard",
+        icon: "bar_chart",
         badge: "pendingPosts",
       },
     ],
