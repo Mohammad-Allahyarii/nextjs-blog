@@ -24,3 +24,22 @@ export function isSearchShortcut(event: {
 }): boolean {
   return event.code === "KeyK" && (event.ctrlKey || event.metaKey);
 }
+
+/** The event that asks the header search owner to open its dialog. */
+export const SITE_SEARCH_OPEN_EVENT = "site-search:open";
+
+/** Open the site search dialog from a control outside the header search. */
+export function openSiteSearch(): void {
+  if (typeof window === "undefined") return;
+
+  window.dispatchEvent(new Event(SITE_SEARCH_OPEN_EVENT));
+}
+
+/** Listen for open requests from controls outside the header search. */
+export function subscribeSiteSearchOpen(listener: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+
+  window.addEventListener(SITE_SEARCH_OPEN_EVENT, listener);
+
+  return () => window.removeEventListener(SITE_SEARCH_OPEN_EVENT, listener);
+}

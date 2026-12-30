@@ -1,9 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   getSearchHref,
   isSearchableQuery,
   isSearchShortcut,
+  openSiteSearch,
+  subscribeSiteSearchOpen,
 } from "@/src/lib/utils/search.utils";
 
 describe("getSearchHref", () => {
@@ -58,5 +60,32 @@ describe("isSearchShortcut", () => {
     expect(
       isSearchShortcut({ code: "KeyJ", ctrlKey: true, metaKey: false }),
     ).toBe(false);
+  });
+});
+
+describe("site search open event", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("notifies subscribers and stops after cleanup", () => {
+    vi.stubGlobal("window", new EventTarget());
+    let calls = 0;
+    const unsubscribe = subscribeSiteSearchOpen(() => {
+      calls += 1;
+    });
+
+    openSiteSearch();
+    expect(calls).toBe(1);
+
+    unsubscribe();
+    openSiteSearch();
+    expect(calls).toBe(1);
+  });
+
+  it("does nothing without a window", () => {
+    expect(() => openSiteSearch()).not.toThrow();
+    const unsubscribe = subscribeSiteSearchOpen(() => {});
+    expect(() => unsubscribe()).not.toThrow();
   });
 });
