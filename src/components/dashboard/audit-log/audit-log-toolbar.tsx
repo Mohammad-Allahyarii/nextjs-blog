@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { ButtonLink } from "@/src/components/common/Button";
 import FilterSubmitButton from "@/src/components/common/filter-submit-button";
-import Input from "@/src/components/common/input";
+import DateField from "@/src/components/ui/date-field";
 import CloseIcon from "@/src/components/icons/close-icon";
 import Badge from "@/src/components/ui/badge";
 import FilterBar from "@/src/components/ui/filter-bar";
@@ -112,18 +112,18 @@ export default function AuditLogToolbar({
               options={targetTypeOptions}
               className="md:w-40"
             />
-            <Input
-              type="date"
+            <DateField
               name="from"
               label="از تاریخ"
               defaultValue={from ?? ""}
+              maxDay={to ?? undefined}
               className="md:w-40"
             />
-            <Input
-              type="date"
+            <DateField
               name="to"
               label="تا تاریخ"
               defaultValue={to ?? ""}
+              minDay={from ?? undefined}
               className="md:w-40"
             />
           </>
