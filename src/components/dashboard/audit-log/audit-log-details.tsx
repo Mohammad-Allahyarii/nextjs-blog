@@ -1,53 +1,164 @@
 import type { Prisma } from "@/src/generated/prisma/client";
+import {
+  getAuditDurationLabel,
+  getAuditMetaKeyLabel,
+  getAuditStatusLabel,
+} from "@/src/lib/constants/audit-log.constants";
+import { getRoleLabel, isKnownRole } from "@/src/lib/types/user.types";
+import { toPersianDigits } from "@/src/lib/utils/digits.utils";
 import { cn } from "@/src/lib/utils/ui.utils";
 
 // A meta value is printed as text. It is never parsed as HTML and never used
 // to build a URL: React escapes every string it renders here.
 const META_INLINE_LIMIT = 80;
+const STATUS_KEYS = new Set([
+  "status",
+  "fromStatus",
+  "toStatus",
+  "previousStatus",
+]);
 
-function toMetaValue(value: Prisma.JsonValue): string {
-  if (value === null) return "null";
-  if (typeof value === "string") return value;
-  if (typeof value === "number" || typeof value === "boolean") {
-    return String(value);
-  }
-
-  return JSON.stringify(value) ?? "";
+function isJsonObject(value: Prisma.JsonValue): value is Prisma.JsonObject {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-// Objects become a `key: value` list and arrays a numbered list, so a JSON meta
-// reads as text instead of a blob.
-export function toMetaLines(meta: Prisma.JsonValue): string[] {
+function formatScalar(
+  value: string | number | boolean | null,
+  key: string | null,
+  action: string | undefined,
+): string {
+  if (value === null) return "—";
+  if (typeof value === "boolean") return value ? "بله" : "خیر";
+
+  if (typeof value === "number") {
+    if (key === "durationSeconds") {
+      const label = getAuditDurationLabel(value);
+      if (label !== null) return label;
+    }
+    return toPersianDigits(String(value));
+  }
+
+  if (key !== null && STATUS_KEYS.has(key)) {
+    const label = getAuditStatusLabel(value);
+    if (label !== null) return label;
+  }
+
+  if (
+    (key === "from" || key === "to") &&
+    (action === "user:set-role" || isKnownRole(value))
+  ) {
+    return getRoleLabel(value) ?? value;
+  }
+
+  return value;
+}
+
+// An array item gets a numbered prefix instead of a key label.
+const ARRAY_INDEX_LABEL = /^[۰-۹]+\.$/;
+
+function collectEntry(
+  label: string | null,
+  value: Prisma.JsonValue,
+  key: string | null,
+  action: string | undefined,
+  depth: number,
+  lines: string[],
+): void {
+  const indent = " ".repeat(depth * 2);
+
+  if (isJsonObject(value)) {
+    const entries = Object.entries(value);
+    if (entries.length === 0) {
+      if (label !== null) lines.push(`${indent}${label}: —`);
+      return;
+    }
+
+    if (label !== null) lines.push(`${indent}${label}:`);
+    const childDepth = label === null ? depth : depth + 1;
+
+    for (const [childKey, childValue] of entries) {
+      collectEntry(
+        getAuditMetaKeyLabel(childKey),
+        childValue ?? null,
+        childKey,
+        action,
+        childDepth,
+        lines,
+      );
+    }
+    return;
+  }
+
+  if (Array.isArray(value)) {
+    if (label !== null) lines.push(`${indent}${label}:`);
+    const childDepth = label === null ? depth : depth + 1;
+
+    value.forEach((item, index) => {
+      collectEntry(
+        `${toPersianDigits(String(index + 1))}.`,
+        item ?? null,
+        null,
+        action,
+        childDepth,
+        lines,
+      );
+    });
+    return;
+  }
+
+  const formatted = formatScalar(value, key, action);
+  if (label === null) {
+    lines.push(`${indent}${formatted}`);
+  } else if (ARRAY_INDEX_LABEL.test(label)) {
+    lines.push(`${indent}${label} ${formatted}`);
+  } else {
+    lines.push(`${indent}${label}: ${formatted}`);
+  }
+}
+
+/**
+ * Turns a JSON meta into Persian lines: known keys get Persian labels, unknown
+ * keys get a generic label, and nested objects and arrays are listed as text.
+ */
+export function toMetaLines(
+  meta: Prisma.JsonValue,
+  action?: string,
+): string[] {
   if (meta === null) return [];
-  if (typeof meta === "string") return [meta];
-  if (typeof meta === "number" || typeof meta === "boolean") {
-    return [String(meta)];
+
+  const lines: string[] = [];
+
+  if (isJsonObject(meta)) {
+    for (const [key, value] of Object.entries(meta)) {
+      collectEntry(
+        getAuditMetaKeyLabel(key),
+        value ?? null,
+        key,
+        action,
+        0,
+        lines,
+      );
+    }
+    return lines;
   }
 
-  if (Array.isArray(meta)) {
-    // A sparse array has missing slots, which JSON writes as null too.
-    return meta.map(
-      (value, index) => `${index + 1}. ${toMetaValue(value ?? null)}`,
-    );
-  }
-
-  // The generated type marks every key optional, so a missing value would
-  // otherwise reach the formatter as undefined.
-  return Object.entries(meta).map(
-    ([key, value]) => `${key}: ${toMetaValue(value ?? null)}`,
-  );
+  collectEntry(null, meta, null, action, 0, lines);
+  return lines;
 }
 
 type AuditLogDetailsProps = {
   meta: Prisma.JsonValue;
+  /** The action gives some values, such as role names, their label. */
+  action?: string;
   className?: string;
 };
 
 export default function AuditLogDetails({
   meta,
+  action,
   className,
 }: AuditLogDetailsProps) {
-  const lines = toMetaLines(meta);
+  const lines = toMetaLines(meta, action);
 
   if (lines.length === 0) {
     return (

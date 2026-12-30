@@ -8,12 +8,25 @@ import {
 type CountArgs = { where?: Record<string, unknown> };
 type FindManyArgs = { where?: Record<string, unknown> };
 
-const { auditLogCountMock, auditLogFindManyMock, requirePermissionMock } =
-  vi.hoisted(() => ({
-    auditLogCountMock: vi.fn<(args: CountArgs) => Promise<number>>(),
-    auditLogFindManyMock: vi.fn<(args: FindManyArgs) => Promise<unknown[]>>(),
-    requirePermissionMock: vi.fn<(permission: unknown) => Promise<unknown>>(),
-  }));
+const {
+  auditLogCountMock,
+  auditLogFindManyMock,
+  postFindManyMock,
+  commentFindManyMock,
+  categoryFindManyMock,
+  tagFindManyMock,
+  userFindManyMock,
+  requirePermissionMock,
+} = vi.hoisted(() => ({
+  auditLogCountMock: vi.fn<(args: CountArgs) => Promise<number>>(),
+  auditLogFindManyMock: vi.fn<(args: FindManyArgs) => Promise<unknown[]>>(),
+  postFindManyMock: vi.fn<(args: FindManyArgs) => Promise<unknown[]>>(),
+  commentFindManyMock: vi.fn<(args: FindManyArgs) => Promise<unknown[]>>(),
+  categoryFindManyMock: vi.fn<(args: FindManyArgs) => Promise<unknown[]>>(),
+  tagFindManyMock: vi.fn<(args: FindManyArgs) => Promise<unknown[]>>(),
+  userFindManyMock: vi.fn<(args: FindManyArgs) => Promise<unknown[]>>(),
+  requirePermissionMock: vi.fn<(permission: unknown) => Promise<unknown>>(),
+}));
 
 vi.mock("@/src/lib/db", () => ({
   db: {
@@ -21,6 +34,11 @@ vi.mock("@/src/lib/db", () => ({
       count: auditLogCountMock,
       findMany: auditLogFindManyMock,
     },
+    post: { findMany: postFindManyMock },
+    comment: { findMany: commentFindManyMock },
+    category: { findMany: categoryFindManyMock },
+    tag: { findMany: tagFindManyMock },
+    user: { findMany: userFindManyMock },
   },
 }));
 
@@ -32,7 +50,17 @@ vi.mock("@/src/lib/dal", () => ({
 // environment does not use.
 vi.mock("server-only", () => ({}));
 
-const ROW = {
+type TestRow = {
+  id: number;
+  action: string;
+  targetType: string;
+  targetId: string;
+  meta: unknown;
+  createdAt: Date;
+  actor: null;
+};
+
+const ROW: TestRow = {
   id: 7,
   action: "post:update",
   targetType: "post",
@@ -42,11 +70,22 @@ const ROW = {
   actor: null,
 };
 
+type RowOverrides = Partial<TestRow>;
+
+function row(overrides: RowOverrides = {}) {
+  return { ...ROW, ...overrides };
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   requirePermissionMock.mockResolvedValue({ user: { id: "admin_1" } });
   auditLogCountMock.mockResolvedValue(1);
   auditLogFindManyMock.mockResolvedValue([ROW]);
+  postFindManyMock.mockResolvedValue([]);
+  commentFindManyMock.mockResolvedValue([]);
+  categoryFindManyMock.mockResolvedValue([]);
+  tagFindManyMock.mockResolvedValue([]);
+  userFindManyMock.mockResolvedValue([]);
 });
 
 describe("getAuditLogs", () => {
@@ -137,7 +176,7 @@ describe("getAuditLogs", () => {
     );
   });
 
-  it("returns ISO dates and keeps a deleted actor null", async () => {
+  it("returns ISO dates, a fallback target and a deleted actor null", async () => {
     const result = await getAuditLogs({ page: 1 });
 
     expect(result.items[0]).toEqual({
@@ -145,10 +184,213 @@ describe("getAuditLogs", () => {
       action: "post:update",
       targetType: "post",
       targetId: "12",
+      targetName: "—",
+      targetHref: null,
       meta: { fromStatus: "DRAFT", toStatus: "PUBLISHED" },
       createdAt: "2026-12-04T10:00:00.000Z",
       actor: null,
     });
+  });
+});
+
+describe("getAuditLogs target names", () => {
+  it("resolves a post name and links its existing page", async () => {
+    postFindManyMock.mockResolvedValue([{ id: 12, title: "مقاله‌ی نخست" }]);
+
+    const result = await getAuditLogs({ page: 1 });
+
+    expect(result.items[0]).toMatchObject({
+      targetName: "مقاله‌ی نخست",
+      targetHref: "/dashboard/admin/posts/12",
+    });
+    expect(postFindManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: { in: [12] } },
+        select: { id: true, title: true },
+      }),
+    );
+  });
+
+  it("names the settings target and links its page without a query", async () => {
+    auditLogFindManyMock.mockResolvedValue([
+      row({
+        action: "settings:update",
+        targetType: "settings",
+        targetId: "1",
+        meta: null,
+      }),
+    ]);
+
+    const result = await getAuditLogs({ page: 1 });
+
+    expect(result.items[0]).toMatchObject({
+      targetName: "تنظیمات سایت",
+      targetHref: "/dashboard/admin/settings",
+    });
+    expect(postFindManyMock).not.toHaveBeenCalled();
+    expect(userFindManyMock).not.toHaveBeenCalled();
+  });
+
+  it("batches one query per target type for the whole page", async () => {
+    auditLogCountMock.mockResolvedValue(2);
+    auditLogFindManyMock.mockResolvedValue([
+      row({ id: 1, targetId: "12" }),
+      row({ id: 2, targetId: "13" }),
+    ]);
+
+    await getAuditLogs({ page: 1 });
+
+    expect(postFindManyMock).toHaveBeenCalledTimes(1);
+    expect(postFindManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: { in: [12, 13] } },
+      }),
+    );
+    expect(commentFindManyMock).not.toHaveBeenCalled();
+    expect(userFindManyMock).not.toHaveBeenCalled();
+  });
+
+  it("uses the title stored in meta when the post is gone and links nothing", async () => {
+    auditLogFindManyMock.mockResolvedValue([
+      row({
+        action: "post:delete",
+        meta: { title: "مقاله‌ی حذف‌شده" },
+      }),
+    ]);
+
+    const result = await getAuditLogs({ page: 1 });
+
+    expect(result.items[0]).toMatchObject({
+      targetName: "مقاله‌ی حذف‌شده",
+      targetHref: null,
+    });
+  });
+
+  it("falls back to a nested name in meta, then to an em dash", async () => {
+    auditLogCountMock.mockResolvedValue(2);
+    auditLogFindManyMock.mockResolvedValue([
+      row({ id: 1, meta: { after: { name: "نام تازه" } } }),
+      row({ id: 2, meta: {} }),
+    ]);
+
+    const result = await getAuditLogs({ page: 1 });
+
+    expect(result.items[0]).toMatchObject({
+      targetName: "نام تازه",
+      targetHref: null,
+    });
+    expect(result.items[1]).toMatchObject({
+      targetName: "—",
+      targetHref: null,
+    });
+  });
+
+  it("resolves a user name and links the user page", async () => {
+    auditLogFindManyMock.mockResolvedValue([
+      row({
+        action: "user:ban",
+        targetType: "user",
+        targetId: "user_1",
+        meta: null,
+      }),
+    ]);
+    userFindManyMock.mockResolvedValue([{ id: "user_1", name: "سارا" }]);
+
+    const result = await getAuditLogs({ page: 1 });
+
+    expect(result.items[0]).toMatchObject({
+      targetName: "سارا",
+      targetHref: "/dashboard/admin/users/user_1",
+    });
+  });
+
+  it("shows a short plain excerpt for a comment target", async () => {
+    const body = `# عنوان\n\n${"متن نمونه ".repeat(30)}`;
+    auditLogFindManyMock.mockResolvedValue([
+      row({
+        action: "comment:delete",
+        targetType: "comment",
+        targetId: "7",
+        meta: null,
+      }),
+    ]);
+    commentFindManyMock.mockResolvedValue([{ id: 7, body }]);
+
+    const result = await getAuditLogs({ page: 1 });
+    const targetName = result.items[0]?.targetName ?? "";
+
+    expect(targetName.startsWith("عنوان")).toBe(true);
+    expect(targetName.endsWith("…")).toBe(true);
+    expect(targetName.length).toBeLessThanOrEqual(60);
+    expect(targetName).not.toContain("#");
+    expect(result.items[0]?.targetHref).toBe("/dashboard/admin/comments");
+  });
+
+  it("resolves category and tag names with their list links", async () => {
+    auditLogCountMock.mockResolvedValue(2);
+    auditLogFindManyMock.mockResolvedValue([
+      row({
+        id: 1,
+        action: "category:update",
+        targetType: "category",
+        targetId: "3",
+        meta: null,
+      }),
+      row({
+        id: 2,
+        action: "tag:update",
+        targetType: "tag",
+        targetId: "5",
+        meta: null,
+      }),
+    ]);
+    categoryFindManyMock.mockResolvedValue([{ id: 3, name: "یادداشت" }]);
+    tagFindManyMock.mockResolvedValue([{ id: 5, name: "نوشتن" }]);
+
+    const result = await getAuditLogs({ page: 1 });
+
+    expect(result.items[0]).toMatchObject({
+      targetName: "یادداشت",
+      targetHref: "/dashboard/admin/categories",
+    });
+    expect(result.items[1]).toMatchObject({
+      targetName: "نوشتن",
+      targetHref: "/dashboard/admin/tags",
+    });
+  });
+
+  it("links nothing for an unknown target type and keeps its stored name", async () => {
+    auditLogFindManyMock.mockResolvedValue([
+      row({
+        action: "legacy:action",
+        targetType: "SiteSetting",
+        targetId: "1",
+        meta: { name: "قدیمی" },
+      }),
+    ]);
+
+    const result = await getAuditLogs({ page: 1 });
+
+    expect(result.items[0]).toMatchObject({
+      targetName: "قدیمی",
+      targetHref: null,
+    });
+    expect(postFindManyMock).not.toHaveBeenCalled();
+    expect(userFindManyMock).not.toHaveBeenCalled();
+  });
+
+  it("does not query for an invalid id", async () => {
+    auditLogFindManyMock.mockResolvedValue([
+      row({ targetId: "abc", meta: null }),
+    ]);
+
+    const result = await getAuditLogs({ page: 1 });
+
+    expect(result.items[0]).toMatchObject({
+      targetName: "—",
+      targetHref: null,
+    });
+    expect(postFindManyMock).not.toHaveBeenCalled();
   });
 });
 

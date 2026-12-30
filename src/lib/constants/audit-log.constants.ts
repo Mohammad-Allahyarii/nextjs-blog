@@ -7,8 +7,76 @@ import {
   type AuditAction,
   type AuditTargetType,
 } from "@/src/lib/constants/audit.constants";
+import { COMMENT_STATUS_LABELS } from "@/src/lib/constants/comment-status.constants";
+import { POST_STATUS_LABELS } from "@/src/lib/constants/post-status.constants";
+import { BAN_DURATION_OPTIONS } from "@/src/lib/constants/user-management.constants";
 
 export const AUDIT_LOG_PATH = "/dashboard/admin/audit-log";
+
+// The settings table has one row, so its audit target has a fixed display name.
+export const AUDIT_SETTINGS_TARGET_NAME = "تنظیمات سایت";
+
+// A meta key this build does not know still renders with a generic label.
+export const AUDIT_META_UNKNOWN_KEY_LABEL = "جزئیات نامشخص";
+
+export const AUDIT_META_KEY_LABELS: Record<string, string> = {
+  slug: "نشانه‌ی آدرس",
+  status: "وضعیت",
+  fromStatus: "وضعیت قبلی",
+  toStatus: "وضعیت جدید",
+  previousStatus: "وضعیت قبلی",
+  title: "عنوان",
+  name: "نام",
+  sourceName: "نام برچسب مبدأ",
+  sourceSlug: "نشانه‌ی آدرس برچسب مبدأ",
+  reason: "دلیل",
+  permanent: "بن دائمی",
+  durationSeconds: "مدت بن",
+  from: "از",
+  to: "به",
+  before: "مقدار قبلی",
+  after: "مقدار جدید",
+  targetId: "شناسه‌ی مقصد",
+  postId: "شناسه‌ی مقاله",
+  movedPosts: "مقاله‌های منتقل‌شده",
+  requirePostApproval: "تأیید مقاله",
+  requireCommentApproval: "تأیید نظر",
+  featuredPostId: "مقاله‌ی ویژه",
+  showInFilter: "نمایش در فیلتر",
+  hasCover: "دارای تصویر",
+  isSuggested: "برچسب پیشنهادی",
+};
+
+export function isKnownAuditMetaKey(key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(AUDIT_META_KEY_LABELS, key);
+}
+
+/** Persian label of a meta key; an unknown key gets the generic label. */
+export function getAuditMetaKeyLabel(key: string): string {
+  return isKnownAuditMetaKey(key)
+    ? AUDIT_META_KEY_LABELS[key]
+    : AUDIT_META_UNKNOWN_KEY_LABEL;
+}
+
+/** Persian label of a stored post or comment status, or null if unknown. */
+export function getAuditStatusLabel(value: string): string | null {
+  if (Object.prototype.hasOwnProperty.call(POST_STATUS_LABELS, value)) {
+    return POST_STATUS_LABELS[value as keyof typeof POST_STATUS_LABELS];
+  }
+  if (Object.prototype.hasOwnProperty.call(COMMENT_STATUS_LABELS, value)) {
+    return COMMENT_STATUS_LABELS[value as keyof typeof COMMENT_STATUS_LABELS];
+  }
+  return null;
+}
+
+/** Persian label of a ban duration in seconds, or null if unknown. */
+export function getAuditDurationLabel(seconds: number): string | null {
+  return (
+    BAN_DURATION_OPTIONS.find(
+      (option) => option.value !== "permanent" && option.value === String(seconds),
+    )?.label ?? null
+  );
+}
 
 // A row is written as plain strings, so a label lookup gets a fallback instead
 // of an empty cell when a row holds a value this build does not know.

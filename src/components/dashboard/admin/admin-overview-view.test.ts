@@ -159,6 +159,8 @@ describe("AdminOverviewView", () => {
           action: `post:takedown`,
           targetType: "post",
           targetId: "12",
+          targetName: "—",
+          targetHref: null,
           meta: { secret: "<script>alert(1)</script>" },
           createdAt: "2026-12-04T10:00:00.000Z",
           actor: null,

@@ -182,7 +182,7 @@ async function getRecentAudit() {
     select: auditLogSelect,
   });
 
-  return rows.map(toAuditLogListItem);
+  return rows.map((row) => toAuditLogListItem(row));
 }
 
 // The cached blocks. "use cache" must not read the session, cookies or

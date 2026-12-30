@@ -14,6 +14,10 @@ export type AuditLogListItem = {
   action: string;
   targetType: string;
   targetId: string;
+  /** Resolved target name, a name stored in meta, or an em dash. */
+  targetName: string;
+  /** Existing management route for a resolved target, otherwise null. */
+  targetHref: string | null;
   meta: Prisma.JsonValue;
   createdAt: string;
   actor: AuditLogActor | null;

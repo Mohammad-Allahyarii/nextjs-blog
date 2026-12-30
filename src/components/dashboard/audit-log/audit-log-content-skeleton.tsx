@@ -62,10 +62,7 @@ export default function AuditLogContentSkeleton() {
                   <Skeleton className="h-6 w-24 rounded-full" />
                 </TableCell>
                 <TableCell>
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <Skeleton className="h-4 w-28 max-w-full" />
-                    <Skeleton className="h-3 w-16" />
-                  </div>
+                  <Skeleton className="h-4 w-28 max-w-full" />
                 </TableCell>
                 <TableCell>
                   <Skeleton className="h-4 w-40 max-w-full" />

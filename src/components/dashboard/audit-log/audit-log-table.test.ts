@@ -25,6 +25,8 @@ function item(overrides: Partial<AuditLogListItem> = {}): AuditLogListItem {
     action: "post:takedown",
     targetType: "post",
     targetId: "12",
+    targetName: "مقاله‌ی نخست",
+    targetHref: "/dashboard/admin/posts/12",
     meta: null,
     createdAt: "2026-12-04T10:00:00.000Z",
     actor: { id: "user_1", name: "سارا", email: "sara@example.com", role: "admin", image: null },
@@ -41,10 +43,21 @@ function render(items: AuditLogListItem[]): string {
 }
 
 describe("AuditLogTable", () => {
-  it("renders actor with avatar initial and role in muted text", () => {
-    const html = render([item({ actor: { id: "user_1", name: "سارا", email: "sara@example.com", role: "مدیر", image: null } })]);
+  it("renders the actor role as a Persian label in muted text", () => {
+    const html = render([item()]);
     expect(html).toContain("س");
-    expect(html).toContain("مدیر");
+    expect(html).toContain("نویسنده / مدیر سامانه");
+    expect(html).not.toContain(">admin<");
+  });
+
+  it("renders an unknown actor role with the generic Persian label", () => {
+    const html = render([
+      item({
+        actor: { id: "user_1", name: "سارا", email: "sara@example.com", role: "مدیر", image: null },
+      }),
+    ]);
+    expect(html).toContain("نقش نامشخص");
+    expect(html).not.toContain("مدیر<");
   });
 
   it("renders actor as nameless when actor is null", () => {
@@ -88,24 +101,34 @@ describe("AuditLogTable", () => {
     expect(html).toContain("bg-primary-soft");
   });
 
-  it("renders target description for role change from meta", () => {
-    const html = render([
-      item({
-        action: "user:set-role",
-        meta: { from: "user", to: "editor" },
-      }),
-    ]);
-    expect(html).toContain("user ← editor");
+  it("links the target name when a management page exists", () => {
+    const html = render([item()]);
+    expect(html).toContain('href="/dashboard/admin/posts/12"');
+    expect(html).toContain("مقاله‌ی نخست");
   });
 
-  it("renders target description for tag merge from meta", () => {
+  it("renders the target name as plain text without a link", () => {
     const html = render([
       item({
-        action: "tag:merge",
-        meta: { sourceName: "یادداشت‌نویسی", targetId: 5 },
+        action: "post:delete",
+        targetName: "مقاله‌ی حذف‌شده",
+        targetHref: null,
       }),
     ]);
-    expect(html).toContain("یادداشت‌نویسی ادغام شد با");
+    expect(html).toContain("مقاله‌ی حذف‌شده");
+    expect(html).not.toContain('href="/dashboard/admin/posts/12"');
+  });
+
+  it("renders Persian detail keys and values", () => {
+    const html = render([
+      item({
+        action: "post:update",
+        meta: { fromStatus: "DRAFT", toStatus: "PUBLISHED" },
+      }),
+    ]);
+    expect(html).toContain("وضعیت قبلی: پیش‌نویس");
+    expect(html).toContain("وضعیت جدید: منتشرشده");
+    expect(html).not.toContain("fromStatus");
   });
 
   it("renders time in Persian digits", () => {
@@ -115,7 +138,6 @@ describe("AuditLogTable", () => {
 
   it("does not expose actor email in table cell", () => {
     const html = render([item()]);
-    // The new table does not show email in a separate span
     expect(html).not.toContain("sara@example.com");
   });
 });
