@@ -85,6 +85,8 @@ describe("Dashboard profile links", () => {
     expect(link).toContain("focus-ring");
     expect(link).toContain("hover:");
     expect(link).toContain("ع");
+    expect(html).not.toContain('aria-label="باز کردن منوی پیشخوان"');
+    expect(html).not.toContain('aria-controls="dashboard-more-sheet"');
   });
 
   it("wraps avatar, name and role in one link and keeps logout outside", () => {
