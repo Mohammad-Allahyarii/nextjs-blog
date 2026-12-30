@@ -124,21 +124,23 @@ describe("BottomNav shell", () => {
 });
 
 describe("BottomNav active item", () => {
-  it("draws one foreground indicator and marks only the active link", () => {
+  it("draws one soft primary indicator and marks only the active link", () => {
     const html = render(withState("home", { active: true }));
     const home = html.match(/<a[^>]*href="\/home"[^>]*>/)?.[0] ?? "";
     const indicator = indicatorTag(html);
 
     expect(home).toContain('aria-current="page"');
-    expect(home).toContain("text-background");
-    expect(home).not.toContain("text-primary-soft-foreground");
+    expect(home).toContain("text-primary-soft-foreground");
+    expect(home).not.toContain("text-background");
     expect(home).not.toContain("bg-primary-soft");
+    expect(home).not.toContain("dark:");
     expect(home).toContain("rounded-chip");
     expect(home).toContain("h-full");
     expect(home).not.toContain("rounded-control");
     expect(html.match(/data-bottom-nav-pill/g)).toHaveLength(1);
     expect(indicator).toContain('data-visible="true"');
-    expect(indicator).toContain("bg-foreground");
+    expect(indicator).toContain("bg-primary-soft");
+    expect(indicator).not.toContain("bg-foreground");
     expect(indicator).toContain("rounded-chip");
     expect(indicator).toContain("h-13.5");
     expect(indicator).toContain("inset-inline-start");
@@ -152,7 +154,7 @@ describe("BottomNav active item", () => {
     const indicator = indicatorTag(html);
 
     expect(html).not.toContain("aria-current");
-    expect(html).not.toContain("text-background");
+    expect(html).not.toContain("text-primary-soft-foreground");
     expect(html.match(/data-bottom-nav-pill/g)).toHaveLength(1);
     expect(indicator).toContain('data-visible="false"');
   });

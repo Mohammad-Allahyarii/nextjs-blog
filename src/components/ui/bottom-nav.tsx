@@ -59,7 +59,7 @@ const PRIMARY_CLASS =
   "focus-ring motion-fast relative z-10 grid size-13.5 place-items-center justify-self-center rounded-chip bg-primary text-on-primary active:scale-[0.92] motion-reduce:active:scale-100 motion-reduce:transition-none";
 
 const INDICATOR_CLASS =
-  "pointer-events-none absolute top-0 z-0 h-13.5 rounded-chip bg-foreground";
+  "pointer-events-none absolute top-0 z-0 h-13.5 rounded-chip bg-primary-soft";
 
 const INDICATOR_TRANSITION =
   "inset-inline-start 450ms cubic-bezier(0.34, 1.35, 0.5, 1)";
@@ -403,7 +403,7 @@ export default function BottomNav({
 
           const itemClass = cn(
             ITEM_CLASS,
-            active ? "text-background" : ITEM_IDLE_CLASS,
+            active ? "text-primary-soft-foreground" : ITEM_IDLE_CLASS,
           );
 
           if (item.href !== undefined) {

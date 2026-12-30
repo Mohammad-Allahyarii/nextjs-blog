@@ -163,16 +163,18 @@ describe("SiteBottomNav", () => {
 });
 
 describe("SiteBottomNav active state", () => {
-  it("marks the home link and shows the shared foreground indicator", () => {
+  it("marks the home link with the soft primary pill", () => {
     const html = render();
     const home = linkTag(html, "/");
 
     expect(home).toContain('aria-current="page"');
-    expect(home).toContain("text-background");
-    expect(home).not.toContain("text-primary-soft-foreground");
+    expect(home).toContain("text-primary-soft-foreground");
+    expect(home).not.toContain("text-background");
     expect(home).not.toContain("bg-primary-soft");
+    expect(home).not.toContain("dark:");
     expect(indicatorTag(html)).toContain('data-visible="true"');
-    expect(indicatorTag(html)).toContain("bg-foreground");
+    expect(indicatorTag(html)).toContain("bg-primary-soft");
+    expect(indicatorTag(html)).not.toContain("bg-foreground");
   });
 
   it("marks the categories link on its page and below it", () => {
@@ -182,7 +184,9 @@ describe("SiteBottomNav active state", () => {
     state.pathname = "/categories/react";
     const html = render();
     expect(linkTag(html, "/categories")).toContain('aria-current="page"');
-    expect(linkTag(html, "/categories")).toContain("text-background");
+    expect(linkTag(html, "/categories")).toContain(
+      "text-primary-soft-foreground",
+    );
     expect(indicatorTag(html)).toContain('data-visible="true"');
   });
 
@@ -193,7 +197,7 @@ describe("SiteBottomNav active state", () => {
     state.pathname = "/blog/hello";
     const html = render();
     expect(linkTag(html, "/blog")).toContain('aria-current="page"');
-    expect(linkTag(html, "/blog")).toContain("text-background");
+    expect(linkTag(html, "/blog")).toContain("text-primary-soft-foreground");
     expect(indicatorTag(html)).toContain('data-visible="true"');
     expect(linkTag(html, "/")).not.toContain("aria-current");
   });
@@ -229,7 +233,7 @@ describe("SiteBottomNav active state", () => {
     const html = render();
 
     expect(html).not.toContain("aria-current");
-    expect(html).not.toContain("text-background");
+    expect(html).not.toContain("text-primary-soft-foreground");
     expect(indicatorTag(html)).toContain('data-visible="false"');
   });
 });
