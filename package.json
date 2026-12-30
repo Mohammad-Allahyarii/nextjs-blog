@@ -19,6 +19,8 @@
   },
   "dependencies": {
     "@bprogress/next": "^3.2.12",
+    "@daypicker/persian": "^10.0.3",
+    "@daypicker/react": "^10.0.3",
     "@prisma/adapter-neon": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@tiptap/extension-heading": "^3.35.1",
