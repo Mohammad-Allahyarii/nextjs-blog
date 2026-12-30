@@ -18,6 +18,22 @@ export function getSafeCallbackPath(value: unknown): string | null {
 }
 
 /**
+ * A safe callback path for the auth page. A path that resolves back to the
+ * auth page (or a page under it) is refused, so sign-in cannot loop.
+ */
+export function getSafeAuthCallbackPath(value: unknown): string | null {
+  const safePath = getSafeCallbackPath(value);
+  if (safePath === null) return null;
+
+  // The URL parser normalizes dot segments and encoded slashes the same way
+  // the browser does, so the check sees the path the user would reach.
+  const pathname = new URL(safePath, "http://localhost").pathname;
+  if (pathname === "/auth" || pathname.startsWith("/auth/")) return null;
+
+  return safePath;
+}
+
+/**
  * The login URL that brings the visitor back to `pathname`. Only the hash is
  * dropped, because the browser does not send it to the page that reads
  * `callbackURL`; everything else stays the same path.

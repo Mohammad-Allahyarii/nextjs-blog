@@ -6,13 +6,12 @@ import { useState } from "react";
 import AuthBrandLink from "@/src/components/auth/auth-brand-link";
 import FormError from "@/src/components/common/form-error";
 import GoogleButton from "@/src/components/auth/google-button";
-import ChevronIcon from "@/src/components/icons/chevron-icon";
 import NotebookIllustration from "@/src/components/ui/notebook-illustration";
 import { authClient } from "@/src/lib/auth-client";
 import { SITE_NAME } from "@/src/lib/constants/site.constants";
 import {
   buildOnboardingPath,
-  getSafeCallbackPath,
+  getSafeAuthCallbackPath,
 } from "@/src/lib/utils/callback-path.utils";
 
 const DEFAULT_DESTINATION = "/dashboard";
@@ -34,7 +33,7 @@ export default function AuthFlow({
 }: AuthFlowProps) {
   // The page already validates this value; checking again keeps the component
   // safe when it is rendered with a direct prop.
-  const safeCallback = getSafeCallbackPath(callbackPath);
+  const safeCallback = getSafeAuthCallbackPath(callbackPath);
   const destination = safeCallback ?? DEFAULT_DESTINATION;
   const [isPending, setIsPending] = useState(false);
 
@@ -76,7 +75,6 @@ export default function AuthFlow({
             className="focus-ring motion-fast inline-flex min-h-control-touch items-center gap-1.5 rounded-control px-1 text-label-md text-muted-foreground hover:text-primary lg:min-h-control-sm"
           >
             <span>بازگشت به خانه</span>
-            <ChevronIcon direction="start" className="size-4 shrink-0" />
           </Link>
         </header>
 

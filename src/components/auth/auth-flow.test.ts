@@ -59,6 +59,20 @@ describe("AuthFlow", () => {
     expect(html.match(/href="\/"/g)?.length).toBeGreaterThanOrEqual(2);
   });
 
+  it("renders the back link with its Persian label and no icon", () => {
+    const html = render();
+    const labelIndex = html.indexOf("بازگشت به خانه");
+
+    expect(labelIndex).toBeGreaterThan(-1);
+    const linkStart = html.lastIndexOf("<a", labelIndex);
+    const linkEnd = html.indexOf("</a>", labelIndex);
+    const link = html.slice(linkStart, linkEnd);
+
+    expect(link).toContain('href="/"');
+    expect(link).toContain("بازگشت به خانه");
+    expect(link).not.toContain("<svg");
+  });
+
   it("shows the mapped sign-in error", () => {
     const html = render({ errorMessage: "حساب شما مسدود شده است." });
 

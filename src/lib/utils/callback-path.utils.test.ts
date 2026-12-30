@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildAuthLoginPath,
   buildOnboardingPath,
+  getSafeAuthCallbackPath,
   getSafeCallbackPath,
 } from "@/src/lib/utils/callback-path.utils";
 
@@ -66,6 +67,32 @@ describe("getSafeCallbackPath", () => {
     const longest = `/${"a".repeat(511)}`;
     expect(getSafeCallbackPath(longest)).toBe(longest);
     expect(getSafeCallbackPath(`${longest}a`)).toBeNull();
+  });
+});
+
+describe("getSafeAuthCallbackPath", () => {
+  it("keeps a safe path that is not the auth page", () => {
+    expect(getSafeAuthCallbackPath("/")).toBe("/");
+    expect(getSafeAuthCallbackPath("/dashboard")).toBe("/dashboard");
+    expect(getSafeAuthCallbackPath("/dashboard/auth")).toBe("/dashboard/auth");
+    expect(getSafeAuthCallbackPath("/blog/a-post?page=2#comments")).toBe(
+      "/blog/a-post?page=2#comments",
+    );
+  });
+
+  it("rejects the auth page and every path under it", () => {
+    expect(getSafeAuthCallbackPath("/auth")).toBeNull();
+    expect(getSafeAuthCallbackPath("/auth/")).toBeNull();
+    expect(getSafeAuthCallbackPath("/auth?callbackURL=%2Fdashboard")).toBeNull();
+    expect(getSafeAuthCallbackPath("/auth/step")).toBeNull();
+    expect(getSafeAuthCallbackPath("/blog/../auth")).toBeNull();
+    expect(getSafeAuthCallbackPath("/auth/../auth")).toBeNull();
+  });
+
+  it("rejects an unsafe or missing value like the base validator", () => {
+    expect(getSafeAuthCallbackPath(null)).toBeNull();
+    expect(getSafeAuthCallbackPath("//evil.example")).toBeNull();
+    expect(getSafeAuthCallbackPath("https://evil.example/auth")).toBeNull();
   });
 });
 
