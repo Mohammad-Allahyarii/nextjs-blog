@@ -4,12 +4,16 @@ import type { NavGroup } from "@/src/lib/constants/dashboard.constants";
 import {
   DASHBOARD_COMMENTS_PATH,
   DASHBOARD_HOME_PATH,
+  clearBottomNavIndicator,
   findNavItemByHref,
   getBottomNavIndicatorKey,
   getDashboardBottomNavState,
   getRemainingNavGroups,
   hasPendingWork,
+  isKeyboardNavFocus,
   isPlainBottomNavClick,
+  readBottomNavIndicator,
+  rememberBottomNavIndicator,
 } from "@/src/lib/utils/bottom-nav.utils";
 import { NEW_POST_PATH, POSTS_PATH } from "@/src/lib/constants/post-routes.constants";
 
@@ -178,6 +182,69 @@ describe("isPlainBottomNavClick", () => {
     { defaultPrevented: true },
   ])("ignores a modified click: %j", (override) => {
     expect(isPlainBottomNavClick({ ...click, ...override })).toBe(false);
+  });
+});
+
+describe("bottom nav indicator memory", () => {
+  it("remembers the last box and key per bar", () => {
+    rememberBottomNavIndicator("test-bar", "posts", { x: 54, width: 54 });
+    expect(readBottomNavIndicator("test-bar")).toEqual({
+      key: "posts",
+      rect: { x: 54, width: 54 },
+    });
+
+    rememberBottomNavIndicator("test-bar", "home", { x: 0, width: 54 });
+    expect(readBottomNavIndicator("test-bar")?.key).toBe("home");
+    expect(readBottomNavIndicator("test-bar")?.rect).toEqual({
+      x: 0,
+      width: 54,
+    });
+  });
+
+  it("keeps the site and dashboard bars apart and allows a clear", () => {
+    rememberBottomNavIndicator("site-test", "blog", { x: 10, width: 60 });
+    rememberBottomNavIndicator("dashboard-test", "posts", {
+      x: 20,
+      width: 60,
+    });
+
+    expect(readBottomNavIndicator("site-test")?.key).toBe("blog");
+    expect(readBottomNavIndicator("dashboard-test")?.key).toBe("posts");
+
+    clearBottomNavIndicator("site-test");
+    expect(readBottomNavIndicator("site-test")).toBeNull();
+    expect(readBottomNavIndicator("dashboard-test")?.key).toBe("posts");
+    clearBottomNavIndicator("dashboard-test");
+  });
+
+  it("returns null before the first placement", () => {
+    expect(readBottomNavIndicator("never-placed-bar")).toBeNull();
+  });
+});
+
+describe("isKeyboardNavFocus", () => {
+  it("accepts a focus target that reports focus-visible", () => {
+    expect(
+      isKeyboardNavFocus({
+        matches: (selector) => selector === ":focus-visible",
+      }),
+    ).toBe(true);
+  });
+
+  it("ignores pointer focus and a missing target", () => {
+    expect(isKeyboardNavFocus({ matches: () => false })).toBe(false);
+    expect(isKeyboardNavFocus({})).toBe(false);
+    expect(isKeyboardNavFocus(null)).toBe(false);
+  });
+
+  it("keeps the reveal when the engine cannot evaluate the selector", () => {
+    expect(
+      isKeyboardNavFocus({
+        matches: () => {
+          throw new Error("unsupported selector");
+        },
+      }),
+    ).toBe(true);
   });
 });
 

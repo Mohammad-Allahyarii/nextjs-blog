@@ -97,6 +97,7 @@ export default function SiteBottomNav() {
       label={NAV_LABEL}
       items={items}
       routeKey={`${pathname}?${search}`}
+      indicatorId="site"
       className={NAV_CLASS}
     />
   );
@@ -108,6 +109,7 @@ export function SiteBottomNavFallback() {
     <BottomNav
       label={NAV_LABEL}
       className={NAV_CLASS}
+      indicatorId="site"
       items={[
         { key: "home", label: "خانه", href: "/", icon: HouseIcon },
         BLOG_ITEM,

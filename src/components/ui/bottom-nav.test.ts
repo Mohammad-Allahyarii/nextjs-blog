@@ -159,6 +159,20 @@ describe("BottomNav active item", () => {
     expect(indicator).toContain('data-visible="false"');
   });
 
+  it("keeps one pill element for a bar with an indicator id", () => {
+    const html = renderToStaticMarkup(
+      createElement(BottomNav, {
+        label: "ناوبری پایین",
+        items: withState("blog", { active: true }),
+        indicatorId: "site",
+      }),
+    );
+
+    expect(html.match(/data-bottom-nav-pill/g)).toHaveLength(1);
+    expect(indicatorTag(html)).toContain('data-visible="true"');
+    expect(html).not.toContain("indicatorId");
+  });
+
   it("marks the primary action with a 5px ring, rotation and no active fill", () => {
     const html = render(withState("write", { active: true }));
     const write = html.match(/<a[^>]*href="\/new"[^>]*>/)?.[0] ?? "";

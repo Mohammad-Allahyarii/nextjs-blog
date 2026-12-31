@@ -11,6 +11,9 @@ import {
 
 import {
   getBottomNavIndicatorKey,
+  isKeyboardNavFocus,
+  readBottomNavIndicator,
+  rememberBottomNavIndicator,
   type BottomNavIndicatorRect,
 } from "@/src/lib/utils/bottom-nav.utils";
 import { cn } from "@/src/lib/utils/ui.utils";
@@ -39,6 +42,9 @@ type BottomNavProps = {
   items: readonly BottomNavItem[];
   /** Changes on every route change, so the bar comes back into view. */
   routeKey?: string;
+  /** Identifies this bar in the saved pill position, so the site and the
+      dashboard bars never share a box. */
+  indicatorId?: string;
   className?: string;
 };
 
@@ -101,6 +107,17 @@ function measureIndicatorRect(
   };
 }
 
+// The current box of an item, or the remembered box when that item is not in
+// this bar any more.
+function boxForItem(
+  grid: HTMLElement,
+  key: string,
+  fallback: BottomNavIndicatorRect | null,
+): BottomNavIndicatorRect | null {
+  const element = findItemElement(grid, key);
+  return element === null ? fallback : measureIndicatorRect(grid, element);
+}
+
 function isSameRect(
   first: BottomNavIndicatorRect,
   second: BottomNavIndicatorRect,
@@ -127,6 +144,7 @@ export default function BottomNav({
   label,
   items,
   routeKey,
+  indicatorId = "bottom-nav",
   className,
 }: BottomNavProps) {
   const barRef = useRef<HTMLElement>(null);
@@ -153,6 +171,9 @@ export default function BottomNav({
   const indicatorVisibleRef = useRef(false);
   const placedKeyRef = useRef<string | null>(null);
   const placedRectRef = useRef<BottomNavIndicatorRect | null>(null);
+  // True while a slide waits one frame for the pill to sit on its old box.
+  // The resize observer must not snap over that start position.
+  const pendingSlideRef = useRef(false);
 
   const itemsKey = items
     .map(
@@ -214,8 +235,12 @@ export default function BottomNav({
     function handleFocusIn(event: FocusEvent) {
       const target = event.target;
       setEditing(isEditableTarget(target));
+      // Only keyboard focus brings the bar back. A pointer tap on a bar item
+      // must not keep the bar open while the page scrolls.
       setFocusedInside(
-        target instanceof Node && barRef.current?.contains(target) === true,
+        target instanceof HTMLElement &&
+          barRef.current?.contains(target) === true &&
+          isKeyboardNavFocus(target),
       );
     }
 
@@ -223,7 +248,9 @@ export default function BottomNav({
       const next = event.relatedTarget;
       setEditing(isEditableTarget(next));
       setFocusedInside(
-        next instanceof Node && barRef.current?.contains(next) === true,
+        next instanceof HTMLElement &&
+          barRef.current?.contains(next) === true &&
+          isKeyboardNavFocus(next),
       );
     }
 
@@ -241,8 +268,8 @@ export default function BottomNav({
     if (grid === null) return;
 
     if (indicatorKey === null) {
-      placedKeyRef.current = null;
-      placedRectRef.current = null;
+      // No bar item owns this route: hide the pill. The last box stays saved
+      // so the next active item slides in from it instead of jumping.
       if (indicatorVisibleRef.current) {
         indicatorVisibleRef.current = false;
         setIndicatorVisible(false);
@@ -255,34 +282,110 @@ export default function BottomNav({
     if (target === null) return;
 
     const rect = measureIndicatorRect(grid, target);
-    const firstPlace = !hasPlacedRef.current;
+    const isFirstMount = !hasPlacedRef.current;
     const wasVisible = indicatorVisibleRef.current;
+    const previousKey = placedKeyRef.current;
+    const previousRect = placedRectRef.current;
+    let slideFrame: number | null = null;
 
-    if (firstPlace || !wasVisible) {
-      // First load and returns from a page without an owner do not slide.
-      setIndicatorTransition("none");
-      setIndicatorRect(rect);
+    const finish = () => {
       indicatorVisibleRef.current = true;
-      setIndicatorVisible(true);
       hasPlacedRef.current = true;
       placedKeyRef.current = indicatorKey;
       placedRectRef.current = rect;
+      rememberBottomNavIndicator(indicatorId, indicatorKey, rect);
+    };
 
-      const frame = requestAnimationFrame(() =>
-        setIndicatorTransition(INDICATOR_TRANSITION),
-      );
-      return () => cancelAnimationFrame(frame);
+    const restoreTransition = () => {
+      requestAnimationFrame(() => setIndicatorTransition(INDICATOR_TRANSITION));
+    };
+
+    const snapToTarget = () => {
+      setIndicatorTransition("none");
+      setIndicatorRect(rect);
+      setIndicatorVisible(true);
+      finish();
+      restoreTransition();
+    };
+
+    // Place the pill on its previous box without easing, then move it to the
+    // new box in the next frame so the slide starts from the right edge.
+    const slideFrom = (fromRect: BottomNavIndicatorRect) => {
+      setIndicatorTransition("none");
+      setIndicatorRect(fromRect);
+      setIndicatorVisible(true);
+      indicatorVisibleRef.current = true;
+      pendingSlideRef.current = true;
+      slideFrame = requestAnimationFrame(() => {
+        slideFrame = null;
+        pendingSlideRef.current = false;
+        setIndicatorTransition(INDICATOR_TRANSITION);
+        setIndicatorRect(rect);
+        finish();
+      });
+    };
+
+    // Where the pill was last shown: an in-place bar keeps its last active
+    // item; a fresh instance (after a Suspense fallback swap) reads the box
+    // that this bar saved earlier.
+    let originKey: string | null = null;
+    let originRect: BottomNavIndicatorRect | null = null;
+
+    if (isFirstMount || !wasVisible) {
+      if (isFirstMount || previousKey === null) {
+        const remembered = readBottomNavIndicator(indicatorId);
+        if (remembered !== null) {
+          originKey = remembered.key;
+          originRect = boxForItem(grid, remembered.key, remembered.rect);
+        }
+      } else {
+        originKey = previousKey;
+        originRect = boxForItem(grid, previousKey, previousRect);
+      }
     }
 
-    setIndicatorTransition(
-      placedKeyRef.current !== indicatorKey ? INDICATOR_TRANSITION : "none",
-    );
-    setIndicatorRect(rect);
-    indicatorVisibleRef.current = true;
-    setIndicatorVisible(true);
-    placedKeyRef.current = indicatorKey;
-    placedRectRef.current = rect;
-  }, [indicatorKey, itemsKey]);
+    const canSlide =
+      originKey !== null &&
+      originRect !== null &&
+      originKey !== indicatorKey &&
+      !isSameRect(originRect, rect);
+
+    if (!isFirstMount && wasVisible) {
+      if (previousKey !== indicatorKey) {
+        // Item to item: the same pill eases to the new box.
+        setIndicatorTransition(INDICATOR_TRANSITION);
+        setIndicatorRect(rect);
+        setIndicatorVisible(true);
+        finish();
+      } else if (previousRect === null || !isSameRect(previousRect, rect)) {
+        // Same item after the cells moved (items added or removed): snap.
+        snapToTarget();
+      } else {
+        // Nothing moved. Make sure an earlier snap left the easing on.
+        restoreTransition();
+      }
+    } else if (!canSlide || originKey === null || originRect === null) {
+      // First load, or returning to the same item: no motion to show.
+      snapToTarget();
+    } else if (!isFirstMount) {
+      // The pill is still on its last box (it was only hidden while the route
+      // had no owner), so one transition slides it into view at the new item.
+      setIndicatorTransition(INDICATOR_TRANSITION);
+      setIndicatorRect(rect);
+      setIndicatorVisible(true);
+      finish();
+    } else {
+      hasPlacedRef.current = true;
+      placedKeyRef.current = originKey;
+      placedRectRef.current = originRect;
+      slideFrom(originRect);
+    }
+
+    return () => {
+      if (slideFrame !== null) cancelAnimationFrame(slideFrame);
+      pendingSlideRef.current = false;
+    };
+  }, [indicatorId, indicatorKey, itemsKey]);
 
   // Resize, orientation and font changes move the active cell. Snap the pill to
   // the new measured box without replaying the motion.
@@ -292,6 +395,7 @@ export default function BottomNav({
 
     function syncToTarget() {
       if (grid === null || indicatorKey === null) return;
+      if (pendingSlideRef.current) return;
 
       const target = findItemElement(grid, indicatorKey);
       if (target === null) return;
@@ -302,7 +406,9 @@ export default function BottomNav({
 
       setIndicatorTransition("none");
       setIndicatorRect(rect);
+      placedKeyRef.current = indicatorKey;
       placedRectRef.current = rect;
+      rememberBottomNavIndicator(indicatorId, indicatorKey, rect);
 
       requestAnimationFrame(() => setIndicatorTransition(INDICATOR_TRANSITION));
     }
@@ -325,7 +431,7 @@ export default function BottomNav({
       window.removeEventListener("resize", syncToTarget);
       window.removeEventListener("orientationchange", syncToTarget);
     };
-  }, [indicatorKey, itemsKey]);
+  }, [indicatorId, indicatorKey, itemsKey]);
 
   const hiddenByScroll =
     scrollState.routeKey === routeKey && scrollState.hidden;

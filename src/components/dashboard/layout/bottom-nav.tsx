@@ -135,6 +135,7 @@ export default function BottomNav({
         label={NAV_LABEL}
         items={items}
         routeKey={pathname}
+        indicatorId="dashboard"
         className={NAV_CLASS}
       />
       <MoreSheet
