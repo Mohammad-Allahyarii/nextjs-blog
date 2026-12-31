@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -67,5 +69,23 @@ describe("Article reading column", () => {
     expect(html).not.toContain("max-w-reading");
     // The published wrapper swaps the default body size for the article size.
     expect(html).not.toContain("text-body-lg");
+  });
+
+  it("uses the 19px article body token and keeps the 66ch column", () => {
+    const globalsCss = fs.readFileSync(
+      path.join(process.cwd(), "src/app/globals.css"),
+      "utf8",
+    );
+
+    expect(globalsCss).toMatch(/--text-body-article:\s*1\.1875rem;/);
+    expect(globalsCss).toMatch(/--container-article:\s*66ch;/);
+
+    const html = renderToStaticMarkup(
+      createElement(ArticleBody, { source: "متن مقاله", cloudName: undefined }),
+    );
+    const wrapper = html.match(/<div class="([^"]*max-w-article[^"]*)"/)?.[1] ?? "";
+
+    expect(wrapper).toContain("font-article");
+    expect(wrapper).toContain("text-body-article");
   });
 });
