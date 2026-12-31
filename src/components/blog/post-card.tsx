@@ -218,8 +218,8 @@ export default function PostCard({
           CARD_FOCUS,
         )}
       >
-        {/* Always 16:9, like the cover URL, so the image is never cropped by the card height. */}
-        <div className="relative aspect-video w-full overflow-hidden bg-surface-muted lg:order-2 lg:col-span-5 lg:self-center">
+        {/* 16:9 below lg; from lg the cover stretches with the card row and crops at the sides. */}
+        <div className="relative aspect-video w-full overflow-hidden bg-surface-muted lg:order-2 lg:col-span-5 lg:aspect-auto lg:self-stretch">
           {coverSrc !== null ? (
             // The URL is already an optimized Cloudinary delivery URL, so next/image is not needed.
             // eslint-disable-next-line @next/next/no-img-element

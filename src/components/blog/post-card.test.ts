@@ -210,23 +210,26 @@ describe("PostCard", () => {
     expect(render({ variant: "featured" }).match(/<a /g)).toHaveLength(2);
   });
 
-  it("keeps the featured cover frame at 16:9 at every breakpoint", () => {
+  it("keeps the featured cover at 16:9 below lg and stretches it to the card height at lg", () => {
     const html = render({ variant: "featured" });
 
     expect(html).toContain(
-      'class="relative aspect-video w-full overflow-hidden bg-surface-muted lg:order-2 lg:col-span-5 lg:self-center"',
+      'class="relative aspect-video w-full overflow-hidden bg-surface-muted lg:order-2 lg:col-span-5 lg:aspect-auto lg:self-stretch"',
     );
     expect(html).not.toContain("aspect-3/2");
-    expect(html).not.toContain("lg:aspect-auto");
+    expect(html).not.toContain("lg:self-center");
+    expect(html).toContain("lg:col-span-5");
+    expect(html).toContain("size-full object-cover");
   });
 
-  it("keeps the featured notebook fallback in the same 16:9 frame", () => {
+  it("keeps the featured notebook fallback in the same full-height frame", () => {
     const html = render({
       variant: "featured",
       post: { ...POST, coverImage: null },
     });
 
     expect(html).toContain("aspect-video");
+    expect(html).toContain("lg:aspect-auto lg:self-stretch");
     expect(html).toContain("bg-surface-notebook");
   });
 
