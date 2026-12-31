@@ -136,7 +136,7 @@ export default function Dialog({
         ) : null}
 
         {footer ? (
-          <div className="flex shrink-0 flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
             {footer}
           </div>
         ) : null}

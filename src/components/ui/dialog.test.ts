@@ -45,6 +45,16 @@ describe("Dialog", () => {
     expect(html.match(/aria-label="بستن"/g)).toHaveLength(1);
   });
 
+  it("puts the footer actions at the inline end without reversing the row", () => {
+    const html = render();
+
+    expect(html).toContain(
+      "flex shrink-0 flex-wrap items-center justify-end gap-2",
+    );
+    expect(html).not.toContain("flex-row-reverse");
+    expect(html).not.toContain("flex-col-reverse");
+  });
+
   it("uses a 40px desktop close button with a 44px touch target", () => {
     const html = render();
     const close = html.match(/<button[^>]*aria-label="بستن"[^>]*>/)?.[0] ?? "";
