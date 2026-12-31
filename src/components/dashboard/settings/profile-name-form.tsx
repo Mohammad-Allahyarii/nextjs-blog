@@ -150,14 +150,13 @@ export default function ProfileNameForm({
         ) : null}
       </div>
 
-      <div className="flex flex-col-reverse gap-2 border-t border-rule-line pt-4 sm:flex-row sm:items-center sm:justify-end">
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-rule-line pt-4">
         <Button
           type="button"
           variant="ghost"
           size="md"
           disabled={!isDirty || isPending}
           onClick={handleReset}
-          className="w-full sm:w-auto"
         >
           بازنشانی
         </Button>
@@ -167,7 +166,6 @@ export default function ProfileNameForm({
           size="md"
           loading={isPending}
           disabled={!isDirty}
-          className="w-full sm:w-auto"
         >
           ذخیره‌ی نام
         </Button>

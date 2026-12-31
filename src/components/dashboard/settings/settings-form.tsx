@@ -62,7 +62,7 @@ export default function SettingsForm({
         />
       </div>
 
-      <div>
+      <div className="flex justify-end">
         <Button
           type="submit"
           loading={pending}

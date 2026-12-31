@@ -227,17 +227,7 @@ function CommentContent({
         {comment.body}
       </p>
 
-      <div className="flex flex-wrap items-center gap-1">
-        {canReply && !comment.isPending ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-expanded={replying}
-            onClick={() => setReplying((open) => !open)}
-          >
-            {REPLY_LABEL}
-          </Button>
-        ) : null}
+      <div className="flex flex-wrap items-center justify-end gap-1">
         {comment.canDelete ? (
           <Button
             variant="danger"
@@ -246,6 +236,16 @@ function CommentContent({
             onClick={() => onDelete(comment.id)}
           >
             {DELETE_LABEL}
+          </Button>
+        ) : null}
+        {canReply && !comment.isPending ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-expanded={replying}
+            onClick={() => setReplying((open) => !open)}
+          >
+            {REPLY_LABEL}
           </Button>
         ) : null}
         {/* The pending badge moved out of the header, which holds nothing else. */}

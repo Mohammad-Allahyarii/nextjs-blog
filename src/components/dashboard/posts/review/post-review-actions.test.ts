@@ -30,6 +30,23 @@ describe("PostReviewActions", () => {
     expect(html).not.toContain("خارج کردن از انتشار");
   });
 
+  it("puts the primary action last and the group at the inline end", () => {
+    const html = render(PostStatus.PENDING);
+    const rejectIndex = html.indexOf("رد مقاله");
+    const approveIndex = html.indexOf("تأیید و انتشار");
+
+    expect(html).toContain("flex flex-wrap items-center justify-end gap-2.5");
+    expect(rejectIndex).toBeGreaterThan(-1);
+    expect(approveIndex).toBeGreaterThan(rejectIndex);
+    expect(html).not.toContain("sm:flex-row");
+  });
+
+  it("keeps the single take-down action at the inline end", () => {
+    const html = render(PostStatus.PUBLISHED);
+
+    expect(html).toContain("flex flex-wrap items-center justify-end gap-2.5");
+  });
+
   it("offers only the take-down for a published post", () => {
     const html = render(PostStatus.PUBLISHED);
 

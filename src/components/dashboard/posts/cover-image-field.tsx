@@ -166,7 +166,7 @@ export default function CoverImageField({
               {META_LINE}
             </span>
 
-            <div className="flex items-center gap-2">
+            <div className="ms-auto flex items-center justify-end gap-2">
               <Button
                 type="button"
                 variant="danger"

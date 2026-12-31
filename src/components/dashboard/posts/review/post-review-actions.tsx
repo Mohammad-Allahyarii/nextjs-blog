@@ -20,11 +20,10 @@ const REJECT_LABEL = "رد مقاله";
 const TAKEDOWN_LABEL = "خارج کردن از انتشار";
 const DECISION_TITLE = "تصمیم تحریریه";
 
-const ACTION_BUTTON_CLASSES = "w-full sm:w-auto";
 const CARD_CLASSES =
   "flex flex-col gap-4 rounded-card border border-border bg-surface-notebook p-card";
 const ACTIONS_ROW_CLASSES =
-  "flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center";
+  "flex flex-wrap items-center justify-end gap-2.5";
 
 type ApprovePostFormProps = {
   postId: number;
@@ -49,13 +48,9 @@ function ApprovePostForm({ postId }: ApprovePostFormProps) {
   );
 
   return (
-    <form action={formAction} className={ACTION_BUTTON_CLASSES}>
+    <form action={formAction}>
       <input type="hidden" name="id" value={postId} />
-      <Button
-        type="submit"
-        loading={pending}
-        className={ACTION_BUTTON_CLASSES}
-      >
+      <Button type="submit" loading={pending}>
         {APPROVE_LABEL}
       </Button>
     </form>
@@ -92,14 +87,13 @@ export default function PostReviewActions({
         <DecisionHeader status={status} />
 
         <div className={ACTIONS_ROW_CLASSES}>
-          <ApprovePostForm postId={postId} />
           <Button
             variant="danger"
-            className={ACTION_BUTTON_CLASSES}
             onClick={() => setActiveDialog("reject")}
           >
             {REJECT_LABEL}
           </Button>
+          <ApprovePostForm postId={postId} />
 
           {activeDialog === "reject" ? (
             <ReviewReasonDialog
@@ -122,7 +116,6 @@ export default function PostReviewActions({
         <div className={ACTIONS_ROW_CLASSES}>
           <Button
             variant="danger"
-            className={ACTION_BUTTON_CLASSES}
             onClick={() => setActiveDialog("takedown")}
           >
             {TAKEDOWN_LABEL}

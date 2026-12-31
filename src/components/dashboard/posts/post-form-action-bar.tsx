@@ -107,6 +107,16 @@ export default function PostFormActionBar({
           </Button>
         ) : null}
 
+        <ButtonLink
+          href="#post-settings"
+          variant="outline"
+          size="icon"
+          aria-label={SETTINGS_LABEL}
+          className="lg:hidden"
+        >
+          <SettingsIcon className="size-5" />
+        </ButtonLink>
+
         <Button
           type="submit"
           name="intent"
@@ -117,16 +127,6 @@ export default function PostFormActionBar({
         >
           {primaryLabel}
         </Button>
-
-        <ButtonLink
-          href="#post-settings"
-          variant="outline"
-          size="icon"
-          aria-label={SETTINGS_LABEL}
-          className="lg:hidden"
-        >
-          <SettingsIcon className="size-5" />
-        </ButtonLink>
       </div>
     </header>
   );

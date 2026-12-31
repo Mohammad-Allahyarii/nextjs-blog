@@ -73,9 +73,9 @@ export default function ProfileSettingsSkeleton() {
                 </div>
               ))}
             </div>
-            <div className="flex flex-col-reverse gap-2 border-t border-rule-line pt-4 sm:flex-row sm:items-center sm:justify-end">
-              <Skeleton className="h-control-md w-full max-lg:h-control-touch sm:w-28" />
-              <Skeleton className="h-control-md w-full max-lg:h-control-touch sm:w-32" />
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-rule-line pt-4">
+              <Skeleton className="h-control-md w-28 max-lg:h-control-touch" />
+              <Skeleton className="h-control-md w-32 max-lg:h-control-touch" />
             </div>
           </div>
         </CardSkeleton>

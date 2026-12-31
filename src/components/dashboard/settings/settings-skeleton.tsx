@@ -23,7 +23,7 @@ export default function SettingsSkeleton() {
         </div>
       ))}
 
-      <div>
+      <div className="flex justify-end">
         <Skeleton className="h-control-md w-full max-lg:h-control-touch md:w-36" />
       </div>
     </div>

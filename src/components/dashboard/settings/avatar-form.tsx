@@ -151,6 +151,10 @@ export default function AvatarForm({
       ? Math.min(100, Math.round((progress.loaded / progress.total) * 100))
       : 0;
   const ringOffset = RING_CIRCUMFERENCE * (1 - percent / 100);
+  // Three or four actions cannot fit one mobile row, so they stack full width.
+  const hasExtraActions =
+    uploading || (status?.kind === "error" && !busy);
+  const actionWidthClass = hasExtraActions ? "w-full sm:w-auto" : undefined;
 
   /** Validates one file and prepares its preview. Shared by input and drop. */
   function acceptFile(file: File | undefined) {
@@ -409,24 +413,20 @@ export default function AvatarForm({
                 ? { duration: 0 }
                 : { duration: 0.2, ease: "easeOut" }
             }
-            className="flex flex-wrap items-center gap-2 border-t border-rule-line pt-4"
+            className={cn(
+              "flex gap-2 border-t border-rule-line pt-4",
+              hasExtraActions
+                ? "flex-col-reverse sm:flex-row sm:flex-wrap sm:items-center sm:justify-end"
+                : "flex-wrap items-center justify-end",
+            )}
           >
-            <Button
-              type="button"
-              variant="secondary"
-              size="md"
-              loading={busy}
-              disabled={busy}
-              onClick={handleStart}
-            >
-              ذخیره‌ی تصویر
-            </Button>
             <Button
               type="button"
               variant="ghost"
               size="md"
               disabled={busy}
               onClick={handleCancel}
+              className={actionWidthClass}
             >
               انصراف
             </Button>
@@ -436,6 +436,7 @@ export default function AvatarForm({
                 variant="ghost"
                 size="md"
                 onClick={() => uploadRef.current?.cancel()}
+                className={actionWidthClass}
               >
                 لغو بارگذاری
               </Button>
@@ -446,10 +447,22 @@ export default function AvatarForm({
                 variant="outline"
                 size="md"
                 onClick={handleStart}
+                className={actionWidthClass}
               >
                 تلاش دوباره
               </Button>
             ) : null}
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              loading={busy}
+              disabled={busy}
+              onClick={handleStart}
+              className={actionWidthClass}
+            >
+              ذخیره‌ی تصویر
+            </Button>
           </m.div>
         </>
       ) : (
@@ -465,7 +478,7 @@ export default function AvatarForm({
           />
 
           {hasSavedImage ? (
-            <form action={removeAction}>
+            <form action={removeAction} className="flex justify-end">
               <Button
                 type="submit"
                 variant="danger"

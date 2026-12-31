@@ -60,9 +60,9 @@ export default function StaffPostDetailSkeleton() {
             <Skeleton className="h-5 w-28" />
             <Skeleton className="h-4 w-20" />
           </div>
-          <div className="flex flex-col gap-2.5 sm:flex-row">
-            <Skeleton className="h-control-md w-full max-lg:h-control-touch sm:w-32" />
-            <Skeleton className="h-control-md w-full max-lg:h-control-touch sm:w-28" />
+          <div className="flex flex-wrap items-center justify-end gap-2.5">
+            <Skeleton className="h-control-md w-28 max-lg:h-control-touch" />
+            <Skeleton className="h-control-md w-32 max-lg:h-control-touch" />
           </div>
         </div>
       </div>

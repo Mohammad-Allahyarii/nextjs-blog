@@ -89,6 +89,17 @@ describe("PostFormActionBar", () => {
     expect(draftIndex).toBeLessThan(primaryIndex);
   });
 
+  it("keeps the primary action last so it stays leftmost in RTL", () => {
+    const html = render("create", true, "انتشار");
+    const draftIndex = html.indexOf('value="draft"');
+    const settingsIndex = html.indexOf('href="#post-settings"');
+    const primaryIndex = html.indexOf('value="submit"');
+
+    expect(settingsIndex).toBeGreaterThan(-1);
+    expect(draftIndex).toBeLessThan(settingsIndex);
+    expect(settingsIndex).toBeLessThan(primaryIndex);
+  });
+
   it("submits both buttons with the intent field", () => {
     const html = render("create", true, "انتشار");
 
